@@ -1,0 +1,9 @@
+// The game as static files on Cloudflare. Deploy: npm run deploy
+{
+  "name": "vinh-han",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "vinhhan.lazybutts.com", "custom_domain": true }],
+  "assets": { "directory": "game" }
+}

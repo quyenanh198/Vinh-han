@@ -31,6 +31,11 @@ Then open http://localhost:8080. three.js loads from a CDN, so the page needs a 
 
 `npm run sim` plays the numbers alone through 100 world tiers and prints how long a kill takes and how many hits the hero survives.
 
+## Deploy
+
+`npm run deploy` uploads `game/` to Cloudflare as static files, served at https://vinhhan.lazybutts.com.
+It needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment.
+
 ## Checks
 
 These need Google Chrome and `npm install`.
