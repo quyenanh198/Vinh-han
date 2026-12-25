@@ -71,6 +71,7 @@ def cast(t):
     R['skirtB'] = rot(('X', r0+26*late(.04)+5*g))
     st = f; b = 3+0*r0; h = legs(R, {'L': (b+6*g+34*st, 2*b+20*g+30*st, 0), 'R': (b+4*g-30*st, 2*b+18*g+6*st, 18*st)})
     return R, (0, .05*g-.17*f, h), {'armR': 1+.10*g+.20*f, 'foreR': 1+.05*g+.10*f}
+exec(open(HERE+'/attacks.py').read()) if 'KIND' in globals() else None      # the other champions swing, shoot and punch
 ACT = {n: action(n, fr, fn) for n, fr, fn in (('Idle', 90, idle), ('Run', 20, run), ('Cast', 36, cast))}
 if 'anim' in ARGS:
     ONLY = [a[5:] for a in ARGS if a.startswith('only=')]

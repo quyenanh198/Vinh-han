@@ -1,4 +1,6 @@
 // Rules as data: stats, skills, support gems, items, monsters, zones, passive tree.
+import { CHAMPS } from './champs.js';
+export { CHAMPS };
 export const rng = seed => { let s = (seed >>> 0) || 1; const f = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.r = (a, b) => a + (b - a) * f(); f.i = (a, b) => Math.floor(a + (b - a + 1) * f()); f.pick = a => a[f() * a.length | 0]; return f; };
 // id: [label, unit]. Labels take the number at "#".
 export const STAT = {
@@ -30,15 +32,15 @@ export const SUP = {
 export const fits = (sup, sk) => SKILLS[sk].dmg > 0 && (!SUP[sup].tag || SKILLS[sk].tags.includes(SUP[sup].tag));
 
 export const GEAR = {
-  weapon: { n: 'Gậy phép', b: [['Gậy Sồi', { dmg: 8 }], ['Trượng Xương', { dmg: 16 }], ['Trượng Băng Cổ', { dmg: 26 }]] }, head: { n: 'Mũ', b: [['Mũ Vải', { es: 6 }], ['Mũ Sắt Rỉ', { armour: 22 }], ['Vương Miện Tro', { es: 26, armour: 26 }]] }, body: { n: 'Áo', b: [['Áo Choàng Rách', { es: 12 }], ['Giáp Xích', { armour: 48 }], ['Áo Tế Lễ', { es: 48, armour: 40 }]] },
-  hands: { n: 'Găng', b: [['Găng Da', { armour: 9 }], ['Găng Lụa', { es: 9 }], ['Găng Xương', { es: 18, armour: 18 }]] }, feet: { n: 'Giày', b: [['Giày Da', { armour: 9 }], ['Ủng Sắt', { armour: 26 }], ['Hài Sương', { es: 24 }]] }, amulet: { n: 'Dây chuyền', b: [['Dây Răng Quỷ', { flat: 2 }], ['Mặt Dây Lam Ngọc', { mana: 20 }], ['Bùa Hộ Mệnh', { life: 24 }]] },
-  ring1: { n: 'Nhẫn', b: [['Nhẫn Sắt', { flat: 1 }], ['Nhẫn Thạch Anh', { es: 12 }], ['Nhẫn Hồng Ngọc', { life: 18 }]] }, belt: { n: 'Đai', b: [['Đai Vải', { life: 10 }], ['Đai Xích', { es: 14 }], ['Đai Nặng', { armour: 50, life: 15 }]] },
+  weapon: { n: 'Gậy phép', b: [['Gậy Sồi', { dmg: 12 }], ['Trượng Xương', { dmg: 24 }], ['Trượng Băng Cổ', { dmg: 38 }]] }, head: { n: 'Mũ', b: [['Mũ Vải', { es: 6 }], ['Mũ Sắt Rỉ', { armour: 28 }], ['Vương Miện Tro', { es: 26, armour: 34 }]] }, body: { n: 'Áo', b: [['Áo Choàng Rách', { es: 12 }], ['Giáp Xích', { armour: 62 }], ['Áo Tế Lễ', { es: 48, armour: 52 }]] },
+  hands: { n: 'Găng', b: [['Găng Da', { armour: 12 }], ['Găng Lụa', { es: 9 }], ['Găng Xương', { es: 18, armour: 24 }]] }, feet: { n: 'Giày', b: [['Giày Da', { armour: 12 }], ['Ủng Sắt', { armour: 34 }], ['Hài Sương', { es: 24 }]] }, amulet: { n: 'Dây chuyền', b: [['Dây Răng Quỷ', { flat: 2 }], ['Mặt Dây Lam Ngọc', { mana: 20 }], ['Bùa Hộ Mệnh', { life: 24 }]] },
+  ring1: { n: 'Nhẫn', b: [['Nhẫn Sắt', { flat: 1 }], ['Nhẫn Thạch Anh', { es: 12 }], ['Nhẫn Hồng Ngọc', { life: 18 }]] }, belt: { n: 'Đai', b: [['Đai Vải', { life: 10 }], ['Đai Xích', { es: 14 }], ['Đai Nặng', { armour: 60, life: 18 }]] },
 };
 export const EQ = ['weapon', 'head', 'body', 'hands', 'feet', 'amulet', 'ring1', 'ring2', 'belt'], slotOf = s => s === 'ring2' ? 'ring1' : s;
 const ALL = Object.keys(GEAR), ARM = ['head', 'body', 'hands', 'feet', 'belt'], JW = ['amulet', 'ring1'];
 // stat, prefix?, min at ilvl 1, max at ilvl 1, growth per level, slots, name
 export const AFF = [
-  ['life', 1, 8, 15, 2.6, [...ARM, ...JW], 'Bền Bỉ'], ['mana', 1, 8, 14, 1.6, ['weapon', 'head', ...JW, 'belt'], 'Lam'], ['es', 1, 5, 10, 1.7, ['head', 'body', 'hands', 'feet', ...JW], 'Pha Lê'], ['armour', 1, 12, 22, 3.6, ARM, 'Thép'], ['dmg', 1, 9, 17, 1.5, ['weapon', ...JW, 'hands'], 'Buốt Giá'], ['flat', 1, 1, 2, .42, ['weapon', ...JW, 'hands'], 'Sương Muối'], ['gem', 1, 1, 1, .035, ['weapon', 'amulet'], 'Uyên Thâm'],
+  ['life', 1, 9, 16, 2.8, [...ARM, ...JW], 'Bền Bỉ'], ['mana', 1, 8, 14, 1.6, ['weapon', 'head', ...JW, 'belt'], 'Lam'], ['es', 1, 5, 10, 1.7, ['head', 'body', 'hands', 'feet', ...JW], 'Pha Lê'], ['armour', 1, 15, 28, 4.8, ARM, 'Thép'], ['dmg', 1, 9, 17, 1.5, ['weapon', ...JW, 'hands'], 'Buốt Giá'], ['flat', 1, 1, 2, .42, ['weapon', ...JW, 'hands'], 'Sương Muối'], ['gem', 1, 1, 1, .035, ['weapon', 'amulet'], 'Uyên Thâm'],
   ['cs', 0, 4, 8, .28, ['weapon', 'hands', ...JW], 'của Gió'], ['crit', 0, 2, 4, .16, ['weapon', 'amulet', 'head', 'hands'], 'của Mắt Ưng'], ['cm', 0, 10, 18, .8, ['weapon', 'amulet'], 'của Đao Phủ'], ['ms', 0, 7, 11, .32, ['feet'], 'của Bóng Ma'], ['lr', 0, 1, 2, .32, [...ARM, ...JW], 'của Rêu'], ['mr', 0, 10, 18, .8, ['weapon', 'head', ...JW], 'của Suối'], ['res', 0, 6, 10, .42, [...ARM, ...JW], 'của Lửa Tàn'], ['cdr', 0, 5, 8, .24, ['head', 'belt', 'amulet'], 'của Đồng Hồ'], ['mf', 0, 8, 15, .5, ['feet', 'hands', ...JW], 'của Kẻ Trộm'], ['lok', 0, 2, 3, .3, ['weapon', 'hands', 'ring1'], 'của Quỷ'], ['aoe', 0, 5, 9, .3, ['weapon', 'amulet'], 'của Bão'],
 ];
 export const UNI = [
@@ -74,6 +76,10 @@ export const MOBS = {
   warrior: { n: 'Lính Cốt', hp: 30, dmg: 8, sp: 2.5, r: .42, rng: 1.45, atk: 1.15, xp: 10, s: 1.25 }, archer: { n: 'Xạ Thủ Cốt', hp: 20, dmg: 7, sp: 2.3, r: .4, rng: 9.5, atk: 1.6, xp: 11, s: 1.22, shot: 11 }, ghoul: { n: 'Quỷ Ăn Xác', hp: 20, dmg: 6, sp: 4.3, r: .4, rng: 1.3, atk: .85, xp: 9, s: 1.25, leap: 1 },
   wraith: { n: 'Oan Hồn', hp: 34, dmg: 10, sp: 2.6, r: .42, rng: 8, atk: 2.1, xp: 16, s: 1.3, shot: 5.5, elem: 1, fan: 3 }, brute: { n: 'Kẻ Nghiền Xương', hp: 120, dmg: 19, sp: 1.9, r: .85, rng: 2.3, atk: 1.9, xp: 38, s: 1.5, slam: 2.6 }, king: { n: 'Vua Hài Cốt', hp: 900, dmg: 22, sp: 2.5, r: 1.1, rng: 3, atk: 1.5, xp: 55, s: 2.5, boss: 1, slam: 3.4 },
 };
+// how much stronger a magic, rare or boss monster is, and what it is worth
+export const RANK = { hp: [1, 2, 4.4, 1], dmg: [1, 1.18, 1.42, 1], xp: [1, 2.5, 7, 16] };
+// PoE 2 rule: armour stops small hits well and big ones badly
+export const armCut = (arm, hit) => Math.min(.8, arm / (arm + 12 * hit));
 export const PRE = [{ n: 'Nhanh Nhẹn', c: [.5, 1, .25], f: m => { m.sp *= 1.45; m.atk *= .7; } }, { n: 'Khổng Lồ', c: [1, .35, .1], f: m => { m.hp *= 1.8; m.s *= 1.25; m.r *= 1.2; } }, { n: 'Hung Bạo', c: [1, .1, .08], f: m => { m.dmg *= 1.5; } }, { n: 'Bọc Thép', c: [.7, .7, .8], f: m => { m.def = .4; } }, { n: 'Nổ Xác', c: [1, .6, .05], f: m => { m.boom = 1; } }, { n: 'Hồi Sinh', c: [.6, .2, 1], f: m => { m.regen = .025; } }];
 export const ZONES = [
   { id: 'camp', n: 'Trại Tro Tàn', lv: 0, kind: 'camp', d: 'Chỗ nghỉ cuối cùng còn lửa.' },
@@ -81,13 +87,16 @@ export const ZONES = [
   { id: 'crypt', n: 'Hầm Mộ Vua Cốt', lv: 5, kind: 'dungeon', d: 'Vua vẫn ngồi đợi trong căn phòng cuối.', mobs: ['warrior', 'archer', 'wraith', 'warrior', 'brute'], boss: { k: 'king', n: 'Vua Hài Cốt', hp: 1.5, dmg: 1, s: 1 }, look: { fog: 0xe8dcc4, hemi: [0xfff3dc, 0xc9ad86, 1.7], moon: [0xffe9c4, 2.0], ground: 1 } },
   { id: 'frost', n: 'Đồng Băng Nứt', lv: 10, kind: 'open', d: 'Nơi sương sinh ra.', mobs: ['ghoul', 'wraith', 'brute', 'archer', 'ghoul'], boss: { k: 'wraith', n: 'Bà Chúa Sương', hp: 26, dmg: 1.25, s: 2.1, boss: 1 }, look: { fog: 0xe3f1fb, hemi: [0xe2f1ff, 0xa9c4dc, 1.35], moon: [0xfff4e2, 2.1], ground: 2 } },
   { id: 'endless', n: 'Đồng Vô Tận', lv: 2, kind: 'endless', d: 'Quái đuổi theo bạn từ mọi phía.', mobs: ['warrior', 'ghoul', 'archer', 'warrior', 'wraith', 'brute'], look: { fog: 0xf6dfc0, hemi: [0xffeed8, 0xa9a070, 1.35], moon: [0xffdca6, 2.9], ground: 0 } },
+  { id: 'defend', n: 'Thành Tro Tàn', lv: 1, kind: 'defend', d: 'Năm người đứng chung một bức tường.', mobs: ['warrior', 'ghoul', 'warrior', 'archer', 'wraith', 'brute'], look: { fog: 0xdfe8c8, hemi: [0xf4f6dc, 0x9fae72, 1.4], moon: [0xffe9bc, 2.8], ground: 0 } },
 ];
 // ---- growth without an end ----
 // Everything grows as a power of grow(lv) = 1 + (lv - 1) / 10, not as an exponential, so no level is ever a wall.
 // The extra factor in mobHp follows the player's rates (attack speed, critical hits, orbs) while they climb to their limits;
-// after about level 150 only the endless sources are left and both sides grow at the same pace. `node sim.mjs` checks this.
+// the last factor makes up for what the first good gear gives. After about level 150 only the endless sources are left and both sides grow at the same pace. `node sim.mjs` checks this.
 const grow = (lv, k = .1) => 1 + k * Math.max(0, lv - 1);
-export const mobHp = lv => grow(lv) ** 2.9 * (1 + 170 * lv ** 3 / (lv ** 3 + 75 ** 3)), mobDmg = lv => 1.22 * grow(lv, .12) ** 2.25, mobXp = lv => grow(lv) ** 1.5, gemPow = lv => grow(lv, .12) ** 1.5;
+export const mobHp = lv => grow(lv) ** 2.9 * (1 + 170 * lv ** 3 / (lv ** 3 + 75 ** 3)) * (1 + 1.5 * (lv - 1) / (lv + 9)), mobDmg = lv => 1.22 * grow(lv, .12) ** 2.25, mobXp = lv => grow(lv) ** 1.5, gemPow = lv => grow(lv, .12) ** 1.5;
+// zones lie far apart in the first world tier and close together in the later ones
+export const zoneLv = (z, at) => at ? at * 6 + { grave: 6, crypt: 8, frost: 10 }[z.id] : z.lv;
 export const perLevel = lv => 50 * lv / (lv + 6) + .15 * lv, need = lv => Math.round(18 * perLevel(lv) * mobXp(lv));      // about how many kills a level takes, and the experience for it
 
 // What each kind of monster leaves behind: a small permanent gain per kill.
@@ -113,7 +122,7 @@ export function buy(P, id, n = 1) { let k = 0; while (k < n) { const c = price(i
 export const quote = (P, id, n) => { let r = P.st[id] || 0, c = 0, k = 0; while (k < n) { const q = price(id, r); if (n > 999 && k && c + q > P.ess) break; c += q; r++; k++; } return [k, c]; };      // ranks and cost of buying n (or all that is affordable)
 
 // Skill points: two per level, two for the first win over each zone's boss in each world tier, two for every fifth new wave survived on the endless field.
-export const earned = P => 2 * P.lv + 2 * ['grave', 'crypt', 'frost'].reduce((n, z) => n + (P.done[z] || 0), 0) + 2 * Math.floor(P.best / 5);
+export const earned = P => 2 * P.lv + 2 * ['grave', 'crypt', 'frost'].reduce((n, z) => n + (P.done[z] || 0), 0) + 2 * Math.floor(P.best / 5) + 2 * Math.floor((P.def || 0) / 5);
 export const costOf = (id, r) => TREE[id].sk ? 1 + Math.floor(r / 10) : 1;      // the points rank r + 1 asks for
 export const paid = P => { let n = 0; for (const id in P.rank) for (let r = id === 'basic' ? 1 : 0; r < P.rank[id]; r++) n += costOf(id, r); return n; };
 
@@ -141,6 +150,14 @@ export const PERK = {
   blink: { 5: ['xa thêm 25%', far(1.25)], 10: ['hồi chiêu nhanh hơn 25%', cdx(.75)], 15: ['xa thêm 25%', far(1.25)], 20: ['hồi chiêu nhanh hơn 35%', cdx(.65)] }, shield: { 5: ['kéo dài thêm 20%', du(1.2)], 10: ['hồi chiêu nhanh hơn 20%', cdx(.8)], 15: ['kéo dài thêm 25%', du(1.25)], 20: ['hồi chiêu nhanh hơn 25%', cdx(.75)] },
 };
 export const lvFor = (t, r) => t.sk ? r > 10 ? 2 * r - 10 : 1 : r > 5 ? 2 * r - 2 : 1;      // the character level a high rank asks for
+// ---- the champion being played: rewrites the names, numbers and texts above in place ----
+export let CH = CHAMPS.ice, champ = 'ice'; const deep = o => JSON.parse(JSON.stringify(o, (k, v) => v === Infinity ? 'inf' : v)), KEEP = { SKILLS: deep(SKILLS), STAT: { ...STAT }, BR: deep(BR), W: deep(GEAR.weapon), U: { ...UNI[0] }, N: Object.fromEntries(Object.values(TREE).map(t => [t.id, t.n])), PB: Object.fromEntries(Object.entries(PERK.basic).map(([k, v]) => [k, v[0]])), DEEP: SUP.deep.d };
+export const skillsOf = id => Object.fromEntries(Object.keys(SKILLS).map(k => [k, { ...KEEP.SKILLS[k], i: k, ...CHAMPS[id].skills[k], ...(CHAMPS[id].icon[k] ? { i: CHAMPS[id].icon[k] } : {}) }]));
+export function use(id) {
+  champ = CHAMPS[id] ? id : 'ice'; CH = CHAMPS[champ]; const S = skillsOf(champ), ice = champ === 'ice'; for (const k in SKILLS) { for (const q in SKILLS[k]) delete SKILLS[k][q]; Object.assign(SKILLS[k], S[k]); } Object.assign(STAT, KEEP.STAT, CH.stat); BR.forEach((b, i) => { b.n = CH.br[i]?.[0] || KEEP.BR[i].n; b.d = CH.br[i]?.[1] || KEEP.BR[i].d; });
+  for (const t of Object.values(TREE)) { t.n = t.sk ? SKILLS[t.id].n : CH.names[t.id] || KEEP.N[t.id]; if (t.sk) t.i = SKILLS[t.id].i; } const w = CH.weapon; GEAR.weapon.n = w ? w[0] : KEEP.W.n; GEAR.weapon.b = KEEP.W.b.map(([n, m], i) => [w ? w[1][i] : n, m]); UNI[0].n = w ? w[2] : KEEP.U.n; UNI[0].d = w ? w[3] : KEEP.U.d;
+  const c = CH.count.toLowerCase(); for (const r in PERK.basic) PERK.basic[r][0] = ice ? KEEP.PB[r] : { 5: `có 2 ${c}, ${S3}`, 10: `có 3 ${c}`, 15: `có 4 ${c}`, 20: `có 5 ${c}, xuyên thêm 2 quái` }[r]; PERK.nova[15][0] = `dễ ${ice ? 'đóng băng' : CH.hold} gấp rưỡi`; SUP.deep.d = ice ? KEEP.DEEP : `Dễ ${CH.hold} gấp đôi, tăng 10% sát thương`;
+}
 export const spent = (P, b) => { let n = 0; for (const id in P.rank) if (TREE[id].b === b) n += P.rank[id]; return n - (b === 0 ? 1 : 0); };      // the free first rank does not count
 export function block(P, id) {       // why this node cannot be raised now, or '' when it can
   const t = TREE[id], r = P.rank[id] || 0; if (r >= t.max) return 'Đã đạt bậc cao nhất'; if (t.p && !P.rank[t.p]) return 'Cần ' + TREE[t.p].n + ' trước'; const need = TIER[t.y] - spent(P, t.b); if (need > 0) return `Cần thêm ${need} điểm trong nhánh ${BR[t.b].n}`; if (P.lv < lvFor(t, r + 1)) return `Bậc ${r + 1} cần nhân vật cấp ${lvFor(t, r + 1)}`; const c = costOf(id, r); return P.pts >= c ? '' : P.pts ? `Cần ${c} điểm, còn ${P.pts}` : 'Hết điểm kỹ năng'; }
@@ -148,14 +165,24 @@ export const raise = (P, id, n = 1) => ({ ...P, rank: { ...P.rank, [id]: (P.rank
 const soft = (v, knee, cap) => v <= knee ? v : cap - (cap - knee) * Math.exp((knee - v) / (cap - knee)), CAP = { cs: [120, 320], crit: [55, 95], aoe: [60, 180], cdr: [50, 200], ms: [40, 80], res: [50, 75], dr: [20, 45], mf: [200, 600], cm: [150, 450], proj: [3, 6] };      // past the knee a rate bends towards its limit
 export function stats(P) {        // everything is recomputed from the level, the gear and the tree
   const s = {}; for (const k in STAT) s[k] = 0; const add = m => { for (const k in m) s[k] += m[k]; };
-  for (const sl in P.eq) { const it = P.eq[sl]; if (!it) continue; for (const k in it.imp) s[k] += val(P, it, k, it.imp[k]); for (const [k, v] of it.mods) s[k] += val(P, it, k, v); } for (const id in P.rank) { const m = TREE[id].m; if (m) for (const k in m) s[k] += amt(TREE[id], m[k], P.rank[id]); } for (const a in ATTR) add(ATTR[a].f(P.soul[a] || 0)); for (const id in P.st) for (const k in BOARD[id].m) s[k] += BOARD[id].m[k](P.st[id]);
+  for (const sl in P.eq) { const it = P.eq[sl]; if (!it) continue; for (const k in it.imp) s[k] += val(P, it, k, it.imp[k]); for (const [k, v] of it.mods) s[k] += val(P, it, k, v); } for (const id in P.rank) { const m = TREE[id].m; if (m) for (const k in m) s[k] += amt(TREE[id], m[k], P.rank[id]); } const C = CHAMPS[P.champ] || CHAMPS.ice; add(C.base); for (const a in ATTR) { const m = ATTR[a].f(P.soul[a] || 0), w = a === C.main ? 1.35 : 1; for (const k in m) s[k] += m[k] * w; } for (const id in P.st) for (const k in BOARD[id].m) s[k] += BOARD[id].m[k](P.st[id]);
   for (const k in CAP) s[k] = soft(s[k], ...CAP[k]);
-  const L = P.lv; s.maxLife = (62 + 13 * (L - 1) + s.life) * (1 + s.lifeP / 100) * (s.k_shell ? .5 : 1); s.maxMana = (52 + 5 * (L - 1) + s.mana) * (1 + s.manaP / 100); s.maxEs = (s.es) * (1 + s.esP / 100) * (s.k_shell ? 2 : 1); s.arm = s.armour * (1 + s.armourP / 100); 
-  s.manaR = (3.6 + s.maxMana * .035) * (1 + s.mr / 100); s.lifeR = .8 + s.lr + s.maxLife * .004; s.speed = 5.3 * (1 + s.ms / 100); return s;
+  const L = P.lv; s.maxLife = (C.life[0] + C.life[1] * (L - 1) + s.life) * (1 + s.lifeP / 100) * (s.k_shell ? .5 : 1); s.maxMana = (C.mana[0] + C.mana[1] * (L - 1) + s.mana) * (1 + s.manaP / 100); s.maxEs = (s.es) * (1 + s.esP / 100) * (s.k_shell ? 2 : 1); s.arm = s.armour * (1 + s.armourP / 100); 
+  s.manaR = (3.6 + s.maxMana * .035) * (1 + s.mr / 100); s.lifeR = .8 + s.lr + s.maxLife * .004; s.speed = C.speed * (1 + s.ms / 100); return s;
 }
 export function skillStats(P, s, id) {
   const k = SKILLS[id], g = P.gems[id], rank = P.rank[id] || 1, lv = Math.max(1, Math.round(P.lv * .75) + rank - 1 + s.gem), o = { id, lv, rank, orbs: id === 'basic' ? 1 + Math.min(4, Math.floor(rank / 5)) + s.orb + s.u_orb : 0, proj: 0, pierce: (k.pierce || 0) + s.pierce, chain: id === 'basic' ? s.bchain : 0, more: 1 + .06 * (rank - 1), aoe: 1 + s.aoe / 100, cs: 1 + s.cs / 100, crit: 5 + s.crit, cm: 150 + s.cm, frz: (k.frz || 1) * (1 + s.frz / 100), echo: 0, siphon: 0, cdx: 1, durx: 1, rx: 1, cost: k.cost * (1 + (lv - 1) * .045) };
   if (id === 'basic') o.proj = o.orbs + Math.round(s.proj) + s.bproj + (s.k_many ? 2 : 0); for (const r in PERK[id]) if (rank >= r) PERK[id][r][1](o); if (s.k_calm) o.more *= 1.45; if (s.k_blood) o.more *= 1.25; if (s.k_many && k.tags.includes('proj')) o.more *= .85; for (const u of g?.sup || []) if (u && fits(u.k, id)) { SUP[u.k].f(o); o.more *= 1 + .05 * upOf(P, u); } if (s.k_calm) o.crit = 0;
-  o.dmg = (k.dmg * gemPow(lv) + (k.dmg ? s.flat * (id === 'storm' ? .5 : 1) : 0)) * (1 + s.dmg / 100) * o.more; o.cast = k.cast / o.cs; o.cd = (k.cd || 0) * o.cdx / (1 + s.cdr / 100); o.r = (k.r || 0) * (id === 'blink' || id === 'basic' ? o.rx : Math.sqrt(o.aoe)); o.dur = (k.dur || 0) * o.durx * (1 + s.dur / 100); return o;
+  o.dmg = (k.dmg * gemPow(lv) + (k.dmg ? s.flat * (id === 'storm' || k.hits ? .5 : 1) * (id === 'basic' ? k.cast / .62 : 1) : 0)) * (1 + s.dmg / 100) * o.more; o.cast = k.cast / o.cs; o.cd = (k.cd || 0) * o.cdx / (1 + s.cdr / 100); o.r = (k.r || 0) * (id === 'blink' || id === 'basic' ? o.rx : Math.sqrt(o.aoe)); o.dur = (k.dur || 0) * o.durx * (1 + s.dur / 100); o.sum = id === 'basic' ? 1 + (o.proj - 1) * CH.part : k.hits || 1; o.dot = (CH.dot || 0) * (1 + soft(s.chill, 60, 160) / 100); return o;
 }
-export const dps = (P, s, id) => { const o = skillStats(P, s, id), k = SKILLS[id]; if (!k.dmg) return 0; const hit = o.dmg * (1 + Math.min(100, o.crit) / 100 * (o.cm / 100 - 1)); return id === 'storm' ? hit * 3 : hit * (o.proj || 1) / Math.max(o.cast, o.cd); };
+export const dps = (P, s, id) => { const o = skillStats(P, s, id), k = SKILLS[id]; if (!k.dmg) return 0; const hit = o.dmg * (1 + Math.min(100, o.crit) / 100 * (o.cm / 100 - 1)); return hit * (1 + o.dot) * (id === 'storm' ? 3 : o.sum / Math.max(o.cast, o.cd)); };
+// ---- which gear to recommend ----
+export const attack = (P, s) => { let n = 0; for (const id in P.gems) if (P.rank[id] && SKILLS[id].dmg) n += dps(P, s, id) * (id === 'basic' ? 1 : .35); return n; };      // attack power: the basic attack in full, active skills in part
+// For every slot the one item that would raise attack power most: worn as it is, or after the levels its spare copies can pay for.
+// Returns a map from item to the gain in percent.
+export function advise(P) {
+  const out = new Map(), base = attack(P, stats(P)), best = {}; const test = (it, sl) => {
+    const k = key(it), u = upOf(P, it), old = P.eq[sl], had = k in P.up; let c = spare(it), lv = u; while (lv - u < 60 && c >= (it.rar === 3 ? 1 : it.rar === 2 ? 2 : 3) + lv) { c -= (it.rar === 3 ? 1 : it.rar === 2 ? 2 : 3) + lv; lv++; } P.eq[sl] = it; P.up[k] = lv; const g = attack(P, stats(P)) / base - 1; P.eq[sl] = old; if (had) P.up[k] = u; else delete P.up[k]; if (g > .004 && !(best[sl]?.g >= g)) best[sl] = { it, g, up: lv - u }; };
+  for (const sl of EQ) if (P.eq[sl]) test(P.eq[sl], sl); for (const it of P.bag) if (it.t === 'gear') { if (it.slot !== 'ring1') test(it, it.slot); else { test(it, 'ring1'); test(it, 'ring2'); } }
+  for (const sl in best) { const { it, g, up } = best[sl]; if (!(out.get(it)?.g >= g)) out.set(it, { g, up, slot: sl }); } return out;
+}

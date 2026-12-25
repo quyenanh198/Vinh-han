@@ -9,11 +9,12 @@ export class Grid {
   at(x, z) { const i = this.i(x, z); return i < 0 ? 1 : this.a[i]; }
   free(x, z, r = .38) { return !this.at(x - r, z - r) && !this.at(x + r, z - r) && !this.at(x - r, z + r) && !this.at(x + r, z + r); }
   put(x, z, r, v) { for (let b = Math.floor(z - r); b <= z + r; b++) for (let a = Math.floor(x - r); a <= x + r; a++) if (Math.hypot(a + .5 - x, b + .5 - z) < r + .35) { const i = this.i(a, b); if (i >= 0 && this.a[i] !== 1) this.a[i] = v; } }
-  slide(o, dx, dz, r = .38) { if (this.free(o.x + dx, o.z, r)) o.x += dx; if (this.free(o.x, o.z + dz, r)) o.z += dz; }
+  slide(o, dx, dz, r = .38) { if (!this.free(o.x, o.z, r)) r = .05;      // already touching something: let it out
+    if (this.free(o.x + dx, o.z, r)) o.x += dx; if (this.free(o.x, o.z + dz, r)) o.z += dz; }
   sight(x0, z0, x1, z1, walls = 1, r = 0) { const d = Math.hypot(x1 - x0, z1 - z0), k = Math.ceil(d * (r ? 2.5 : 10)); for (let i = 1; i <= k; i++) { const x = x0 + (x1 - x0) * i / k, z = z0 + (z1 - z0) * i / k; if (r ? !this.free(x, z, r) : walls ? this.at(x, z) === 1 : this.at(x, z)) return false; } return true; }
-  field(x, z, max = 60, out) {                                                          // walking distance from a point to everywhere near it
+  field(x, z, max = 60, out, cost) {                                                          // walking distance from a point to everywhere near it
     const n = this.n, F = out || new Float32Array(n * n); F.fill(1e9); const s = this.i(x, z); if (s < 0) return F; let q = [s]; F[s] = 0;
-    while (q.length) { const nx = []; for (const c of q) { const cx = c % n, cz = c / n | 0, d = F[c]; if (d > max) continue; for (let k = 0; k < 8; k++) { const [a, b] = D8[k], X = cx + a, Z = cz + b; if (X < 0 || Z < 0 || X >= n || Z >= n) continue; const j = Z * n + X; if (this.a[j] && j !== s) continue; if (k > 3 && (this.a[cz * n + X] || this.a[Z * n + cx])) continue; const e = d + (k > 3 ? 1.414 : 1); if (e < F[j] - .01) { F[j] = e; nx.push(j); } } } q = nx; } return F;
+    while (q.length) { const nx = []; for (const c of q) { const cx = c % n, cz = c / n | 0, d = F[c]; if (d > max) continue; for (let k = 0; k < 8; k++) { const [a, b] = D8[k], X = cx + a, Z = cz + b; if (X < 0 || Z < 0 || X >= n || Z >= n) continue; const j = Z * n + X; if (this.a[j] && j !== s) continue; if (k > 3 && (this.a[cz * n + X] || this.a[Z * n + cx])) continue; const e = d + (k > 3 ? 1.414 : 1) * (cost ? cost[j] : 1); if (e < F[j] - .01) { F[j] = e; nx.push(j); } } } q = nx; } return F;
   }
   down(F, x, z) { const n = this.n, c = this.i(x, z); if (c < 0) return null; const cx = c % n, cz = c / n | 0; let best = F[c], o = null; for (let k = 0; k < 8; k++) { const [a, b] = D8[k], X = cx + a, Z = cz + b; if (X < 0 || Z < 0 || X >= n || Z >= n) continue; const j = Z * n + X; if (k > 3 && (this.a[cz * n + X] || this.a[Z * n + cx])) continue; if (F[j] < best) { best = F[j]; o = [X + .5 - x, Z + .5 - z]; } } if (o) { const l = Math.hypot(...o) || 1; o[0] /= l; o[1] /= l; } return o; }
   near(x, z) { if (this.free(x, z)) return [x, z]; for (let r = .5; r < 9; r += .5) for (let a = 0; a < 6.28; a += .5) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (this.free(X, Z)) return [X, Z]; } return [x, z]; }
@@ -27,13 +28,16 @@ function layout(z, seed) {
   const R = rng(seed), W = { props: {}, lights: [], packs: [], chests: [], mask: null, z }, add = (k, x, zz, a = 0, s = 1, y = 0, gl = 1) => (W.props[k] ??= []).push([x, zz, a, s, y, gl]);
   const lamp = (x, y, c, i, r, fl = 1) => W.lights.push({ x: x[0], z: x[1], y, c, i, r, fl }); let g, N, path; const nz = noise2(seed + 9);
   const block = (x, zz, r, v = 2) => g.put(x, zz, r, v);
-  if (z.kind === 'open' || z.kind === 'camp' || z.kind === 'endless') {
-    N = z.kind === 'camp' ? 64 : 120; g = new Grid(N); path = new Float32Array(N * N); const c = N / 2, snow = z.id === 'frost', pts = [];
+  const siege = z.kind === 'defend'; if (z.kind === 'open' || z.kind === 'camp' || z.kind === 'endless' || siege) {
+    N = z.kind === 'camp' ? 64 : siege ? 92 : 120; g = new Grid(N); path = new Float32Array(N * N); const c = N / 2, snow = z.id === 'frost', pts = [];
     if (z.kind === 'open') { const n = 6; for (let i = 0; i < n; i++) pts.push([15 + (N - 30) * i / (n - 1), i % 2 ? R.r(18, 46) : R.r(N - 46, N - 18)]); pts.push([N - 15, pts[n - 1][1] > c ? pts[n - 1][1] - 16 : pts[n - 1][1] + 16]); }
     const curve = [], cat = (p0, p1, p2, p3, t) => [0, 1].map(k => .5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t ** 3));
     for (let i = 0; i < pts.length - 1; i++) for (let t = 0; t < 1; t += .03) curve.push(cat(pts[i - 1] || pts[i], pts[i], pts[i + 1], pts[i + 2] || pts[i + 1], t));
+    // three winding roads that all end at the fire
+    const heart = [66, 66], roads = siege ? [[[9, 60], [20, 66], [30, 56], [40, 66], [52, 62], heart], [[14, 14], [28, 18], [26, 32], [42, 36], [46, 50], heart], [[60, 9], [66, 20], [56, 30], [66, 40], [62, 52], heart]].map(P => { const c = []; P = P.map(([x, y], i) => i && i < P.length - 1 ? [x + R.r(-2, 2), y + R.r(-2, 2)] : [x, y]); for (let i = 0; i < P.length - 1; i++) for (let t = 0; t < 1; t += .04) c.push(cat(P[i - 1] || P[i], P[i], P[i + 1], P[i + 2] || P[i + 1], t)); return c; }) : [];
     for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
       const x = a + .5, y = b + .5, k = b * N + a; let d = 1e9;
+      if (siege) { for (const c of roads) for (const q of c) d = Math.min(d, Math.hypot(q[0] - x, q[1] - y)); const e = Math.hypot(x - heart[0], y - heart[1]); path[k] = Math.max(0, 1 - d / 2.4, 1 - Math.abs(e - 5) / 2.2); g.a[k] = (d < 3.9 + 1.5 * nz(x * .13, y * .13) || e < 12 + 1.5 * nz(x * .1, y * .1)) && Math.min(x, y, N - x, N - y) > 3 ? 0 : 1; continue; }
       if (z.kind === 'open') { for (let q = 0; q < curve.length; q += 2) d = Math.min(d, Math.hypot(curve[q][0] - x, curve[q][1] - y)); const w = 9.5 + 10 * nz(x * .07, y * .07); path[k] = Math.max(0, 1 - d / 2.6); g.a[k] = d < w && Math.min(x, y, N - x, N - y) > 4 ? 0 : 1; }
       else { d = Math.hypot(x - c, y - c); const an = Math.atan2(y - c, x - c), big = z.kind === 'endless', w = big ? 42 + 13 * nz(5 + Math.cos(an) * 2.6, 5 + Math.sin(an) * 2.6) : 13.5 + 2.4 * nz(5 + Math.cos(an) * 2, 5 + Math.sin(an) * 2); g.a[k] = d < w ? 0 : 1; path[k] = !big ? Math.max(0, 1 - Math.abs(d - 4) / 4) : Math.max(0, 1 - Math.abs(d - 25 - 5 * Math.sin(an * 3)) / 2.4, ...[0, 1, 2].map(i => { const q = -Math.PI / 2 + i * 2.094 + .35 * Math.sin(d * .13 + i), pr = (x - c) * Math.cos(q) + (y - c) * Math.sin(q); return pr > 0 ? 1 - Math.abs((x - c) * -Math.sin(q) + (y - c) * Math.cos(q)) / 2.4 : 0; })); }
     }
@@ -41,7 +45,7 @@ function layout(z, seed) {
     // the edge of the world: rocks, trees and broken walls
     for (let b = 1; b < N - 1; b++) for (let a = 1; a < N - 1; a++) { const k = b * N + a; if (!g.a[k]) continue; let e = 9; for (let q = -3; q <= 3; q++) for (let w = -3; w <= 3; w++) { const j = g.i(a + q, b + w); if (j >= 0 && !g.a[j]) e = Math.min(e, Math.hypot(q, w)); } if (e > 3.2) continue; const r = R(), x = a + .5, y = b + .5;
       if (e < 1.5) { if (r < .34) add(snow && R() < .4 ? 'icerock' : 'rock1', x, y, R() * 6.28, R.r(.9, 1.5), -.1); else if (r < .48) add('rock2', x, y, R() * 6.28, R.r(.8, 1.3), -.15); else if (r < .56 && z.kind !== 'camp') add('fence', x, y, R() * 3.14); } else if (r < .13) add(snow ? (R() < .75 ? 'pines' : 'pine') : R.pick(['oak1', 'oak2', 'pine', 'oak1', 'tree1']), x, y, R() * 6.28, R.r(.95, 1.5)); else if (r < .20 && !snow) add('bush', x, y, R() * 6.28, R.r(.9, 1.6)); else if (r < .30) add('rock2', x, y, R() * 6.28, R.r(1, 1.9), -.2); }
-    const start = z.kind === 'open' ? pts[0] : [c + (z.kind === 'camp' ? 1.5 : 0), c + 5], end = z.kind === 'open' ? pts[pts.length - 1] : null; W.start = start; W.end = end;
+    const start = siege ? [heart[0] - 1, heart[1] - 5.4] : z.kind === 'open' ? pts[0] : [c + (z.kind === 'camp' ? 1.5 : 0), c + 5], end = z.kind === 'open' ? pts[pts.length - 1] : null; W.start = start; W.end = end;
     if (z.kind === 'open') {
       for (let t = 0; t < 44; t++) {      // clearings: grave rows, ruins, groves
         const q = curve[(R() * curve.length) | 0], a = R() * 6.28, d = R.r(5, 13), x = q[0] + Math.cos(a) * d, y = q[1] + Math.sin(a) * d; if (Math.hypot(x - start[0], y - start[1]) < 9 || Math.hypot(x - end[0], y - end[1]) < 10) continue; const rot = R.i(0, 3) * Math.PI / 2, ty = R();
@@ -70,6 +74,11 @@ function layout(z, seed) {
       }
       for (let i = 0; i < 24; i++) { const a = i * .7854 + (i >> 3) * .26, d = [11, 25, 38][i >> 3], x = c + Math.cos(a) * d, y = c + Math.sin(a) * d; if (!free(x, y, .8, 1)) continue; add('torch', x, y, R() * 6); block(x, y, .2); lamp([x, y], 2.1, 0xff8a38, 15, 10); }
     }
+    if (siege) {
+      W.core = heart; add('campfire', ...heart, 0, 1.55); block(...heart, 1.1); lamp(heart, 1.3, 0xff8a3a, 34, 15); W.fire = heart; W.gates = roads.map(c => c[3]); W.pads = [...roads.map(c => { let b = c[0]; for (const q of c) if (Math.hypot(q[0] - heart[0], q[1] - heart[1]) > 9.5) b = q; return [...b]; }), [heart[0] - 3.6, heart[1] - 3.6]];
+      roads.forEach((c, i) => { const [x, y] = c[2], [X, Y] = c[6]; add('portal', x, y, Math.atan2(X - x, Y - y)); lamp([x, y], 2, 0xff4a20, 16, 9, 0); for (let q = 16; q < c.length - 12; q += 17) { const [u, v] = c[q], [s2, t2] = c[q + 1], l = Math.hypot(s2 - u, t2 - v) || 1, sd = q % 2 ? 1 : -1, A = u - (t2 - v) / l * 2.9 * sd, B = v + (s2 - u) / l * 2.9 * sd; if (free(A, B, .5, 1)) { add('torch', A, B, R() * 6); lamp([A, B], 2.1, 0xff8a38, 14, 9); } } });
+      for (let i = 0; i < 10; i++) { const a = .1 + i * .628, x = heart[0] + Math.cos(a) * 10.4, y = heart[1] + Math.sin(a) * 10.4; if (!free(x, y, 1.1, .2)) continue; const k = ['banner', 'crate', 'brazier', 'barrel', 'pillarb'][i % 5]; add(k, x, y, R() * 6); block(x, y, .4); if (k === 'brazier') lamp([x, y], 1.6, 0xff7a30, 15, 9); }
+    }
     const snow_ = snow; for (let i = 0; i < N * N * (snow_ ? .025 : .17); i++) { const x = R.r(3, N - 3), y = R.r(3, N - 3), k = g.i(x, y); if (g.a[k] === 1 && R() > .3 || path[k] > .7) continue; const r = R(); add(!snow && r < .74 ? 'grass' : !snow && r < .87 ? 'flowers' : r < .955 ? 'rubble' : 'bones', x, y, R() * 6.28, R.r(.7, 1.4)); }
   } else {      // rooms joined by corridors, on 2 m tiles
     const M = 44; N = M * 2; g = new Grid(N); path = new Float32Array(N * N); const t = new Uint8Array(M * M), rooms = []; let x = 7, y = M - 9;
@@ -89,6 +98,7 @@ function layout(z, seed) {
   }
   // keep only what can be reached, then hide chests in quiet corners
   const F = g.field(...W.start, 900); W.packs = W.packs.map(p => g.near(...p)).filter(p => F[g.i(...p)] < 1e8 && F[g.i(...p)] > 10); if (z.kind === 'open' || z.kind === 'dungeon') for (let i = 0, k = 0; i < 500 && k < 6; i++) { const x = R.r(4, N - 4), y = R.r(4, N - 4), j = g.i(x, y); if (F[j] < 1e8 && F[j] > 16 && !path[j] | z.kind === 'dungeon' && g.free(x, y, .9) && W.chests.every(q => Math.hypot(q.x - x, q.z - y) > 14)) { W.chests.push({ x, z: y, a: R.r(-.8, .8) }); g.put(x, y, .3, 2); k++; } }
+  if (W.core) { const [x, z] = W.core, hid = []; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const i = g.i(x + a, z + b); if (g.a[i] === 2) { hid.push(i); g.a[i] = 0; } } const cost = new Float32Array(N * N); for (let i = 0; i < N * N; i++) { const a = i % N, b = i / N | 0; let c = 1; for (let q = -1; q < 2; q++) for (let w = -1; w < 2; w++) if (g.at(a + q, b + w)) c = 4; cost[i] = c; } W.cf = g.field(x, z, 3000, null, cost); for (const i of hid) g.a[i] = 2; }      // the way to the fire, past everything that stands in the road
   if (W.end) { W.end = g.near(...W.end); W.reach = F[g.i(...W.end)] < 1e8; } W.grid = g; W.N = N; W.path = path; return W;
 }
 const cobble = (() => {     // paving stones: rg height and shade, b crack
