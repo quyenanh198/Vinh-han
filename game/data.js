@@ -80,7 +80,7 @@ export const ZONES = [
   { id: 'grave', n: 'Nghĩa Địa Sương', lv: 1, kind: 'open', d: 'Mộ đã mở từ bên trong.', mobs: ['warrior', 'warrior', 'ghoul', 'archer'], boss: { k: 'brute', n: 'Kẻ Đào Mộ', hp: 5.5, dmg: 1.1, s: 1.55 }, look: { fog: 0xcfe6ee, hemi: [0xdcefff, 0x9fb07a, 1.5], moon: [0xfff0cf, 2.7], ground: 0 } },
   { id: 'crypt', n: 'Hầm Mộ Vua Cốt', lv: 5, kind: 'dungeon', d: 'Vua vẫn ngồi đợi trong căn phòng cuối.', mobs: ['warrior', 'archer', 'wraith', 'warrior', 'brute'], boss: { k: 'king', n: 'Vua Hài Cốt', hp: 1.5, dmg: 1, s: 1 }, look: { fog: 0xe8dcc4, hemi: [0xfff3dc, 0xc9ad86, 1.7], moon: [0xffe9c4, 2.0], ground: 1 } },
   { id: 'frost', n: 'Đồng Băng Nứt', lv: 10, kind: 'open', d: 'Nơi sương sinh ra.', mobs: ['ghoul', 'wraith', 'brute', 'archer', 'ghoul'], boss: { k: 'wraith', n: 'Bà Chúa Sương', hp: 26, dmg: 1.25, s: 2.1, boss: 1 }, look: { fog: 0xe3f1fb, hemi: [0xe2f1ff, 0xa9c4dc, 1.35], moon: [0xfff4e2, 2.1], ground: 2 } },
-  { id: 'altar', n: 'Bàn Thờ Vĩnh Hàn', lv: 2, kind: 'altar', d: 'Giữ bàn thờ qua từng đợt quái.', mobs: ['warrior', 'ghoul', 'archer', 'warrior', 'wraith', 'brute'], look: { fog: 0xf6dfc0, hemi: [0xffeed8, 0xa9a070, 1.35], moon: [0xffdca6, 2.9], ground: 0 } },
+  { id: 'endless', n: 'Đồng Vô Tận', lv: 2, kind: 'endless', d: 'Quái đuổi theo bạn từ mọi phía.', mobs: ['warrior', 'ghoul', 'archer', 'warrior', 'wraith', 'brute'], look: { fog: 0xf6dfc0, hemi: [0xffeed8, 0xa9a070, 1.35], moon: [0xffdca6, 2.9], ground: 0 } },
 ];
 // ---- growth without an end ----
 // Everything grows as a power of grow(lv) = 1 + (lv - 1) / 10, not as an exponential, so no level is ever a wall.
@@ -112,7 +112,7 @@ export const price = (id, r) => Math.round(BOARD[id].c * (1 + r) ** 1.5);      /
 export function buy(P, id, n = 1) { let k = 0; while (k < n) { const c = price(id, P.st[id] || 0); if (P.ess < c) break; P.ess -= c; P.st[id] = (P.st[id] || 0) + 1; k++; } return k; }
 export const quote = (P, id, n) => { let r = P.st[id] || 0, c = 0, k = 0; while (k < n) { const q = price(id, r); if (n > 999 && k && c + q > P.ess) break; c += q; r++; k++; } return [k, c]; };      // ranks and cost of buying n (or all that is affordable)
 
-// Skill points: two per level, two for the first win over each zone's boss in each world tier, two for every fifth new wave held at the altar.
+// Skill points: two per level, two for the first win over each zone's boss in each world tier, two for every fifth new wave survived on the endless field.
 export const earned = P => 2 * P.lv + 2 * ['grave', 'crypt', 'frost'].reduce((n, z) => n + (P.done[z] || 0), 0) + 2 * Math.floor(P.best / 5);
 export const costOf = (id, r) => TREE[id].sk ? 1 + Math.floor(r / 10) : 1;      // the points rank r + 1 asks for
 export const paid = P => { let n = 0; for (const id in P.rank) for (let r = id === 'basic' ? 1 : 0; r < P.rank[id]; r++) n += costOf(id, r); return n; };

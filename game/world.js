@@ -27,15 +27,15 @@ function layout(z, seed) {
   const R = rng(seed), W = { props: {}, lights: [], packs: [], chests: [], mask: null, z }, add = (k, x, zz, a = 0, s = 1, y = 0, gl = 1) => (W.props[k] ??= []).push([x, zz, a, s, y, gl]);
   const lamp = (x, y, c, i, r, fl = 1) => W.lights.push({ x: x[0], z: x[1], y, c, i, r, fl }); let g, N, path; const nz = noise2(seed + 9);
   const block = (x, zz, r, v = 2) => g.put(x, zz, r, v);
-  if (z.kind === 'open' || z.kind === 'camp' || z.kind === 'altar') {
-    N = z.kind === 'open' ? 120 : 64; g = new Grid(N); path = new Float32Array(N * N); const c = N / 2, snow = z.id === 'frost', pts = [];
+  if (z.kind === 'open' || z.kind === 'camp' || z.kind === 'endless') {
+    N = z.kind === 'camp' ? 64 : 120; g = new Grid(N); path = new Float32Array(N * N); const c = N / 2, snow = z.id === 'frost', pts = [];
     if (z.kind === 'open') { const n = 6; for (let i = 0; i < n; i++) pts.push([15 + (N - 30) * i / (n - 1), i % 2 ? R.r(18, 46) : R.r(N - 46, N - 18)]); pts.push([N - 15, pts[n - 1][1] > c ? pts[n - 1][1] - 16 : pts[n - 1][1] + 16]); }
     const curve = [], cat = (p0, p1, p2, p3, t) => [0, 1].map(k => .5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t ** 3));
     for (let i = 0; i < pts.length - 1; i++) for (let t = 0; t < 1; t += .03) curve.push(cat(pts[i - 1] || pts[i], pts[i], pts[i + 1], pts[i + 2] || pts[i + 1], t));
     for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
       const x = a + .5, y = b + .5, k = b * N + a; let d = 1e9;
       if (z.kind === 'open') { for (let q = 0; q < curve.length; q += 2) d = Math.min(d, Math.hypot(curve[q][0] - x, curve[q][1] - y)); const w = 9.5 + 10 * nz(x * .07, y * .07); path[k] = Math.max(0, 1 - d / 2.6); g.a[k] = d < w && Math.min(x, y, N - x, N - y) > 4 ? 0 : 1; }
-      else { d = Math.hypot(x - c, y - c); const an = Math.atan2(y - c, x - c), R0 = z.kind === 'camp' ? 13.5 : 21, w = R0 + 2.4 * nz(5 + Math.cos(an) * 2, 5 + Math.sin(an) * 2); g.a[k] = d < w ? 0 : 1; path[k] = z.kind === 'camp' ? Math.max(0, 1 - Math.abs(d - 4) / 4) : Math.max(Math.max(0, 1 - d / 7), ...[0, 1, 2].map(i => { const q = -Math.PI / 2 + i * 2.094, pr = (x - c) * Math.cos(q) + (y - c) * Math.sin(q); return pr > 0 ? Math.max(0, 1 - Math.abs((x - c) * -Math.sin(q) + (y - c) * Math.cos(q)) / 2.4) : 0; })); }
+      else { d = Math.hypot(x - c, y - c); const an = Math.atan2(y - c, x - c), big = z.kind === 'endless', w = big ? 42 + 13 * nz(5 + Math.cos(an) * 2.6, 5 + Math.sin(an) * 2.6) : 13.5 + 2.4 * nz(5 + Math.cos(an) * 2, 5 + Math.sin(an) * 2); g.a[k] = d < w ? 0 : 1; path[k] = !big ? Math.max(0, 1 - Math.abs(d - 4) / 4) : Math.max(0, 1 - Math.abs(d - 25 - 5 * Math.sin(an * 3)) / 2.4, ...[0, 1, 2].map(i => { const q = -Math.PI / 2 + i * 2.094 + .35 * Math.sin(d * .13 + i), pr = (x - c) * Math.cos(q) + (y - c) * Math.sin(q); return pr > 0 ? 1 - Math.abs((x - c) * -Math.sin(q) + (y - c) * Math.cos(q)) / 2.4 : 0; })); }
     }
     const free = (x, y, r, pmax = .15) => { for (let a = 0; a < 6.28; a += .7) if (g.at(x + Math.cos(a) * r, y + Math.sin(a) * r)) return false; const i = g.i(x, y); return i >= 0 && !g.a[i] && path[i] <= pmax; };
     // the edge of the world: rocks, trees and broken walls
@@ -60,9 +60,15 @@ function layout(z, seed) {
       add('waypoint', c + 6, c + 6.5); W.way = [c + 6, c + 6.5]; lamp(W.way, 1.5, 0x5cc8ff, 12, 9, 0); add('chest', c - 4.4, c + 5.6, .6, 1.15); W.stash = [c - 4.4, c + 5.6]; block(...W.stash, .5); for (const [x, y] of [[9.5, 9], [-10, 0], [0, -11.5]]) { add('torch', c + x, c + y); lamp([c + x, c + y], 2.1, 0xff8a38, 12, 9); }
       const F = g.field(c, c + 3); for (let i = 0; i < 0; i++) F; W.packs = [];
     }
-    if (z.kind === 'altar') {
-      add('altar', c, c, 0, 1.15); block(c, c, 1.7); W.altar = [c, c]; lamp([c, c], 2.4, 0x4fc4ff, 32, 15, 0); W.gates = [0, 1, 2].map(i => { const a = -Math.PI / 2 + i * 2.094, x = c + Math.cos(a) * 19, y = c + Math.sin(a) * 19; add('portal', x, y, -a - Math.PI / 2, 1.05); for (let o = -2; o <= 2; o++) if (Math.abs(o) > 1) block(x - Math.sin(a) * o * .9, y + Math.cos(a) * o * .9, .3, 1); lamp([x, y], 2, 0xb050ff, 15, 9, 0); return [c + Math.cos(a) * 17.6, c + Math.sin(a) * 17.6]; });
-      for (let i = 0; i < 9; i++) { const a = i * .698 + .35, x = c + Math.cos(a) * 12.5, y = c + Math.sin(a) * 12.5; if (path[g.i(x, y)] > .1) continue; const k = R(); add(k < .4 ? 'pillar' : k < .8 ? 'pillarb' : 'statue', x, y, R() * 6); block(x, y, .5, k < .4 ? 1 : 2); if (i % 2) { const X = c + Math.cos(a) * 9.4, Y = c + Math.sin(a) * 9.4; add('brazier', X, Y); block(X, Y, .4); lamp([X, Y], 1.6, 0xff7a30, 17, 9); } } add('waypoint', c + 9, c + 12); W.way = [c + 9, c + 12]; W.start = [c, c + 5];
+    if (z.kind === 'endless') {      // one wide field: small groves, ruins and graves to run around, nothing that closes a way off
+      W.start = [c, c]; const spots = []; for (let t = 0; t < 900 && spots.length < 54; t++) {
+        const a = R() * 6.28, d = R.r(9, 50), x = c + Math.cos(a) * d, y = c + Math.sin(a) * d; if (!free(x, y, 3.4, .1) || spots.some(q => Math.hypot(q[0] - x, q[1] - y) < 8.5)) continue; spots.push([x, y]); const ty = R();
+        if (ty < .36) for (let i = 0; i < 4; i++) { const X = x + R.r(-2.6, 2.6), Y = y + R.r(-2.6, 2.6); if (!free(X, Y, 1)) continue; if (R() < .7) { add(R.pick(['oak1', 'oak2', 'pine', 'tree2']), X, Y, R() * 6.28, R.r(.85, 1.15)); block(X, Y, .35); } else add('bush', X, Y, R() * 6.28, R.r(.8, 1.3)); }
+        else if (ty < .58) { const rot = R.i(0, 1); for (const o of [-2, 0, 2]) { if (R() < .3) continue; const X = x + (rot ? o : 0), Y = y + (rot ? 0 : o); add('wallb', X, Y, rot ? 0 : Math.PI / 2); for (let e = -.8; e <= .8; e += .4) block(X + (rot ? e : 0), Y + (rot ? 0 : e), .1, 2); } if (R() < .6) { add('pillarb', x + 1.6, y + 1.8, R() * 6); block(x + 1.6, y + 1.8, .5); } }
+        else if (ty < .80) for (let i = -1; i <= 1; i++) { if (R() < .2) continue; const X = x + i * 1.9; add(R.pick(['tomb1', 'tomb2', 'tomb3']), X, y, R.r(-.16, .16), R.r(.9, 1.15)); block(X, y, .35); }
+        else { add(R() < .5 ? 'statue' : 'rock1', x, y, R() * 6.28, 1.05); block(x, y, .75); }
+      }
+      for (let i = 0; i < 24; i++) { const a = i * .7854 + (i >> 3) * .26, d = [11, 25, 38][i >> 3], x = c + Math.cos(a) * d, y = c + Math.sin(a) * d; if (!free(x, y, .8, 1)) continue; add('torch', x, y, R() * 6); block(x, y, .2); lamp([x, y], 2.1, 0xff8a38, 15, 10); }
     }
     const snow_ = snow; for (let i = 0; i < N * N * (snow_ ? .025 : .17); i++) { const x = R.r(3, N - 3), y = R.r(3, N - 3), k = g.i(x, y); if (g.a[k] === 1 && R() > .3 || path[k] > .7) continue; const r = R(); add(!snow && r < .74 ? 'grass' : !snow && r < .87 ? 'flowers' : r < .955 ? 'rubble' : 'bones', x, y, R() * 6.28, R.r(.7, 1.4)); }
   } else {      // rooms joined by corridors, on 2 m tiles
@@ -119,7 +125,7 @@ function mist(W) {
 export function build(z, seed) {
   let W; for (let i = 0; i < 12; i++) { W = layout(z, seed + i * 977); if (W.reach !== false) break; } const s = new T.Group(); s.add(ground(W), mist(W)); const N = W.N, C = 24;
   for (const k in W.props) { const cells = {}; for (const p of W.props[k]) (cells[(p[0] / C | 0) + '_' + (p[1] / C | 0)] ??= []).push(p); for (const c in cells) s.add(scatter(G[k], k === 'grass' || k === 'flowers' ? matSway : mat, cells[c], !['grass', 'flowers', 'rubble', 'bones', 'candles'].includes(k))); }     // in 24 m blocks, so far ones are skipped
-  if (W.altar) { const h = scatter(G.heart, mat, [[W.altar[0], W.altar[1], 0, 1, 0, 1]]); W.heart = h; s.add(h); } W.group = s; return W;
+  W.group = s; return W;
 }
 export const sway = t => { uT.value = t; };
 export const drop = W => { W.group.traverse(o => { if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } else if (o.userData.mask) { o.userData.mask.dispose(); o.geometry.dispose(); o.material.dispose(); } }); };
