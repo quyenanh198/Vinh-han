@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Pháp sư băng</title>
+<meta name="claude:search" content="Interactive 3D viewer for a chibi ice mage game character with a glowing embroidered hood. Drag to rotate, zoom in, switch between idle, run and ice spell animations, and compare close-up and in-game camera angles.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:#171a27;color:#e9f3fb;font:500 18px/1.35 Grenze,Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px}
+header{position:fixed;top:0;left:0;padding:18px 22px;pointer-events:none}h1{margin:0;font:700 34px/1.05 Grenze,Georgia,serif}
+header p{margin:6px 0 0;color:#b4c6d8;max-width:34ch}
+nav{position:fixed;left:0;right:0;bottom:0;padding:16px;display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:center;background:linear-gradient(transparent,#0e1019cc)}
+nav div{display:flex;gap:6px}
+button{font:inherit;min-height:46px;padding:0 17px;color:#dcecf8;background:#262c40;border:1px solid #47546e;border-radius:4px;cursor:pointer}
+button:hover{background:#323b55}button[aria-pressed=true]{border-color:#8fe4ff;box-shadow:inset 0 -3px #8fe4ff;color:#fff}#cast{background:#8fe4ff;color:#0c2331;border-color:#8fe4ff}#cast:active{background:#d6f6ff}
+button:focus-visible,canvas:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}#fps{position:fixed;right:18px;top:20px;color:#b4c6d8;font-variant-numeric:tabular-nums}
+@media(max-width:600px){h1{font-size:28px}header{padding:14px 16px}nav{gap:8px;padding:12px}button{padding:0 13px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+</head><body>
+<header><h1>Pháp sư băng</h1><p>Kéo để xoay, cuộn hoặc chụm hai ngón để phóng to.</p></header><div id="fps"></div>
+<div id="load" role="status">Đang tải nhân vật…</div>
+<nav><div role="group" aria-label="Chuyển động"><button id="idle" aria-pressed="true">Đứng</button><button id="run" aria-pressed="false">Chạy</button><button id="cast">Tung chiêu</button></div>
+<div role="group" aria-label="Góc nhìn"><button id="near" aria-pressed="true">Nhìn gần</button><button id="game" aria-pressed="false">Góc trong game</button></div></nav>
+<script type="module" src="main.js"></script></body></html>

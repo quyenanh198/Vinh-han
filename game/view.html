@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#222}</style><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {geo,material,Crowd,scatter} from './mesh.js';
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(1800,1000);R.shadowMap.enabled=true;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.3;document.body.append(R.domElement);
+const s=new T.Scene();s.background=new T.Color(0x2a2a33);const q=new URLSearchParams(location.search).get('m');const l=new T.DirectionalLight(0xffe6cc,3);l.position.set(-6,10,8);l.castShadow=true;Object.assign(l.shadow.camera,{left:-14,right:14,top:14,bottom:-14});l.shadow.mapSize.set(2048,2048);s.add(l,new T.HemisphereLight(0x8899cc,0x332a22,1.2));const b=new T.DirectionalLight(0x88aaff,2);b.position.set(5,4,-8);s.add(b);
+const f=new T.Mesh(new T.PlaneGeometry(80,80),new T.MeshStandardMaterial({color:0x3a3a40}));f.rotation.x=-1.57;f.receiveShadow=true;s.add(f);const c=new T.PerspectiveCamera(24,1.8,.1,200);
+if(q==='props'){const P=await(await fetch('props.json')).json(),m=material();Object.keys(P).forEach((n,i)=>s.add(scatter(geo(P[n]),m,[[(i%9-4)*4.1,(i/9|0)*4.6-9,.35,1]])));c.position.set(0,22,34);c.lookAt(0,0,-.6)}
+else{const P=await(await fetch('mobs.json')).json();Object.keys(P).forEach((n,i)=>{const w=new Crowd(P[n],20,s);w.begin();[['idle',.2],['run',.25],['run',.75],['atk',.32],['atk',.47],['die',.99]].forEach(([k,t],j)=>w.push((j-2.5)*2.05,0,(i-2.6)*2.6,.35,n==='king'?1.4:1.3,w.row(k,t),0,0,0,0,0,j===5?1:0));w.end()});c.position.set(0,17,29);c.lookAt(0,.3,.4)}
+R.render(s,c);window.ok=1;
+</script>
