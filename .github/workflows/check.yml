@@ -19,9 +19,11 @@ jobs:
           node-version: '24'
       - name: Check JavaScript syntax
         run: |
-          for file in game/*.js *.mjs tests/*.mjs; do
+          for file in game/*.js *.mjs tests/*.mjs tools/*.mjs; do
             node --check "$file" || exit 1
           done
+      - name: Check packed game assets
+        run: npm run check:assets
       - name: Domain tests (headless)
         run: npm test
       - name: 10-tier numerical smoke for each champion
