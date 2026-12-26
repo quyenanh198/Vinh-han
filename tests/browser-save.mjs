@@ -88,8 +88,8 @@ try {
     window.hold=false;
   });
   await page.evaluate(async()=>{
-    const {Grid}=await import('/game/world.js');
-    const {wallTime,movementEnd}=await import('/game/collision.js');
+    const {Grid}=await import('/world.js');
+    const {wallTime,movementEnd}=await import('/collision.js');
     const grid=new Grid(12);grid.a.fill(0);grid.a[4+12*2]=1;
     if(grid.at(-.2,2.5)!==1)throw Error('negative grid bounds');
     if(wallTime(grid,.5,2.5,8.5,2.5)!==3.5/8)throw Error('swept wall mismatch');
