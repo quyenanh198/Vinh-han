@@ -169,9 +169,13 @@ Camp → Chỉ số → Bia tập. Simulate basic attacks against one stationary
 
 Work started while #21 runs. Hard walls stop hostile melee, landing damage, hostile blasts, fire spread and ground storm placement. Low scenery remains passable for attacks. Targeted Grid regression passed. Branch based on #21 head, compare against merged main before opening PR.
 
+## Checkpoint 23 — Boss break
+
+Boss freeze and stun now build stagger. Ice shatter adds 40%, Warrior riposte adds 35%. At threshold cancel pending owned attacks and telegraphs for a 3s opening, with 12s immunity afterward. HUD shows build-up and timers. Preserve fire explosions. Local 93/93 passed, including previous telegraph cancellation and new duration/recovery boundaries. Balance and mobile readability remain provisional.
+
 ## Next checkpoint (highest priority)
 
-Add stagger, then verify full local suite and run final CI.
+Validate phased boss patterns and mobile smoke. Merge #21 with merge commit to preserve shared history, then open the second batch PR after local verification.
 
 ## Open constraints
 

@@ -515,7 +515,7 @@ test('death clears player input and cast, prevents duplicate death and dead basi
   G.revive();assert.equal(G.p.dead,0);assert.equal(G.hand,null);
 });
 
-test('freezing boss cancels pending owned attacks and visible telegraphs permanently',()=>{
+test('breaking boss cancels pending owned attacks and visible telegraphs permanently',()=>{
   const G=game(fresh());G.fx=silentFx();G.enter('grave');
   const m=G.spawn('king',G.p.x+2,G.p.z,{boss:1,rar:3});m.bi=1;
   assert.equal(G.bossMove(m,8),true);assert.ok(G.later.length>0);
@@ -524,8 +524,8 @@ test('freezing boss cancels pending owned attacks and visible telegraphs permane
   G.fx={...G.fx,ring:()=>visual,cancelRing:(v,k)=>{assert.equal(v,visual);assert.equal(k,7);v.l=0;cancels++;},burst(){},quake(){}};
   G.tele(m.x,m.z,2,1,50,0,()=>impacts++,action);
   G.mar(m,D.CH,m.max*10,1,1);
-  assert.ok(m.frz>0);assert.equal(G.later.length,0);assert.equal(G.areas.length,0);assert.equal(cancels,1);assert.equal(visual.l,0);
-  m.frz=0;assert.equal(G.actionValid(action),false);
+  assert.ok(m.brokenUntil>G.time);assert.equal(G.later.length,0);assert.equal(G.areas.length,0);assert.equal(cancels,1);assert.equal(visual.l,0);
+  G.time=m.brokenUntil;assert.equal(G.actionValid(action),false);
   G.ground(2);assert.equal(impacts,0);
 });
 test('death cancels caster windup but committed projectile and corpse explosion persist',()=>{
@@ -1034,4 +1034,14 @@ test('walls stop storm placement, hostile melee, blast and fire splashes',async(
     G.mar(m,D.CHAMPS.fire,10,1,100000);
     assert.equal(q.hp<q.max,wall===2);
   }
+});
+test('boss break replaces freeze, lasts 3s and resists new buildup for another 12s',()=>{
+  const {G,m}=combatPair('ice');m.boss=1;G.learn('nova');
+  for(let i=0;i<5;i++)G.hit(m,'basic');
+  G.hit(m,'nova');assert.ok(m.stagger>=.4 && m.stagger<1);
+  G.mar(m,D.CH,m.max*.7,1,1);
+  assert.ok(!m.frz);assert.equal(m.brokenUntil,3);
+  G.time=3;G.stagger(m,1);assert.equal(m.stagger,0);
+  G.time=14.99;G.stagger(m,1);assert.equal(m.brokenUntil,3);
+  G.time=15;G.stagger(m,1);assert.equal(m.brokenUntil,18);
 });
