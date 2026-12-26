@@ -148,32 +148,55 @@ export function inspect(raw, champ, prepare) {
 export const saveKeys = champ => ({
   legacy:'vinhhan.save'+(champ==='ice'?'':'.'+champ),
   primary:'vinhhan.save.v7.'+champ,
-  backup:'vinhhan.save.v7.'+champ+'.previous'
+  backup:'vinhhan.save.v7.'+champ+'.previous',
+  quarantine:'vinhhan.save.v7.'+champ+'.quarantine'
 });
 // For a new save, preserve the original legacy key. For each later write, copy
 // the last verified primary to previous before replacing primary. A failed write
 // cannot delete both. Stale snapshots (another tab) fail closed.
 export function createSaveStore(storage, prepare, clock=Date.now) {
+  const valid = q => q.status==='ok' || q.status==='legacy';
   const read = champ => {
     try {
-      const k=saveKeys(champ), primary=storage.getItem(k.primary), legacy=storage.getItem(k.legacy);
-      const snapshot={primary,legacy};
+      const k=saveKeys(champ), primary=storage.getItem(k.primary), legacy=storage.getItem(k.legacy), previous=storage.getItem(k.backup), quarantine=storage.getItem(k.quarantine);
+      const snapshot={primary,legacy,previous,quarantine};
       let result=inspect(primary!==null?primary:legacy,champ,prepare);
       if (primary!==null && result.status==='legacy') result={status:'invalid',raw:primary,error:'Missing v7 envelope'};
-      const backup=inspect(storage.getItem(k.backup),champ,prepare);
+      const backup=inspect(previous,champ,prepare);
+      if (backup.status==='future') result={...result,status:'future',error:'Future backup version'};
+      else if (primary===null && previous!==null && result.status!=='future') result={...result,status:'recovery',error:'Primary missing; backup exists'};
       return {...result,snapshot,backup};
     } catch (e) { return {status:'unavailable',error:String(e.message||e)}; }
   };
-  const write = (champ,P,snapshot) => {
+  const same = (a,b) => a && b && ['primary','legacy','previous','quarantine'].every(k=>a[k]===b[k]);
+  const commit = (champ,P,snapshot,replace=false) => {
+    let retrySnapshot;
     try {
-      const k=saveKeys(champ), now=read(champ);
-      if (!['missing','legacy','ok'].includes(now.status)) return {status:'blocked',reason:now.status};
-      if (!snapshot || now.snapshot.primary!==snapshot.primary || now.snapshot.legacy!==snapshot.legacy) return {status:'conflict'};
-      const raw=encode(P,champ,(now.revision||0)+1,clock());
-      if (now.snapshot.primary!==null) storage.setItem(k.backup,now.snapshot.primary);
+      const k=saveKeys(champ), now=read(champ), cur=now.snapshot;
+      if (!['missing','legacy','ok',...(replace?['invalid','recovery']:[])].includes(now.status)) return {status:'blocked',reason:now.status};
+      if (!same(cur,snapshot)) return {status:'conflict'};
+      retrySnapshot={...cur};
+      const revision=Math.max(now.revision||0,now.backup.revision||0)+1, raw=encode(P,champ,revision,clock());
+      if (now.status==='ok' && JSON.stringify(now.profile)===JSON.stringify(P)) return {status:'ok',snapshot:cur,revision:now.revision,unchanged:true};
+      let previous=cur.previous, quarantine=cur.quarantine;
+      if (cur.primary!==null) {
+        if (now.status==='ok') { storage.setItem(k.backup,cur.primary); previous=cur.primary; retrySnapshot.previous=previous; }
+        else {
+          // Preserve the corrupt primary verbatim. Never overwrite an earlier quarantine.
+          if (quarantine!==null && quarantine!==cur.primary) return {status:'blocked',reason:'quarantine-exists'};
+          if (quarantine===null) { storage.setItem(k.quarantine,cur.primary); quarantine=cur.primary; retrySnapshot.quarantine=quarantine; }
+        }
+      }
       storage.setItem(k.primary,raw);
-      return {status:'ok',snapshot:{primary:raw,legacy:now.snapshot.legacy},revision:(now.revision||0)+1};
-    } catch(e) { return {status:'failed',error:String(e.message||e)}; }
+      return {status:'ok',snapshot:{primary:raw,legacy:cur.legacy,previous,quarantine},revision};
+    } catch(e) { return {status:'failed',snapshot:retrySnapshot,error:String(e.message||e)}; }
   };
-  return {read,write};
+  const write=(champ,P,snapshot)=>commit(champ,P,snapshot);
+  // Call only after showing both candidate and destination and explicit user confirmation.
+  const replace=(champ,raw,snapshot)=>{
+    const candidate=inspect(raw,champ,prepare);
+    if (!valid(candidate)) return {status:'blocked',reason:candidate.status};
+    return commit(champ,candidate.profile,snapshot,true);
+  };
+  return {read,write,replace};
 }
