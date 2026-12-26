@@ -11,5 +11,5 @@
     "sim": "node sim.mjs 100",
     "deploy": "npx wrangler@4 deploy"
   },
-  "devDependencies": { "playwright": "^1.50.0" }
+  "devDependencies": { "playwright": "1.56.1" }
 }
