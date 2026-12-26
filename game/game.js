@@ -2,7 +2,7 @@
 import * as D from './data.js';
 import { play } from './sfx.js';
 import * as World from './world.js';
-import {wallTime, impacts, movementEnd} from './collision.js';
+import {circleTime,wallTime, impacts, movementEnd} from './collision.js';
 import {makeStreams,randomSeed,shuffled,RNG_VERSION} from './random.js';
 // every orb has a path of its own: height of its centre, radius, tilt, speed (sign: which way round)
 const PATHS = [[1.35, 1.25, .55, 1.9], [1.10, 1.50, -.50, -1.5], [1.62, 1.20, .90, 1.7], [.95, 1.68, .30, -1.25], [1.95, 1.12, -.38, 2.1], [1.32, 1.75, .58, 1.35]];
@@ -23,7 +23,7 @@ export class Game {
   constructor(fx, ui, save, {seed=randomSeed(),cosmeticSeed=seed,worldFactory=World.build}={}) { this.fx = fx; this.ui = ui; this.P = save || fresh(); D.returnLockedGems(this.P); D.initTierPoints(this.P); this.team = []; this.core = null; tint(); this.worldFactory=worldFactory; this.seed=seed>>>0; this.rngVersion=RNG_VERSION; this.random=makeStreams(this.seed,cosmeticSeed); this.R=this.random.loot; this.mobs = []; this.shots = []; this.loot = []; this.dropIds=new Set(); this.areas = []; this.texts = []; this.later = []; this.time = 0; this.instance = 0; this.entitySerial = 0; this.actionSerial = 0; this.runningAction = null; this.p = { x: 0, z: 0, ang: 0, life: 1, mana: 1, es: 0, cd: {}, cast: null, move: 0, hurt: 0, shield: 0, flask: [3, 3], charge: [0, 0], fT: [0, 0] }; this.input = { dx: 0, dz: 0, mx: 0, mz: 0, held: {}, go: null }; this.recalc(true); }
   recalc(fill) { const s = this.s = D.stats(this.P), p = this.p; if (fill) { p.life = s.maxLife; p.mana = s.maxMana; p.es = s.maxEs; } p.life = Math.min(p.life, s.maxLife); p.mana = Math.min(p.mana, s.maxMana); p.es = Math.min(p.es, s.maxEs); this.sk = {}; for (const id in this.P.gems) if (this.P.rank[id]) this.sk[id] = D.skillStats(this.P, s, id); this.base = D.dps(this.P, s, 'basic'); this.ui?.dirty(); }
   zoneLv(z) { return z.kind === 'camp' ? 0 : z.kind === 'endless' || z.kind === 'defend' ? Math.max(z.lv, this.P.lv) : D.zoneLv(z, this.P.at); }
-  clearInput() { const p=this.p; this.interrupt(p); this.focus=this.hand=null; this.input.go=this.input.want=null; this.input.dx=this.input.dz=this.input.mx=this.input.mz=0; this.input.held={}; p.cast=null; p.sw=p.move=p.stuck=0; }
+  clearInput() { this.input.pending=null; const p=this.p; this.interrupt(p); this.focus=this.hand=null; this.input.go=this.input.want=null; this.input.dx=this.input.dz=this.input.mx=this.input.mz=0; this.input.held={}; p.cast=null; p.sw=p.move=p.stuck=0; }
   currentMob(m) { return !!m && this.mobs.includes(m) && (m.generation===undefined || m.generation===this.instance); }
   liveTarget(m) { return this.currentMob(m) && !m.dead; }
   enter(id) {
@@ -48,7 +48,16 @@ export class Game {
     return this.liveTarget(o) && !(o.frz>0);
   }
   cancelTele(a) { a.l=0; a.cancelled=true; if(a.visual && a.visualToken!==undefined)this.fx.cancelRing?.(a.visual,a.visualToken); }
+  castPhase(c,phase) {
+    c.phase=phase;
+    this.onCastPhase?.({phase,skill:c.id,castId:c.castId,instance:c.instance,time:this.time});
+  }
   interrupt(owner) {
+    if(owner===this.p&&owner.cast){
+      const c=owner.cast;
+      owner.cast=null;
+      this.castPhase(c,'cancelled');
+    }
     owner.actionEpoch=(owner.actionEpoch||0)+1;
     this.later=this.later.filter(l=>l.action?.owner!==owner);
     for(const a of this.areas) if(a.action?.owner===owner)this.cancelTele(a);
@@ -72,7 +81,15 @@ export class Game {
   }
   // plain damage without critical hits or marks: burning, bleeding, splinters, the other champions
   sap(m, d, show = 0) { if (!this.liveTarget(m)) return; if (m.def) d *= 1 - m.def; m.hp -= d; m.flash = .08; m.awake = true; if (show) this.say(m.x, 1.4 * m.s, m.z, D.short(Math.max(1, Math.round(d))), show, .78, .6); if (m.hp <= 0) this.kill(m); }
-  splash(m, part, r) { if (part <= 0) return; for (const q of [...this.mobs]) if (q !== m && !q.dead && hyp(q.x - m.x, q.z - m.z) < r + q.r) this.hit(q, 'basic', part); }
+  clearHit(x,z,target) {
+    return !this.g || wallTime(this.g,x,z,target.x,target.z)===Infinity;
+  }
+  safeApproach(target) {
+    const p=this.p;
+    return !this.areas.some(a=>a.k==='tele'&&!a.cancelled&&a.l>0&&a.dmg>0&&
+      circleTime(p.x,p.z,target.x,target.z,a.x,a.z,a.r+.38)!==Infinity);
+  }
+  splash(m, part, r) { if (part <= 0) return; for (const q of [...this.mobs]) if (q !== m && !q.dead && hyp(q.x - m.x, q.z - m.z) < r + q.r && this.clearHit(m.x,m.z,q)) this.hit(q, 'basic', part); }
   wake(pk) { for (const q of this.mobs) if (q.pack === pk && !q.awake) { q.awake = true; q.cd = this.random.combat.r(.1, .7); } }
   kill(m, dir) {
     if (!this.liveTarget(m)) return; this.interrupt(m); m.dead = .001; m.st = 'dead'; this.play(m, 'die', .05); const P = this.P, s = this.s, p = this.p; P.kills++; const summon=m.rewardSource==='summon'; if(summon)P.kinds[m.k]=(P.kinds[m.k]||0)+1; else this.gain(m); const held = m.frz > 0, cold = held && m.cold; if (cold) { this.fx.shard(m.x, .8, m.z, 16, 4.5, 1.2); this.fx.burst(m.x, .8, m.z, 16, 4, .5, .35, [.4, .9, 1.4]); m.gone = true; } else this.fx.burst(m.x, .7, m.z, 10, 2.5, .5, .3, m.k === 'wraith' ? [.2, .6, 1.2] : [.5, .30, .18]); if (s.k_burst && (held || m.hot && m.dot > 0)) { this.fx.ring(m.x, m.z, 2.8, .4, ICE); const part = m.hot ? .07 : .12; for (const q of this.mobs) if (!q.dead && q !== m && hyp(q.x - m.x, q.z - m.z) < 2.8) { q.hp -= m.max * part; q.flash = .12; q.chill = 2; q.chK = D.CH.slow || 0; if (q.hp <= 0) this.after(.06, () => this.kill(q)); } } play('die');
@@ -83,7 +100,7 @@ export class Game {
   xp(v) { const P = this.P; P.xp += v; while (P.xp >= D.need(P.lv)) { P.xp -= D.need(P.lv); P.lv++; P.pts += 2; this.recalc(true); play('level'); const p = this.p; this.fx.ring(p.x, p.z, 4, .9, [1.2, .8, .3]); this.fx.burst(p.x, .4, p.z, 50, 4, 1, .3, [1.4, .9, .35]); this.ui?.level(P.lv); this.save?.(); } }
   learn(id) { const P = this.P; P.rank[id] ??= 1; if (P.gems[id]) return; P.gems[id] = { sup: [] }; const want = { nova: 'q', spikes: 'e', storm: 'rmb', shield: 'r', blink: 'space' }[id], sl = !P.bar[want] ? want : ['rmb', 'q', 'e', 'r', 'space'].find(k => !P.bar[k]); if (sl) P.bar[sl] = id; this.recalc(); this.ui?.skill(id, sl); }
   upgrade(id) { const P = this.P, why = D.block(P, id); if (why) { this.ui?.warn(why); play('no'); return false; } P.pts -= D.costOf(id, P.rank[id] || 0); P.rank[id] = (P.rank[id] || 0) + 1; if (D.TREE[id].sk) this.learn(id); this.recalc(); play('up'); this.save?.(); return true; }
-  resetTree() { const P = this.P; P.pts += D.paid(P); P.rank = { basic: 1 }; this.p.shield = 0; for (const id in P.gems) if (id !== 'basic') { for (const u of P.gems[id].sup) if (u) D.put(P, u); delete P.gems[id]; } D.returnLockedGems(P); for (const k in P.bar) if (k !== 'lmb') P.bar[k] = null; this.p.cast = null; this.areas = this.areas.filter(a => !a.id); this.shots = this.shots.filter(q => q.foe || q.id === 'basic' || q.own); this.interrupt(this.p); this.recalc(); play('drop'); this.save?.(); }
+  resetTree() { this.input.pending=null; const P = this.P; P.pts += D.paid(P); P.rank = { basic: 1 }; this.p.shield = 0; for (const id in P.gems) if (id !== 'basic') { for (const u of P.gems[id].sup) if (u) D.put(P, u); delete P.gems[id]; } D.returnLockedGems(P); for (const k in P.bar) if (k !== 'lmb') P.bar[k] = null; this.areas = this.areas.filter(a => !a.id); this.shots = this.shots.filter(q => q.foe || q.id === 'basic' || q.own); this.interrupt(this.p); this.recalc(); play('drop'); this.save?.(); }
   points(n, why) { this.P.pts += n; this.ui?.note(`+${n} điểm kỹ năng: ${why}`); }
   buyStat(id, n = 1) { const k = D.buy(this.P, id, n); if (!k) { this.ui?.warn('Chưa đủ Tinh Hoa'); play('no'); return 0; } this.recalc(); play('up'); this.save?.(); return k; }
   setTier(t) { const P = this.P; P.at = clamp(t, 0, P.tier); this.ui?.dirty(); this.save?.(); }
@@ -115,20 +132,39 @@ export class Game {
   die() { const p = this.p, P = this.P; if(p.dead)return; this.clearInput(); p.shield=0; p.life = 0; p.dead = 1; P.deaths++; if (this.wave?.def) { p.back = 6; this.fx.burst(p.x, .8, p.z, 60, 5, 1, .4, GLOW); play('roar'); this.ui?.big('Bạn đã gục', 'Đồng đội giữ thành, 6 giây nữa bạn trở lại.'); this.save?.(); return; } const lose = Math.min(P.xp, D.need(P.lv) * .06); P.xp -= lose; this.fx.burst(p.x, .8, p.z, 60, 5, 1, .4, GLOW); play('roar'); this.ui?.dead(this.wave ? `Bạn trụ được tới đợt ${this.wave.n}. Kỷ lục: ${P.best} đợt.` : `Mất ${Math.round(lose)} kinh nghiệm. Quái trong vùng vẫn còn đó.`); this.save?.(); }
   revive() { const p = this.p; this.clearInput(); p.dead = 0; if (this.wave) { this.enter('camp'); return; } this.recalc(true); p.flask = [3, 3]; [p.x, p.z] = this.g.near(this.W.start[0] + 1.6, this.W.start[1] + 1.8); this.input.go = null; p.inv = 2; for (const m of this.mobs) if (!m.dead) { m.awake = false; m.st = 'idle'; } }
   // ---- skills ----
+  // One pending active skill per hero. Snapshot the ground point on press.
+  queueSkill(slot, aim) {
+    const id=this.P.bar[slot];
+    if(this.p.dead||!id||id==='basic'||!this.sk[id]||!Number.isFinite(aim?.x)||!Number.isFinite(aim?.z))return false;
+    this.input.pending={slot,id,x:aim.x,z:aim.z,instance:this.instance,until:this.time+.12};
+    return true;
+  }
+  resolveSkill() {
+    const q=this.input.pending;
+    if(!q)return;
+    if(this.p.dead||q.instance!==this.instance||this.time>q.until||this.P.bar[q.slot]!==q.id||!this.sk[q.id]){
+      this.input.pending=null;
+      return;
+    }
+    if(this.p.cast||this.p.cd[q.id]>0)return;
+    this.input.pending=null;
+    this.cast(q.id,{x:q.x,z:q.z});
+  }
   cast(id, aim) {
     if (this.p.dead || !aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.z) || (aim.m && !this.liveTarget(aim.m))) return false;
     if (id === 'basic') { this.hand = aim; return true; }
     const p = this.p, o = this.sk[id], k = SKILLS[id], s = this.s; if (!o || p.dead || p.cast || (p.cd[id] || 0) > 0) return false; if (s.k_blood ? p.life <= o.cost * .8 : p.mana < o.cost) { if (!(p.noT > 0)) { p.noT = .8; play('no'); this.ui?.warn(s.k_blood ? 'Không đủ máu' : 'Không đủ năng lượng'); } return false; }
-    if (s.k_blood) p.life -= o.cost * .8; else p.mana -= o.cost; const a = { x: aim.x, z: aim.z }; p.cd[id] = o.cd; p.cast = { id, t: 0, d: o.cast, a, fired: false }; if (hyp(a.x - p.x, a.z - p.z) > .1) p.ang = Math.atan2(a.x - p.x, a.z - p.z); p.castN = (p.castN || 0) + 1; return true;
+    if (s.k_blood) p.life -= o.cost * .8; else p.mana -= o.cost; const a = { x: aim.x, z: aim.z }; p.cd[id] = o.cd; p.cast = { id, t: 0, d: o.cast, a, fired: false, castId:++this.actionSerial, instance:this.instance, startedAt:this.time };
+    this.castPhase(p.cast,'windup'); if (hyp(a.x - p.x, a.z - p.z) > .1) p.ang = Math.atan2(a.x - p.x, a.z - p.z); p.castN = (p.castN || 0) + 1; return true;
   }
   shoot(x, z, a, sp, o) { this.shots.push({ x, z, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, l: 1.5, r: .35, seen: new Set(), ...o }); }
-  fire(id, a) {
-    const p = this.p, o = this.sk[id], s = this.s, fx = this.fx, ang = Math.atan2(a.x - p.x, a.z - p.z); const action=this.action(p), n = 1 + o.echo + (s.u_echo && this.random.combat() < .2 ? 1 : 0); for (let e = 0; e < (SKILLS[id].dmg ? n : 1); e++) this.afterPlayer(e * .22, () => this.go(id, a, ang, o),action); play(id); if (id === 'blink') { } else fx.quake(.06);
+  fire(id, a, castId) {
+    const p = this.p, o = this.sk[id], s = this.s, fx = this.fx, ang = Math.atan2(a.x - p.x, a.z - p.z); const action=castId===undefined?this.action(p):{id:castId,generation:this.instance,epoch:p.actionEpoch||0,owner:p}, n = 1 + o.echo + (s.u_echo && this.random.combat() < .2 ? 1 : 0); for (let e = 0; e < (SKILLS[id].dmg ? n : 1); e++) this.afterPlayer(e * .22, () => this.go(id, a, ang, o),action); play(id); if (id === 'blink') { } else fx.quake(.06);
   }
   novaAt(x, z, r, id, mul = 1) {
     const fx = this.fx, F = D.CH.form, c = GLOW, n = F === 'arrow' ? 18 : 26; if (F === 'slash') { for (let i = 0; i < 3; i++) this.afterPlayer(i * .09, () => fx.slash(x, z, i * 2.1, r * 1.05, c, .3, 3.0)); } else fx.ring(x, z, r * 1.12, .55, F === 'orbs' ? [.2, .8, 1.5] : c);
     for (let i = 0; i < n; i++) { const a = i / n * TAU; if (F === 'orbs') fx.spike(x + Math.sin(a) * r * .72, z + Math.cos(a) * r * .72, this.random.cosmetic.r(.5, 1.1), .6, a, .28, .06); if (F === 'arrow') this.shoot(x, z, a, 24, { l: r / 24, kind: 'dart', ghost: 1, s: .9 }); else if (F === 'punch') fx.p(x + Math.sin(a) * r * .6, .2, z + Math.cos(a) * r * .6, Math.sin(a) * 2, this.random.cosmetic.r(1, 3), Math.cos(a) * 2, .6, .7, .62, .5, .36, -.5); if (F !== 'slash') for (let j = 0; j < (F === 'fire' ? 3 : 1); j++) fx.p(x, .4 + j * .3, z, Math.sin(a) * r * this.random.cosmetic.r(1.8, 2.4), .5, Math.cos(a) * r * this.random.cosmetic.r(1.8, 2.4), .42, F === 'fire' ? .8 : .5, ...(F === 'orbs' ? [.25, .8, 1.4] : c)); }
-    if (F === 'punch') fx.quake(.35); const go = () => { for (const m of [...this.mobs]) if (!m.dead && hyp(m.x - x, m.z - z) < r + m.r) this.hit(m, id, mul); }; go(); for (let i = 1; i < (SKILLS[id].hits || 1); i++) this.afterPlayer(i * .22, go);
+    if (F === 'punch') fx.quake(.35); const go = () => { for (const m of [...this.mobs]) if (!m.dead && hyp(m.x - x, m.z - z) < r + m.r && this.clearHit(x,z,m)) this.hit(m, id, mul); }; go(); for (let i = 1; i < (SKILLS[id].hits || 1); i++) this.afterPlayer(i * .22, go);
   }
   go(id, a, ang, o) {
     const p = this.p, fx = this.fx, s = this.s, F = D.CH.form, c = GLOW; if (p.dead) return;
@@ -136,17 +172,17 @@ export class Game {
     if (id === 'nova') this.novaAt(p.x, p.z, o.r, id);
     if (id === 'spikes') {
       const st = SKILLS[id].long || 7, len = 1.25 * Math.sqrt(o.aoe), seen = new Set(), px = p.x, pz = p.z; if (F === 'arrow') this.shoot(px, pz, ang, len / .025, { l: st * .025, kind: 'dart', ghost: 1, s: 2.6 });
-      for (let i = 1; i <= st; i++) { const x = px + Math.sin(ang) * i * len, z = pz + Math.cos(ang) * i * len; if (this.g.at(x, z) === 1) break; this.afterPlayer(i * (F === 'arrow' ? .025 : .035), () => {
+      for (let i = 1; i <= st; i++) { const x = px + Math.sin(ang) * i * len, z = pz + Math.cos(ang) * i * len; if (!this.clearHit(px,pz,{x,z})) break; this.afterPlayer(i * (F === 'arrow' ? .025 : .035), () => {
         if (F === 'orbs') { fx.ring(x, z, o.r * 1.3, .3, [.1, .5, .9], 3); for (let j = 0; j < 5; j++) fx.spike(x + this.random.cosmetic.r(-.6, .6) * o.r, z + this.random.cosmetic.r(-.6, .6) * o.r, this.random.cosmetic.r(.7, 1.5) * (.8 + i * .05), .35, ang + this.random.cosmetic.r(-.8, .8), .5); fx.shard(x, .3, z, 2, 3, .7); }
         else if (F === 'fire') { fx.ring(x, z, o.r * 1.3, .4, c, 3); for (let j = 0; j < 14; j++) fx.p(x + this.random.cosmetic.r(-.6, .6) * o.r, this.random.cosmetic.r(.1, .8), z + this.random.cosmetic.r(-.6, .6) * o.r, Math.sin(ang) * 2, this.random.cosmetic.r(1, 4), Math.cos(ang) * 2, this.random.cosmetic.r(.3, .7), this.random.cosmetic.r(.5, 1), 1.4, this.random.cosmetic.r(.35, .75), .1, .8); }
         else if (F === 'arrow') fx.ring(x, z, o.r, .25, c, 3); else if (F === 'slash') { fx.ring(x, z, o.r * 1.3, .4, c, 3); for (let j = 0; j < 4; j++) fx.spike(x + this.random.cosmetic.r(-.6, .6) * o.r, z + this.random.cosmetic.r(-.6, .6) * o.r, this.random.cosmetic.r(.4, .9), .4, ang + this.random.cosmetic.r(-.9, .9), .35, 0, 1); fx.burst(x, .1, z, 7, 4, .5, .4, [.5, .38, .24], 7); }
         else { fx.ring(x, z, o.r * 1.5, .3, c, 0, .7); fx.burst(x, .8, z, 8, 3, .35, .5, c); }
-        for (const m of [...this.mobs]) if (!m.dead && !seen.has(m) && hyp(m.x - x, m.z - z) < o.r + m.r) { seen.add(m); this.hit(m, id); } }); } fx.quake(.18); }
+        for (const m of [...this.mobs]) if (!m.dead && !seen.has(m) && hyp(m.x - x, m.z - z) < o.r + m.r && this.clearHit(x,z,m)) { seen.add(m); this.hit(m, id); } }); } fx.quake(.18); }
     if (id === 'blink') {
       const d = Math.min(o.r, hyp(a.x - p.x, a.z - p.z)), [x,z]=movementEnd(this.g,p.x,p.z,Math.sin(ang)*d,Math.cos(ang)*d,F==='orbs'||F==='fire');
       if (F === 'orbs' || F === 'fire') for (const [X, Z] of [[p.x, p.z], [x, z]]) { fx.burst(X, .9, Z, 26, 3, .5, .4, c); fx.ring(X, Z, 1.8, .4, ICE); } else { const l = hyp(x - p.x, z - p.z); for (let q = 0; q < l; q += .35) for (let j = 0; j < 2; j++) fx.p(p.x + (x - p.x) * q / l + this.random.cosmetic.r(-.3, .3), this.random.cosmetic.r(.2, 1.2), p.z + (z - p.z) * q / l + this.random.cosmetic.r(-.3, .3), 0, .4, 0, this.random.cosmetic.r(.2, .5), .5, ...c, .6); }
       if (s.u_step && this.sk.nova) this.novaAt(p.x, p.z, this.sk.nova.r * .8, 'nova', .8); p.x = x; p.z = z; p.inv = .25; this.input.go = null;
-      if (o.dmg) { const r = 2.3 * Math.sqrt(o.aoe); fx.ring(x, z, r * 1.1, .4, c); fx.burst(x, .1, z, 20, 5, .5, .45, [.55, .42, .28], 6); fx.quake(.4); play('slam'); for (const m of [...this.mobs]) if (!m.dead && hyp(m.x - x, m.z - z) < r + m.r) { this.hit(m, id); if (!m.dead && !m.boss && m.st !== 'leap') { const l = hyp(m.x - x, m.z - z) || 1; this.step(m, m.x - x, m.z - z, Math.min(1.2, 1.6 / l)); } } } }
+      if (o.dmg) { const r = 2.3 * Math.sqrt(o.aoe); fx.ring(x, z, r * 1.1, .4, c); fx.burst(x, .1, z, 20, 5, .5, .45, [.55, .42, .28], 6); fx.quake(.4); play('slam'); for (const m of [...this.mobs]) if (!m.dead && hyp(m.x - x, m.z - z) < r + m.r && this.clearHit(x,z,m)) { this.hit(m, id); if (!m.dead && !m.boss && m.st !== 'leap') { const l = hyp(m.x - x, m.z - z) || 1; this.step(m, m.x - x, m.z - z, Math.min(1.2, 1.6 / l)); } } } }
     if (id === 'storm') { const fo = SKILLS.storm.follow, d = hyp(a.x - p.x, a.z - p.z), q = fo ? 0 : Math.min(1, 11 / (d || 1)), x = p.x + (a.x - p.x) * q, z = p.z + (a.z - p.z) * q; this.areas.push({ k: 'storm', x, z, r: o.r, l: o.dur, t: 0, id, fo }); if (!fo) fx.ring(x, z, o.r, o.dur, ICE, 2); }
     if (id === 'shield') { p.shield = o.dur; fx.ring(p.x, p.z, 2.4, .5, c); fx.burst(p.x, 1, p.z, 24, 2, .6, .3, c); }
   }
@@ -155,11 +191,11 @@ export class Game {
   hurl(t, o) { const n = o.proj, more = this.foes(t, o.r, n), gap = Math.min(.08, .4 / n); for (let i = 0; i < n; i++) this.afterPlayer(i * gap, () => { const p = this.p; if (p.dead) return; const tg = i % 2 && more.length ? more[(i >> 1) % more.length] : t, a = Math.atan2(tg.x - p.x, tg.z - p.z), x = p.x + Math.sin(a) * .45, z = p.z + Math.cos(a) * .45; this.shoot(x, z, a + (i ? (i % 2 ? 1 : -1) * .12 * Math.min(3, i) : 0), 12, { id: 'basic', y: 1.5, tg, home: 1, age: .15, pierce: o.pierce, chain: o.chain, kind: 'fire', boom: 1.5 * Math.sqrt(o.aoe), s: i ? 1.7 : 2.2, l: 1.6 }); this.fx.burst(x, 1.4, z, 6, 2, .25, .35, GLOW); }); }
   loose(t, o) { const n = o.proj, more = this.foes(t, o.r, n), gap = Math.min(.05, .3 / n); for (let i = 0; i < n; i++) this.afterPlayer(i * gap, () => { const p = this.p; if (p.dead) return; const tg = i && more.length ? more[(i - 1) % more.length] : t, d = hyp(tg.x - p.x, tg.z - p.z) || 1; this.shoot(p.x, p.z, Math.atan2(tg.x - p.x, tg.z - p.z) + (tg === t ? this.random.combat.r(-.35, .35) * Math.min(.3, .3 / d) : 0), 25, { id: 'basic', y: 1.05, pierce: o.pierce, chain: o.chain, kind: 'dart', s: 1.15, l: (o.r + 2) / 25 }); }); }
   cleave(t, o, ang) {
-    const p = this.p, side = this.side = !this.side; this.fx.slash(p.x, p.z, ang, o.r * 1.12, GLOW, .26, side ? 1.2 : -1.2); for (const m of [...this.mobs]) if (!m.dead) { const d = hyp(m.x - p.x, m.z - p.z); if (d < o.r + m.r && (d < .9 || Math.abs(ang2(Math.atan2(m.x - p.x, m.z - p.z) - ang)) < 1.25)) this.hit(m, 'basic'); } if (t.hp > 0) this.splash(t, this.s.touch / 100, 1.6);
+    const p = this.p, side = this.side = !this.side; this.fx.slash(p.x, p.z, ang, o.r * 1.12, GLOW, .26, side ? 1.2 : -1.2); for (const m of [...this.mobs]) if (!m.dead) { const d = hyp(m.x - p.x, m.z - p.z); if (d < o.r + m.r && this.clearHit(p.x,p.z,m) && (d < .9 || Math.abs(ang2(Math.atan2(m.x - p.x, m.z - p.z) - ang)) < 1.25)) this.hit(m, 'basic'); } if (t.hp > 0 && this.clearHit(p.x,p.z,t)) this.splash(t, this.s.touch / 100, 1.6);
     const n = o.proj - 1, more = this.foes(t, 7.5, n); for (let i = 0; i < n; i++) this.afterPlayer(.05 + i * .05, () => { if (p.dead) return; const tg = more[i % (more.length || 1)] || t; this.shoot(p.x, p.z, (more.length ? Math.atan2(tg.x - p.x, tg.z - p.z) : ang + (i - (n - 1) / 2) * .28), 15, { id: 'basic', mul: D.CH.part, pierce: 2 + o.pierce, chain: o.chain, kind: 'wave', y: .8, r: .65, s: 1, l: .52 }); });
   }
   jab(t, o, ang) {
-    const p = this.p, x = p.x + Math.sin(ang) * Math.min(o.r, 1.5), z = p.z + Math.cos(ang) * Math.min(o.r, 1.5); if (t.hp > 0 && !t.dead) { this.hit(t, 'basic'); this.fx.ring(t.x, t.z, .9, .2, GLOW, 0, .9); } for (const m of [...this.mobs]) if (m !== t && !m.dead && hyp(m.x - x, m.z - z) < 1.15 + m.r) this.hit(m, 'basic', .6); if (t.hp > 0) this.splash(t, this.s.touch / 100, 1.6); this.fx.burst(x, .9, z, 6, 3, .22, .4, GLOW);
+    const p = this.p, x = p.x + Math.sin(ang) * Math.min(o.r, 1.5), z = p.z + Math.cos(ang) * Math.min(o.r, 1.5); if (t.hp > 0 && !t.dead && hyp(t.x-p.x,t.z-p.z)<o.r+t.r && this.clearHit(p.x,p.z,t)) { this.hit(t, 'basic'); this.fx.ring(t.x, t.z, .9, .2, GLOW, 0, .9); } for (const m of [...this.mobs]) if (m !== t && !m.dead && hyp(m.x - x, m.z - z) < 1.15 + m.r && this.clearHit(p.x,p.z,m)) this.hit(m, 'basic', .6); if (t.hp > 0 && this.clearHit(p.x,p.z,t)) this.splash(t, this.s.touch / 100, 1.6); this.fx.burst(x, .9, z, 6, 3, .22, .4, GLOW);
     const n = o.proj - 1, more = this.foes(t, 5.5, n); for (let i = 0; i < n; i++) this.afterPlayer(.05 + i * .045, () => { if (p.dead) return; const tg = more[i % (more.length || 1)] || t; this.shoot(p.x, p.z, Math.atan2(tg.x - p.x, tg.z - p.z) + (more.length ? 0 : this.random.combat.r(-.2, .2)), 17, { id: 'basic', mul: D.CH.part, pierce: 1 + o.pierce, chain: o.chain, kind: 'fist', r: .45, s: 2.3, l: .36 }); });
   }
   // ---- the ice orbs that circle the player and throw the basic attack ----
@@ -193,14 +229,23 @@ export class Game {
   auto(dt) {
     const p = this.p, o = this.sk.basic, near = m => hyp(m.x - p.x, m.z - p.z), can = m => !m.dead && near(m) < o.r + m.r && this.g.sight(p.x, p.z, m.x, m.z); p.at = Math.max(0, (p.at || 0) - dt * (p.shield > 0 ? 1 + (this.guard().cs || 0) : 1)); p.sw = Math.max(0, (p.sw || 0) - dt); const h = this.hand; this.hand = null; if(this.focus && !this.liveTarget(this.focus))this.focus=null; let t = null;
     if (h?.m && this.liveTarget(h.m)) { this.focus = h.m; this.input.want=null; if (!can(h.m)) { if (!this.input.go || hyp(this.input.go.x - h.m.x, this.input.go.z - h.m.z) > 1) { const [x, z] = this.g.near(h.m.x, h.m.z); this.input.go = { x, z, near: 1 }; } return; } this.input.go = null; t = h.m; } else if (h && !h.m) t = h; if (p.cast || p.at > 0) return;
-    if (!t && this.P.auto) { if (this.focus && can(this.focus) && this.focus.awake) t = this.focus; else { let b = 1e9; for (const m of this.mobs) if (!m.dead && m.awake) { const d = near(m) - (m.rar > 1 ? 1 : 0); if (d < b && can(m)) { b = d; t = m; } } } if (!t && D.CH.melee && !this.input.go && p.move < .5) { let b = 6; for (const m of this.mobs) if (!m.dead && m.awake) { const d = near(m); if (d < b && this.g.sight(p.x, p.z, m.x, m.z, 0, .4)) { b = d; t = m; } } if (t) this.input.go = { x: t.x, z: t.z, near: Math.max(.8, o.r * .75), auto: 1 }; t = null; } } if (!t) return; if (this.input.go?.auto) this.input.go = null;
+    if (!t && this.P.auto) { if (this.focus && can(this.focus) && this.focus.awake) t = this.focus; else { let b = 1e9; for (const m of this.mobs) if (!m.dead && m.awake) { const d = near(m) - (m.rar > 1 ? 1 : 0); if (d < b && can(m)) { b = d; t = m; } } } if (!t && D.CH.melee && !this.input.go && !this.input.dx && !this.input.dz && p.move < .5) { let b = 6; for (const m of this.mobs) if (!m.dead && m.awake) { const d = near(m); if (d < b && this.safeApproach(m) && this.g.sight(p.x, p.z, m.x, m.z, 0, .4)) { b = d; t = m; } } if (t) this.input.go = { x: t.x, z: t.z, near: Math.max(.8, o.r * .75), auto: 1 }; t = null; } } if (!t) return; if (this.input.go?.auto) this.input.go = null;
     const a = Math.atan2(t.x - p.x, t.z - p.z); p.at = o.cast; p.sw = p.swd = Math.min(.5, o.cast); if (p.move < .5) { p.ang = a; p.castN = (p.castN || 0) + 1; } this.shoots = (this.shoots || 0) + 1; const action=this.action(p); for (let e = 0; e <= o.echo; e++) this.afterPlayer(.07 + e * .16, () => { if (this.sk.basic === undefined || p.dead || (t.eid!==undefined && !this.currentMob(t))) return; play('basic'); this.go('basic', t, Math.atan2(t.x - p.x, t.z - p.z), o); },action);
   }
   // ---- one step ----
   tick(dt) {
     this.time += dt; const p = this.p, s = this.s, g = this.g, generation=this.instance; for (const l of this.later) l.t -= dt; const due = this.later.filter(l => l.t <= 0); if (due.length) { this.later = this.later.filter(l => l.t > 0); for (const l of due) { if(l.generation===generation && this.actionValid(l.action)) { const prev=this.runningAction; this.runningAction=l.action; try {l.f();} finally {this.runningAction=prev;} } if(this.instance!==generation)return; } }
-    for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt); if (p.dead && p.back > 0 && (p.back -= dt) <= 0 && this.core?.life > 0) { p.dead = 0; [p.x, p.z] = this.g.near(this.W.start[0], this.W.start[1]); this.recalc(true); p.inv = 2; p.flask = p.flask.map(v => Math.max(v, 1)); this.input.go = null; this.fx.ring(p.x, p.z, 3, .6, ICE); } for (const k of ['hurt', 'shield', 'inv', 'noT', 'noes', 'cdU']) p[k] = Math.max(0, (p[k] || 0) - dt); if (!p.dead) { p.mana = Math.min(s.maxMana, p.mana + s.manaR * dt); p.life = Math.min(s.maxLife, p.life + s.lifeR * dt); if (!p.noes) p.es = Math.min(s.maxEs, p.es + s.maxEs * .22 * dt); for (const i of [0, 1]) if (p.fT[i] > 0) { p.fT[i] -= dt; const v = dt / 2.2 * .55; if (i) p.mana = Math.min(s.maxMana, p.mana + s.maxMana * v * 1.3); else p.life = Math.min(s.maxLife, p.life + s.maxLife * v); } this.walk(dt); if(this.instance!==generation)return; this.orbit(dt); this.auto(dt); }
-    if (p.cast) { const c = p.cast; c.t += dt; if (!c.fired && c.t >= c.d * .42) { c.fired = true; this.fire(c.id, c.a); } if (c.t >= c.d) p.cast = null; }
+    for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt); if (p.dead && p.back > 0 && (p.back -= dt) <= 0 && this.core?.life > 0) { p.dead = 0; [p.x, p.z] = this.g.near(this.W.start[0], this.W.start[1]); this.recalc(true); p.inv = 2; p.flask = p.flask.map(v => Math.max(v, 1)); this.input.go = null; this.fx.ring(p.x, p.z, 3, .6, ICE); } for (const k of ['hurt', 'shield', 'inv', 'noT', 'noes', 'cdU']) p[k] = Math.max(0, (p[k] || 0) - dt); if (!p.dead) { p.mana = Math.min(s.maxMana, p.mana + s.manaR * dt); p.life = Math.min(s.maxLife, p.life + s.lifeR * dt); if (!p.noes) p.es = Math.min(s.maxEs, p.es + s.maxEs * .22 * dt); for (const i of [0, 1]) if (p.fT[i] > 0) { p.fT[i] -= dt; const v = dt / 2.2 * .55; if (i) p.mana = Math.min(s.maxMana, p.mana + s.maxMana * v * 1.3); else p.life = Math.min(s.maxLife, p.life + s.maxLife * v); } this.resolveSkill(); this.walk(dt); if(this.instance!==generation)return; this.orbit(dt); this.auto(dt); }
+    if (p.cast) {
+      const c=p.cast;
+      c.t+=dt;
+      if(!c.fired && c.t>=c.d*.42){
+        c.fired=true;
+        this.castPhase(c,'active');
+        this.fire(c.id,c.a,c.castId);
+      } else if(c.phase==='active')this.castPhase(c,'recovery');
+      if(c.t>=c.d){p.cast=null;this.castPhase(c,'finished');}
+    }
     if ((this.pfT -= dt) <= 0) { this.pfT = .22; g.field(p.x, p.z, this.wave ? 60 : 34, this.pf); }
     this.think(dt); if (this.team.length) this.allies(dt); this.fly(dt); this.ground(dt); if (this.wave) this.waves(dt); for (const t of this.texts) t.l -= dt; this.texts = this.texts.filter(t => t.l > 0); this.pull(dt);
   }
@@ -208,7 +253,7 @@ export class Game {
   pull(dt) { const p = this.p; for (const l of [...this.loot]) { l.t += dt; if (p.dead || l.t < .45) continue; const d = hyp(p.x - l.x, p.z - l.z); if (!l.fly && d > PICK) continue; l.fly = (l.fly || 5) + 40 * dt; const v = l.fly * dt; if (d <= v + .5) this.take(l); else { l.x += (p.x - l.x) / d * v; l.z += (p.z - l.z) / d * v; } } }
   walk(dt) {
     const p = this.p, i = this.input, g = this.g; let dx = i.dx, dz = i.dz; p.move = 0; const slow = p.slow > 0 ? .6 : 1; p.slow = Math.max(0, (p.slow || 0) - dt);
-    if (p.cast) return; if (dx || dz) { i.go = null; i.want = null; } else if (i.go) { const q = i.go; if (q.auto && !this.P.auto) { i.go = i.want = null; return; } const d = hyp(q.x - p.x, q.z - p.z); if (d < (q.near || .18)) { i.go = null; if (i.want) { const w = i.want; i.want = null; w(); } return; }
+    if (p.cast) return; if (dx || dz) { i.go = null; i.want = null; } else if (i.go) { const q = i.go; if (q.auto && (!this.P.auto || !this.safeApproach(q))) { i.go = i.want = null; return; } const d = hyp(q.x - p.x, q.z - p.z); if (d < (q.near || .18)) { i.go = null; if (i.want) { const w = i.want; i.want = null; w(); } return; }
       if (g.sight(p.x, p.z, q.x, q.z, 0, .4)) { dx = (q.x - p.x) / d; dz = (q.z - p.z) / d; } else { if (!q.F) q.F = g.field(q.x, q.z, 500); const v = g.down(q.F, p.x, p.z); if (!v || q.F[g.i(p.x, p.z)] > 1e8) { i.go = i.want = null; return; } [dx, dz] = v; } } else return;
     const l = hyp(dx, dz) || 1, v = this.s.speed * slow * (p.shield > 0 ? 1 + (this.guard().ms || 0) : 1) * dt, x0 = p.x, z0 = p.z; dx /= l; dz /= l; g.slide(p, dx * v, dz * v); p.ang = Math.atan2(dx, dz); const mv = hyp(p.x - x0, p.z - z0); p.move = mv / dt; if (mv < v * .15) { if ((p.stuck = (p.stuck || 0) + dt) > .35) { i.go = null; i.want = null; p.stuck = 0; } } else p.stuck = 0;
   }
@@ -277,7 +322,7 @@ export class Game {
     const p = this.p, fx = this.fx; for (const a of this.areas) { if(a.cancelled || !this.actionValid(a.action)) { this.cancelTele(a); continue; } a.l -= dt; if (a.k === 'tele') { if (a.l <= 0) { if(a.dmg>0)this.blast(a.x, a.z, a.r, a.dmg, a.elem); fx.ring(a.x, a.z, a.r * 1.1, .3, RED, 3); a.then?.(); } continue; }
       a.t += dt; const F = D.CH.form, c = GLOW; if (a.fo) { if (p.dead) {a.l=0;continue;} a.x = p.x; a.z = p.z; if ((a.v = (a.v || 0) - dt) <= 0) { a.v = F === 'slash' ? .13 : .06; if (F === 'slash') fx.slash(a.x, a.z, this.random.cosmetic.r(0, TAU), a.r * this.random.cosmetic.r(.85, 1.1), c, .28, 2.2); else { const q = this.random.cosmetic.r(0, TAU), r = a.r * Math.sqrt(this.random.cosmetic()); fx.ring(a.x + Math.cos(q) * r, a.z + Math.sin(q) * r, .8, .2, c, 0, .8); fx.burst(a.x + Math.cos(q) * r, .8, a.z + Math.sin(q) * r, 5, 3, .25, .4, c); } } }
       else if (this.random.cosmetic() < dt * (F === 'fire' ? 13 : 34)) { const q = this.random.cosmetic.r(0, TAU), r = Math.sqrt(this.random.cosmetic()) * a.r, x = a.x + Math.cos(q) * r, z = a.z + Math.sin(q) * r; if (F === 'orbs') { fx.p(x + 1, 6, z, -2.2, -13, 0, .42, .5, .3, .9, 1.5, .9); this.afterFx(.42, () => { fx.shard(x, .1, z, 2, 2, .6); fx.ring(x, z, .9, .22, ICE, 3); }); } else if (F === 'fire') { for (let i = 0; i < 9; i++) fx.p(x + 2 + i * .22, 6.4 + i * .55, z, -4.6, -14, 0, .43 + i * .035, 1.1 - i * .09, 1.5, .65 - i * .04, .14, .9); this.afterFx(.43, () => { fx.ring(x, z, 1.5, .35, c); fx.burst(x, .2, z, 16, 5, .5, .6, c); fx.burst(x, .1, z, 6, 4, .6, .4, [.35, .26, .2], 7); fx.quake(.1); }); } else { for (let i = 0; i < 4; i++) fx.p(x + .8, 6 + i * .28, z, -2, -15, 0, .39 + i * .02, .22, ...c, .9); this.afterFx(.4, () => fx.ring(x, z, .6, .2, c, 3)); } }
-      if (a.t > D.STORM_TICK) { a.t -= D.STORM_TICK; for (const m of [...this.mobs]) if (!m.dead && hyp(m.x - a.x, m.z - a.z) < a.r + m.r) this.hit(m, a.id); } } this.areas = this.areas.filter(a => a.l > 0);
+      if (a.t > D.STORM_TICK) { a.t -= D.STORM_TICK; for (const m of [...this.mobs]) if (!m.dead && hyp(m.x - a.x, m.z - a.z) < a.r + m.r && this.clearHit(a.x,a.z,m)) this.hit(m, a.id); } } this.areas = this.areas.filter(a => a.l > 0);
     if (!p.dead && this.s.k_zero) for (const m of this.mobs) if (!m.dead && hyp(m.x - p.x, m.z - p.z) < 5) { m.chill = Math.max(m.chill, .5); m.chK = Math.max(m.chK || 0, .3); }
     if (!p.dead && p.shield > 0) { const G = this.guard(); if (D.champ === 'ice') { for (const m of this.mobs) if (!m.dead && hyp(m.x - p.x, m.z - p.z) < 3) { m.chill = 1; m.chK = Math.max(m.chK || 0, .4); m.cold = true; } } else if (G.burn && (this.bt = (this.bt || 0) - dt) <= 0) { this.bt = .5; fx.ring(p.x, p.z, 3, .4, GLOW); for (const m of [...this.mobs]) if (!m.dead && hyp(m.x - p.x, m.z - p.z) < 3 + m.r) this.hit(m, 'basic', G.burn); } }
   }

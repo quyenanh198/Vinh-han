@@ -1,6 +1,6 @@
 # G0 — Foundation acceptance
 
-Status **awaiting PR verification**. PR #18 merged at 100d614, CI [52005903037](https://github.com/quyenanh198/Vinh-han/actions/runs/52005903037) passed real model/prop checks, domain, five 10-tier simulations, save and desktop/mobile Chromium smokes.
+Status **scoped checks passed**. PR #18 merged at 100d614, CI [52005903037](https://github.com/quyenanh198/Vinh-han/actions/runs/52005903037) passed real model/prop checks, domain, five 10-tier simulations, save and desktop/mobile Chromium smokes.
 
 ## Evidence
 
@@ -9,4 +9,4 @@ Status **awaiting PR verification**. PR #18 merged at 100d614, CI [52005903037](
 - F-06. In-memory before/after reports for valid legacy profiles cover inventory copies, upgrades, XP, records and currencies. Import confirmation includes key deltas. Synthetic v5–6, historical repo shapes v1–4. No player archives. Chromium now explicitly reimports downloaded bytes after a different profile and verifies payload equality. Existing quota/retry, future, corrupt and backup cases remain.
 - F-08. Locked CI install, required packed assets, strict domain, simulation and browser checks. Reviewed click and bot runners. Added missing page error handling for v2–4 and line scenarios. Broad click/bot/fps are exploratory, unrun here. Timing assumptions, synthetic profiles, direct game mutations and random AI mean those checks cannot establish balance or hardware performance. Mobile emulation only. Branch protection remains owner-managed.
 
-Close after green PR verification. Keep device playtesting, wider seed sweeps and production deployment separate from this gate.
+PR #19 passed both jobs in [52006496328](https://github.com/quyenanh198/Vinh-han/actions/runs/52006496328) and merged at 364f57a. Keep device playtesting, wider seed sweeps and production deployment separate from this gate.

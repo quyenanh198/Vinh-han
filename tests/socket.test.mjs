@@ -869,3 +869,84 @@ test('migration diagnostics stay separate from mutable profiles and v7 storage',
   for(const invalid of ['{','{"schema":99}','{"v":6}'])
     assert.equal(S.inspect(invalid,'ice',prepSave).migration,undefined);
 });
+
+test('one active press snapshots aim, buffers through a short cooldown and spends once',()=>{
+  const G=game(fresh('ice'));G.fx=silentFx();G.enter('camp');G.learn('nova');G.P.bar.q='nova';
+  const point={x:4,z:2};G.p.cd.nova=.08;
+  assert.ok(G.queueSkill('q',point));point.x=99;
+  for(let i=0;i<6;i++)G.tick(1/60);
+  assert.deepEqual(G.p.cast.a,{x:4,z:2});
+  assert.equal(G.input.pending,null);
+  for(let i=0;i<240;i++)G.tick(1/60);
+  assert.equal(G.p.castN,1);
+});
+test('skill buffer expires, newest valid press wins, travel and respec clear it',()=>{
+  const G=game(fresh('ice'));G.fx=silentFx();G.enter('camp');G.learn('nova');G.P.bar.q='nova';
+  const aim={x:4,z:2};
+  G.p.cd.nova=.2;G.queueSkill('q',aim);
+  for(let i=0;i<18;i++)G.tick(1/60);
+  assert.equal(G.input.pending,null);assert.ok(!G.p.castN);
+  G.queueSkill('q',aim);G.queueSkill('q',{x:3,z:1});assert.equal(G.input.pending.x,3);
+  G.enter('camp');assert.equal(G.input.pending,null);
+  G.queueSkill('q',aim);G.resetTree();assert.equal(G.input.pending,null);
+  assert.equal(G.queueSkill('q',aim),false);
+});
+
+test('hard walls stop cleave, jab and nova while low scenery passes',async()=>{
+  const {Grid}=await import('../game/layout.js');
+  for(const id of ['warrior','brawler']){
+    const G=game(fresh(id));G.fx=silentFx();G.enter('camp');G.learn('nova');
+    G.g=new Grid(12);G.g.a.fill(0);G.p.x=4.9;G.p.z=5.5;
+    const m=G.spawn('warrior',6.1,5.5);m.max=m.hp=1e5;
+    for(const obstacle of [1,2]){
+      G.g.a[G.g.i(5.5,5.5)]=obstacle;
+      for(const skill of ['basic','nova']){
+        const before=m.hp;G.go(skill,m,Math.PI/2,G.sk[skill]);
+        assert.equal(m.hp<before,obstacle===2,id+' '+skill);
+      }
+    }
+  }
+});
+test('melee auto approach respects manual motion and new danger across its route',()=>{
+  const G=game(fresh('warrior'));G.fx=silentFx();G.enter('camp');
+  const m=G.spawn('warrior',G.p.x+5,G.p.z);m.awake=true;
+  G.input.dx=1;G.auto(1/60);assert.ok(!G.input.go);
+  G.input.dx=0;G.auto(1/60);assert.ok(G.input.go?.auto);
+  G.tele(G.p.x+2,G.p.z,1,1,45);G.walk(1/60);assert.ok(!G.input.go);
+  G.auto(1/60);assert.ok(!G.input.go);
+});
+test('actual game movement and active skill state match across render rates',async()=>{
+  const {makeClock}=await import('../game/clock.js');
+  const {buildLayout}=await import('../game/layout.js');
+  const run=fps=>{
+    D.use('ice');
+    const G=new Game(silentFx(),null,fresh('ice'),{seed:42,worldFactory:buildLayout});
+    G.enter('camp');G.learn('nova');G.P.auto=false;
+    const clock=makeClock();let ticks=0;
+    for(let i=0;i<fps*2;i++)clock.advance(1/fps,dt=>{
+      if(ticks===20)G.queueSkill('q',{x:5,z:8});
+      G.input.dx=ticks<60?1:0;
+      G.tick(dt);ticks++;
+    });
+    assert.equal(ticks,120);assert.equal(G.p.castN,1);
+    return [G.p.x,G.p.z,G.p.mana,G.p.cd.nova,G.time];
+  };
+  assert.deepEqual(run(30),run(60));assert.deepEqual(run(120),run(60));
+});
+test('active skill lifecycle charges once, emits one release and cancels stale windups',()=>{
+  const G=game(fresh('ice'));G.fx=silentFx();G.enter('camp');G.learn('nova');
+  const events=[];G.onCastPhase=e=>events.push(e);
+  const start=G.p.mana;
+  assert.ok(G.cast('nova',{x:2,z:3}));
+  assert.equal(G.cast('nova',{x:2,z:3}),false);
+  assert.equal(G.p.mana,start-G.sk.nova.cost);
+  for(let i=0;i<90;i++)G.tick(1/60);
+  assert.deepEqual(events.map(e=>e.phase),['windup','active','recovery','finished']);
+  assert.equal(new Set(events.map(e=>e.castId)).size,1);
+  assert.ok(Math.abs(events[1].time-G.sk.nova.cast*.42)<=1/60);
+  G.p.cd.nova=0;G.cast('nova',{x:2,z:3});
+  const spent=G.p.mana;
+  G.interrupt(G.p);assert.equal(G.p.mana,spent);
+  for(let i=0;i<60;i++)G.tick(1/60);
+  assert.deepEqual(events.slice(4).map(e=>e.phase),['windup','cancelled']);
+});
