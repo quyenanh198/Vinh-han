@@ -55,7 +55,7 @@ export function gameplaySnapshot(G) {
     shots:G.shots.filter(s=>!s.ghost).map(s=>project(s,['c','s','y'])),
     areas:G.areas.map(a=>({...project(a,areaVisual),callback:typeof a.then==='function'})),
     pending:G.later.filter(l=>!l.visualOnly).map(l=>project(l,['f','visualOnly'])),
-    loot:G.loot.map(l=>project(l,['beam','col'])),
+    loot:G.loot.map(l=>project(l,['beam','col'])), dropCount:G.dropIds.size,
     // Path fields are derived, but their cached values influence movement.
     path:diagnosticHash([G.pf,G.pfT,G.cf,G.gf,G.input.go?.F]), bt:G.bt, god:!!G.god
   });

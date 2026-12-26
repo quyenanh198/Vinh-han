@@ -58,7 +58,7 @@ export function merge(e, it) {
   e.c = (e.c || 1) + (it.c || 1); if (it.t === 'gem') return e; e.ilvl = Math.max(e.ilvl, it.ilvl); for (const k in it.imp) e.imp[k] = Math.max(e.imp[k] || 0, it.imp[k]);
   for (const m of it.mods) { const o = e.mods.find(q => q[0] === m[0]); if (o) o[1] = Math.max(o[1], m[1]); else if (e.rar < 3 && e.mods.length < e.rar * 3 - (e.rar === 1 ? 1 : 0) && e.mods.filter(q => q[2] === m[2]).length < (e.rar === 1 ? 1 : 3)) e.mods.push([...m]); } return e;
 }
-export function put(P, it) { const k = key(it), e = owned(P).find(q => q !== it && key(q) === k); if (e) return merge(e, it); it.c ||= 1; P.bag.push(it); return it; }
+export function put(P, it) { const existing=owned(P); if(existing.includes(it))return it; const k = key(it), e = existing.find(q => key(q) === k); if (e) return merge(e, it); it.c ||= 1; P.bag.push(it); return it; }
 export function rollMods(it, R, keep = false) {
   const n = it.rar === 1 ? R.i(1, 2) : it.rar === 2 ? R.i(4, 6) : 0; if (!keep) it.mods = [];
   for (let t = 0; t < 60 && it.mods.length < n; t++) { const a = R.pick(AFF), side = it.mods.filter(m => m[2] === a[1]).length; if (!a[5].includes(slotOf(it.slot)) || it.mods.some(m => m[0] === a[0]) || side >= (it.rar === 1 ? 1 : 3)) continue; const lv = it.ilvl * R.r(.55, 1), v = R.r(a[2], a[3]) + a[4] * (lv - 1); it.mods.push([a[0], a[0] === 'crit' || a[0] === 'lr' ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v)), a[1]]); }
