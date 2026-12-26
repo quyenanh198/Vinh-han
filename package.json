@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080 -d game",
+    "test": "node --test tests/*.test.mjs",
     "check": "node click.mjs",
     "bots": "node bot.mjs bot",
     "fps": "node bot.mjs fps",
