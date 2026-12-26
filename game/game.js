@@ -2,6 +2,7 @@
 import * as D from './data.js';
 import { play } from './sfx.js';
 import * as World from './world.js';
+import {wallTime, impacts, movementEnd} from './collision.js';
 // every orb has a path of its own: height of its centre, radius, tilt, speed (sign: which way round)
 const PATHS = [[1.35, 1.25, .55, 1.9], [1.10, 1.50, -.50, -1.5], [1.62, 1.20, .90, 1.7], [.95, 1.68, .30, -1.25], [1.95, 1.12, -.38, 2.1], [1.32, 1.75, .58, 1.35]];
 const PICK = 3.2, { SKILLS, MOBS, PRE, ZONES, RANK } = D, hyp = Math.hypot, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), GLOW = [.35, .8, 1.3], ICE = [.12, .62, 1.1], RED = [1.3, .22, .08];
@@ -128,7 +129,7 @@ export class Game {
         else { fx.ring(x, z, o.r * 1.5, .3, c, 0, .7); fx.burst(x, .8, z, 8, 3, .35, .5, c); }
         for (const m of [...this.mobs]) if (!m.dead && !seen.has(m) && hyp(m.x - x, m.z - z) < o.r + m.r) { seen.add(m); this.hit(m, id); } }); } fx.quake(.18); }
     if (id === 'blink') {
-      const d = Math.min(o.r, hyp(a.x - p.x, a.z - p.z)); let x = p.x, z = p.z; for (let q = d; q > .4; q -= .25) { const X = p.x + Math.sin(ang) * q, Z = p.z + Math.cos(ang) * q; if (this.g.free(X, Z)) { x = X; z = Z; break; } }
+      const d = Math.min(o.r, hyp(a.x - p.x, a.z - p.z)), [x,z]=movementEnd(this.g,p.x,p.z,Math.sin(ang)*d,Math.cos(ang)*d,F==='orbs'||F==='fire');
       if (F === 'orbs' || F === 'fire') for (const [X, Z] of [[p.x, p.z], [x, z]]) { fx.burst(X, .9, Z, 26, 3, .5, .4, c); fx.ring(X, Z, 1.8, .4, ICE); } else { const l = hyp(x - p.x, z - p.z); for (let q = 0; q < l; q += .35) for (let j = 0; j < 2; j++) fx.p(p.x + (x - p.x) * q / l + rnd(-.3, .3), rnd(.2, 1.2), p.z + (z - p.z) * q / l + rnd(-.3, .3), 0, .4, 0, rnd(.2, .5), .5, ...c, .6); }
       if (s.u_step && this.sk.nova) this.novaAt(p.x, p.z, this.sk.nova.r * .8, 'nova', .8); p.x = x; p.z = z; p.inv = .25; this.input.go = null;
       if (o.dmg) { const r = 2.3 * Math.sqrt(o.aoe); fx.ring(x, z, r * 1.1, .4, c); fx.burst(x, .1, z, 20, 5, .5, .45, [.55, .42, .28], 6); fx.quake(.4); play('slam'); for (const m of [...this.mobs]) if (!m.dead && hyp(m.x - x, m.z - z) < r + m.r) { this.hit(m, id); if (!m.dead && !m.boss && m.st !== 'leap') { const l = hyp(m.x - x, m.z - z) || 1; this.step(m, m.x - x, m.z - z, Math.min(1.2, 1.6 / l)); } } } }
@@ -167,7 +168,7 @@ export class Game {
     });
   }
   // flies the bend in advance: does a bolt thrown this way reach the target before a wall?
-  arrives(x, z, a, tg) { const s = { x, z, y: 1, vx: Math.sin(a) * 9, vz: Math.cos(a) * 9, home: 1, age: 0, tg: { x: tg.x, z: tg.z, hp: 1 } }; for (let i = 0; i < 70; i++) { this.steer(s, 1 / 40); s.x += s.vx / 40; s.z += s.vz / 40; if (hyp(s.x - tg.x, s.z - tg.z) < .7) return true; if (this.g.at(s.x, s.z) === 1) return false; } return false; }
+  arrives(x, z, a, tg) { const s = { x, z, y: 1, vx: Math.sin(a) * 9, vz: Math.cos(a) * 9, home: 1, age: 0, tg: { x: tg.x, z: tg.z, hp: 1 } }; for (let i = 0; i < 70; i++) { this.steer(s, 1 / 40); const X=s.x+s.vx/40,Z=s.z+s.vz/40,wall=wallTime(this.g,s.x,s.z,X,Z); if(impacts([tg],s.x,s.z,X,Z,.7,()=>0,wall).length)return true; if(wall!==Infinity)return false; s.x=X;s.z=Z; } return false; }
   steer(s, dt) {
     s.age += dt; s.y += (.95 - s.y) * Math.min(1, dt * 4); if (s.tg.dead) { let b = 6; for (const m of this.mobs) if (!m.dead && !s.seen.has(m)) { const d = hyp(m.x - s.x, m.z - s.z); if (d < b && this.g.sight(s.x, s.z, m.x, m.z)) { b = d; s.tg = m; } } }
     if (hyp(s.tg.x - s.x, s.tg.z - s.z) < .5 && !(s.tg.hp > 0)) { s.home = 0; return; } const a = turn(Math.atan2(s.vx, s.vz), Math.atan2(s.tg.x - s.x, s.tg.z - s.z), (2.5 + s.age * 24) * dt), v = Math.min(20, 9 + s.age * 22); s.vx = Math.sin(a) * v; s.vz = Math.cos(a) * v;
@@ -232,14 +233,29 @@ export class Game {
   }
   fly(dt) {
     const p = this.p, g = this.g, fx = this.fx; for (const s of this.shots) {
-      s.l -= dt; if (s.home) this.steer(s, dt); const x0 = s.x, z0 = s.z; s.x += s.vx * dt; s.z += s.vz * dt; if (g.at(s.x, s.z) === 1) { if (s.home && !s.bump) { s.bump = 1; s.age = Math.max(s.age, 1); s.x = x0; s.z = z0; const a = Math.atan2(s.tg.x - x0, s.tg.z - z0); s.vx = Math.sin(a) * 14; s.vz = Math.cos(a) * 14; } else { s.l = 0; s.wall = 1; } }
-      if (s.foe) { const c = s.kind === 'soul' ? [.15, .5, 1] : [1, .25, .08]; if (Math.random() < dt * 30) fx.p(s.x, .95, s.z, 0, .1, 0, .35, .28, ...c, .7); const q = [p, ...this.team, ...(this.core ? [this.core] : [])].find(q => !q.dead && hyp(q.x - s.x, q.z - s.z) < s.r + (q === this.core ? q.r : .3)); if (q) { this.harm(q, s.dmg, s.elem, s.src); s.l = 0; fx.burst(s.x, .95, s.z, 8, 2, .3, .25, c); } }
+      if(s.l<=0)continue;
+      const move=Math.min(dt,s.l); s.l-=dt; if(s.home)this.steer(s,move);
+      const x0=s.x,z0=s.z,X=x0+s.vx*move,Z=z0+s.vz*move, wall=wallTime(g,x0,z0,X,Z);
+      const place=t=>{s.x=x0+(X-x0)*t;s.z=z0+(Z-z0)*t;};
+      const end=()=>{place(Math.min(1,wall));};
+      end(); let stopped=false;
+      const stopAtWall=()=>{
+        if(wall===Infinity || stopped)return;
+        if(s.home && !s.bump) {
+          // Back off slightly to remain outside the blocked cell, then redirect once.
+          place(Math.max(0,wall-1e-6)); s.bump=1;s.age=Math.max(s.age,1);
+          const a=Math.atan2(s.tg.x-s.x,s.tg.z-s.z);s.vx=Math.sin(a)*14;s.vz=Math.cos(a)*14;
+        } else {s.l=0;s.wall=1;}
+      };
+      if (s.foe) { const c = s.kind === 'soul' ? [.15, .5, 1] : [1, .25, .08]; const found=impacts([p,...this.team,...(this.core?[this.core]:[])].filter(q=>!q.dead),x0,z0,X,Z,s.r,q=>q===this.core?q.r:.3,wall)[0]; if(found) {place(found.t);this.harm(found.target,s.dmg,s.elem,s.src);s.l=0;stopped=true;fx.burst(s.x,.95,s.z,8,2,.3,.25,c);} stopAtWall(); if (Math.random() < dt * 30) fx.p(s.x, .95, s.z, 0, .1, 0, .35, .28, ...c, .7); }
       else {
-        const c = s.c || GLOW, K = s.kind; if (K === 'fire') { for (let i = 0; i < 4; i++) fx.p(x0 + (s.x - x0) * i / 4, (s.y ?? .95) + rnd(-.1, .1), z0 + (s.z - z0) * i / 4, rnd(-.3, .3), rnd(0, .6), rnd(-.3, .3), rnd(.2, .45), .5, 1.4, rnd(.4, .8), .12, .6); } else if (K === 'wave') { if (Math.random() < dt * 60) fx.p(s.x + rnd(-.6, .6), .8, s.z + rnd(-.6, .6), 0, .3, 0, .3, .25, ...c, .7); } else if (K === 'dart') { for (let i = 0; i < 2; i++) fx.p(x0 + (s.x - x0) * i / 2, s.y ?? .95, z0 + (s.z - z0) * i / 2, 0, 0, 0, .2, .16, ...c, .5); } else for (let i = 0; i < 3; i++) fx.p(x0 + (s.x - x0) * i / 3, s.y ?? .95, z0 + (s.z - z0) * i / 3, rnd(-.12, .12), rnd(-.05, .15), rnd(-.12, .12), .34, .24, ...(K === 'ice' ? [.18, .65, 1.2] : c), .55);
-        if (!s.ghost) for (const m of this.mobs) if (!m.dead && !s.seen.has(m) && hyp(m.x - s.x, m.z - s.z) < s.r + m.r) {
+        const c = s.c || GLOW, K = s.kind; 
+        if (!s.ghost) for (const {target:m,t} of impacts(this.mobs.filter(m=>!m.dead&&!s.seen.has(m)),x0,z0,X,Z,s.r,m=>m.r,wall)) { if(m.dead||s.seen.has(m))continue; place(t);
           s.seen.add(m); s.home = 0; if (s.own) this.lash(s.own, m, s.dmg); else { this.hit(m, s.id, s.mul || 1); if (!s.boom) this.splash(m, D.CH.form === 'orbs' ? 0 : this.s.touch / 100 * (s.mul || 1), 1.5); }
           if (s.boom) { fx.ring(s.x, s.z, s.boom * 1.15, .3, c); fx.burst(s.x, .9, s.z, 14, 4, .4, .6, c); if (s.own) { for (const q of [...this.mobs]) if (q !== m && !q.dead && hyp(q.x - m.x, q.z - m.z) < s.boom + q.r) this.sap(q, s.dmg * .5); } else this.splash(m, D.CH.splash + this.s.touch / 100, s.boom); }
-          if (s.chain > 0) { const q = this.mobs.filter(e => !e.dead && !s.seen.has(e) && hyp(e.x - s.x, e.z - s.z) < 7).sort((a, b) => hyp(a.x - s.x, a.z - s.z) - hyp(b.x - s.x, b.z - s.z))[0]; if (q) { s.chain--; const a = Math.atan2(q.x - s.x, q.z - s.z), v = hyp(s.vx, s.vz); s.vx = Math.sin(a) * v; s.vz = Math.cos(a) * v; s.l = Math.max(s.l, K === 'dart' ? .35 : .6); break; } } if (s.pierce-- <= 0) { s.l = 0; break; } }
+          if (s.chain > 0) { const q = this.mobs.filter(e => !e.dead && !s.seen.has(e) && hyp(e.x - s.x, e.z - s.z) < 7).sort((a, b) => hyp(a.x - s.x, a.z - s.z) - hyp(b.x - s.x, b.z - s.z))[0]; if (q) { s.chain--; const a = Math.atan2(q.x - s.x, q.z - s.z), v = hyp(s.vx, s.vz); s.vx = Math.sin(a) * v; s.vz = Math.cos(a) * v; s.l = Math.max(s.l, K === 'dart' ? .35 : .6); stopped=true; break; } } if ((s.pierce??0)<=0) { s.l = 0; stopped=true; break; } s.pierce--; }
+        if(!stopped)end(); stopAtWall();
+        if (K === 'fire') { for (let i = 0; i < 4; i++) fx.p(x0 + (s.x - x0) * i / 4, (s.y ?? .95) + rnd(-.1, .1), z0 + (s.z - z0) * i / 4, rnd(-.3, .3), rnd(0, .6), rnd(-.3, .3), rnd(.2, .45), .5, 1.4, rnd(.4, .8), .12, .6); } else if (K === 'wave') { if (Math.random() < dt * 60) fx.p(s.x + rnd(-.6, .6), .8, s.z + rnd(-.6, .6), 0, .3, 0, .3, .25, ...c, .7); } else if (K === 'dart') { for (let i = 0; i < 2; i++) fx.p(x0 + (s.x - x0) * i / 2, s.y ?? .95, z0 + (s.z - z0) * i / 2, 0, 0, 0, .2, .16, ...c, .5); } else for (let i = 0; i < 3; i++) fx.p(x0 + (s.x - x0) * i / 3, s.y ?? .95, z0 + (s.z - z0) * i / 3, rnd(-.12, .12), rnd(-.05, .15), rnd(-.12, .12), .34, .24, ...(K === 'ice' ? [.18, .65, 1.2] : c), .55);
         if (s.wall && !s.ghost) K === 'ice' ? fx.shard(s.x, .9, s.z, 4, 2.5, .7) : fx.burst(s.x, .9, s.z, 6, 2.5, .3, .3, c); }
     } this.shots = this.shots.filter(s => s.l > 0);
   }

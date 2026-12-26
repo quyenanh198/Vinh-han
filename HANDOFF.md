@@ -76,11 +76,20 @@ At each continuation: read this file and the relevant roadmap section, fetch/ver
 - Policy decision: committed projectiles, static storms and corpse explosions persist until their normal expiry, but following storm, guard and passive player aura stop when dead. Existing spent mana/cooldowns are not refunded. No stat retuning, save schema change or deployment. Committed effect interactions and balance will be revisited in G1; this is only the ownership portion of A08, not swept collision or movement.
 - Added five focused headless fixtures and actual browser checks for immediate telegraph disappearance and stale ring-token safety. Baseline source review only; executor offline, local tests not run. Require domain (expected 46 tests), five simulations, syntax and Chromium CI green before merge. Do not claim results before remote verification.
 
+## Checkpoint 09 — Phase 0: swept projectile collision and movement policy (F-05c/A08)
+
+- Baseline: main `9f0ed4062fbf5e5531e6d6307e1183f5568c61f4` (PR #10 merged; run 51916738938 both domain and save-browser jobs succeeded: 46 domain tests, syntax, five 10-tier simulation smokes and live browser telegraph cancellation).
+- Source reproduction: endpoint-only projectile detection missed targets/solid cells between frames, selected targets by spawn order and could damage actors inside a wall; blink/charge chose a vacant endpoint without checking intervening terrain.
+- Added renderer-independent segment-circle intersection and exact grid cell traversal (supercover); hard walls win ties and corner contacts, low props remain shot-passable. Friendly/hostile shots stop at first eligible target, pierce in geometric order without duplicate hits, chain redirects from actual contact and lifetime caps travel. Homing retains one wall redirect, and trajectory viability uses swept wall precedence. Trailing visuals stop at the resolved point. Fixed negative fractional Grid indices.
+- Decision: mage blink may cross low scenery, but not hard walls; archer roll/warrior charge/brawler movement stop at first blocked footprint. Movement endpoint uses existing body radius and .1-unit sampling; no cooldown/mana refunds, no new invulnerability or balance changes. Hard walls are treated as restricted traversal until roadmap lock/portal semantics are implemented. Solid walls block centerline of projectile; target radius is included in hit detection, projectile radius is not swept against wall thickness. Ground AoE/splash LOS and high-density broad phase remain future combat/performance work.
+- Seven new focused fixtures (intersection, corner/wall tie, reversed spawn ordering, pierce, hostile ally ordering, lifetime/chain, traversal policy). Browser regression uses actual Grid and projectile loop against solid/low cells; no production save touched. Executor offline, no local tests, source baseline tests not executed. Require both remote jobs green (expected 53 domain tests).
+- First CI run 51917422830: domain success (53 tests, syntax, five simulations), browser failed on test-only dynamic import HTTP 404: gshot serves game/ as root. Correct module paths to /world.js and /collision.js; no production collision changes. Re-run both gates before merge.
+
 ## Next checkpoint (highest priority)
 
-1. Confirm checkpoint 08 domain AND save-browser CI; inspect errors and fix before merge. Verify main SHA and record actual verification at the next checkpoint. Resume from repository if executor offline.
-2. F-05c/A08: reproduce wall/swept projectile collision and movement policy (blink/charge), document intentional traversal exceptions, and test earliest-impact ordering. F-06 follow-up mobile/broad click suite remains outstanding.
-3. F-07 deterministic RNG/replay and F-09 reward source tags.
+1. Confirm checkpoint 09 domain AND save-browser CI; inspect errors and fix before merge. Verify main SHA and record actual verification at next checkpoint.
+2. F-07 deterministic RNG streams/replay (gameplay separated from visual randomness), start with seed and stable RNG tests. F-06 mobile/broad click suite remains outstanding.
+3. F-09 reward source tags and exact reward accounting.
 4. F-08 remaining: verify actual GitHub Actions, add lockfile/pinned browser integration when dependency access permits; existing click/bot scripts log failures without nonzero exit, correct that before relying on them. No browser claims until tested.
 5. G0 gate only after all required correctness/save checks pass; then G1 Ice/Warrior combat slice. See roadmap for later gates.
 
