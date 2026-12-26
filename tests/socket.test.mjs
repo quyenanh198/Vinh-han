@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import * as D from '../game/data.js';
 import * as S from '../game/save.js';
 import {circleTime,wallTime,impacts,movementEnd} from '../game/collision.js';
+import {makeStreams,shuffled,gameplayRngState} from '../game/random.js';
 
 // Only browser-only dependencies are replaced. The actual Game and rules run.
 const gameURL = new URL('../game/game.js', import.meta.url).href;
@@ -135,14 +136,14 @@ test('active Echo perk, support and unique proc contribute to expected DPS', () 
   G.s.u_echo = 2; // Boolean effect even if more than one copy contributes.
   const o = G.sk.nova;
   assert.equal(o.echo, 2);
-  const old = Math.random;
+  const old = G.random.combat;
   try {
-    Math.random = () => .1; G.fire('nova', {x:0,z:1});
+    G.random.combat = () => .1; G.fire('nova', {x:0,z:1});
     assert.equal(G.later.length, 4);
     G.later = [];
-    Math.random = () => .9; G.fire('nova', {x:0,z:1});
+    G.random.combat = () => .9; G.fire('nova', {x:0,z:1});
     assert.equal(G.later.length, 3);
-  } finally { Math.random = old; }
+  } finally { G.random.combat = old; }
   close(D.dps(G.P, G.s, 'nova'), hitMean(o) * o.sum / Math.max(o.cast, o.cd) * 3.2);
 });
 
@@ -613,4 +614,28 @@ test('physical charge stops at low obstacle while blink may cross it; wall stops
   assert.deepEqual(movementEnd(low,.5,.5,4,0,true),[4.5,.5]);
   const wall=testGrid({'2,0':1});
   for(const blink of [false,true])assert.ok(movementEnd(wall,.5,.5,4,0,blink)[0]<2);
+});
+
+test('seeded named streams and unbiased shuffle are stable and independent',()=>{
+  const A=makeStreams(987),B=makeStreams(987,1234);
+  for(let i=0;i<100;i++)A.cosmetic();
+  for(const name of ['world','encounter','combat','loot'])
+    assert.deepEqual(Array.from({length:16},()=>A[name]()),Array.from({length:16},()=>B[name]()));
+  assert.deepEqual(gameplayRngState(A),gameplayRngState(B));
+  const input=[1,2,3,4,5,6,7];const a=shuffled(input,A.encounter), b=shuffled(input,B.encounter);
+  assert.deepEqual(a,b);assert.deepEqual([...a].sort((x,y)=>x-y),input);
+  assert.deepEqual(input,[1,2,3,4,5,6,7]);
+});
+test('world/encounter/combat/loot fixture repeats across 30 cosmetic seeds',()=>{
+  function run(seed,cosmeticSeed){
+    D.use('ice');const G=new Game(silentFx(),null,fresh('ice'),{seed,cosmeticSeed});G.enter('grave');
+    G.pack([4,4],G.z,0);const before=G.mobs.map(m=>[m.k,m.x,m.z,m.sp,m.cd,m.hp,m.pre]);
+    const m=G.spawn('warrior',G.p.x+2,G.p.z,{rar:2});
+    for(let i=0;i<20;i++){G.say(m.x,1,m.z,'test','#fff');G.random.cosmetic();G.hit(m,'basic');if(m.dead)break;}
+    G.reward({rar:3,boss:true,lv:10,x:4,z:4});
+    const result=G.loot.map(({it,x,z})=>{const {id,...rest}=it;return {it:rest,x,z};});
+    return {seed:G.worldSeed,before,result,life:G.p.life,mana:G.p.mana,kills:G.P.kills,ess:G.P.ess,hp:m.hp,dead:m.dead,rng:gameplayRngState(G.random)};
+  }
+  const expected=run(123456,0);for(let i=1;i<=30;i++)assert.deepEqual(run(123456,i),expected);
+  assert.notDeepEqual(run(654321,0),expected);
 });

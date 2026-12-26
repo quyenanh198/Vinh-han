@@ -85,10 +85,17 @@ At each continuation: read this file and the relevant roadmap section, fetch/ver
 - Seven new focused fixtures (intersection, corner/wall tie, reversed spawn ordering, pierce, hostile ally ordering, lifetime/chain, traversal policy). Browser regression uses actual Grid and projectile loop against solid/low cells; no production save touched. Executor offline, no local tests, source baseline tests not executed. Require both remote jobs green (expected 53 domain tests).
 - First CI run 51917422830: domain success (53 tests, syntax, five simulations), browser failed on test-only dynamic import HTTP 404: gshot serves game/ as root. Correct module paths to /world.js and /collision.js; no production collision changes. Re-run both gates before merge.
 
+## Checkpoint 10 — Phase 0: seeded gameplay streams (F-07a)
+
+- Baseline: main `c252450ed1e6e03105fe053843300cfe7dc49ae9` (PR #11 merged; CI run 51917887679 both jobs passed after correcting test-only module paths: 53 domain tests, syntax, five simulation smokes, real browser collision/save/telegraph smoke).
+- New versioned RNG stream factory based on existing Mulberry32 generator. Game accepts optional explicit uint32 seed and cosmetic seed (default randomized session seed), exposes world seed and gameplay stream states. World generation, encounter composition/spawn variation, combat proc/damage/AI/aim, loot/placement/crafting/salvage and cosmetic VFX/text are independently seeded. Main chest reward also uses loot stream; existing G.R remains loot alias. Replaced random comparator affix selection with Fisher–Yates; intended uniform permutations, not a balance retune.
+- Added stream/shuffle regression and game fixture repeated 30 times with same gameplay seed and differing cosmetic seeds, comparing encounter composition, stats, damage/kills, loot contents and placement, and gameplay stream state. Existing Echo RNG mock adapted to inject combat stream instead of patching global Math.random. Local executor offline; new code not yet tested; require domain expected 55 tests, syntax, five simulations and Chromium CI green.
+- Limits: session seed/state not persisted and no user-facing replay export yet. Renderer/audio may draw their own random cosmetic effects; gameplay fixture intentionally ignores global item allocation IDs and visual fields. Actual world layout determinism and fixed-tick input event replay/digest (including player/world/AI/projectiles/status/reward) still require F-07b; no cross-browser determinism or anti-cheat claims. Existing item IDs and save schema are untouched. No deploy.
+
 ## Next checkpoint (highest priority)
 
-1. Confirm checkpoint 09 domain AND save-browser CI; inspect errors and fix before merge. Verify main SHA and record actual verification at next checkpoint.
-2. F-07 deterministic RNG streams/replay (gameplay separated from visual randomness), start with seed and stable RNG tests. F-06 mobile/broad click suite remains outstanding.
+1. Confirm checkpoint 10 domain AND save-browser CI; inspect errors and fix before merge. Verify main SHA and record actual results.
+2. F-07b: fixed-input/tick replay and canonical gameplay digest with 30 repeat fixtures, actual layout seed validation, document limits (no production replay schema migration). F-06 mobile/broad click suite remains outstanding.
 3. F-09 reward source tags and exact reward accounting.
 4. F-08 remaining: verify actual GitHub Actions, add lockfile/pinned browser integration when dependency access permits; existing click/bot scripts log failures without nonzero exit, correct that before relying on them. No browser claims until tested.
 5. G0 gate only after all required correctness/save checks pass; then G1 Ice/Warrior combat slice. See roadmap for later gates.
