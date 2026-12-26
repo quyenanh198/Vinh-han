@@ -1,7 +1,7 @@
 // Rules as data: stats, skills, support gems, items, monsters, zones, passive tree.
 import { CHAMPS } from './champs.js';
 export { CHAMPS };
-export const rng = seed => { let s = (seed >>> 0) || 1; const f = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.r = (a, b) => a + (b - a) * f(); f.i = (a, b) => Math.floor(a + (b - a + 1) * f()); f.pick = a => a[f() * a.length | 0]; return f; };
+export const rng = seed => { let s = (seed >>> 0) || 1; const f = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.r = (a, b) => a + (b - a) * f(); f.i = (a, b) => Math.floor(a + (b - a + 1) * f()); f.pick = a => a[f() * a.length | 0]; f.state = () => s >>> 0; return f; };
 // id: [label, unit]. Labels take the number at "#".
 export const STAT = {
   life: '+# máu tối đa', lifeP: '+#% máu tối đa', mana: '+# năng lượng tối đa', manaP: '+#% năng lượng tối đa', es: '+# khiên phép', esP: '+#% khiên phép', armour: '+# giáp', armourP: '+#% giáp', res: '+#% kháng phép',
