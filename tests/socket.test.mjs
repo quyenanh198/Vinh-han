@@ -458,6 +458,11 @@ test('original v1 fixture with empty tier and unlabelled support migrates withou
   const q=S.inspect(JSON.stringify(P),'ice',prepSave);
   assert.equal(q.status,'legacy',q.error); assert.equal(q.profile.lv,9);
   assert.equal(q.profile.tier,0); assert.equal(q.profile.pts,20);
+  assert.equal(q.migration.before.tier,null);
+  assert.equal(q.migration.after.tier,0);
+  assert.equal(q.migration.before.items.socketed,1);
+  assert.equal(q.migration.after.items.bag,1);
+  assert.equal(q.migration.before.items.gems,q.migration.after.items.gems);
   assert.equal(q.profile.bag[0].k,'multi'); assert.equal(q.profile.bag[0].c,1);
 });
 test('failed primary write returns exact retry snapshot after saving backup',()=>{
@@ -815,6 +820,27 @@ for(const v of [2,3,4,5,6])test('historical save v'+v+' migrates repeatably with
   const a=store.read('ice'),again=store.read('ice');
   assert.equal(a.status,'legacy',a.error);
   assert.deepEqual(a.profile,again.profile);
+  assert.deepEqual(a.migration,again.migration);
+  const {before,after}=a.migration;
+  assert.equal(before.version,v);
+  assert.equal(after.version,6);
+  assert.equal(before.xp,P.xp);
+  assert.deepEqual(before.currencies,P.cur);
+  assert.deepEqual(before.upgrades,P.up);
+  assert.deepEqual(before.clears,P.done);
+  for(const field of ['level','xp','currencies','clears','best','tier','upgrades'])
+    assert.deepEqual(before[field],after[field],field);
+  for(const field of ['gear','gems'])assert.equal(before.items[field],after.items[field],field);
+  if(v===2){
+    assert.deepEqual(before.items,{gear:3,gems:3,bag:4,equipped:1,socketed:1});
+    assert.equal(after.items.equipped,3);
+  }
+  if(v===3){
+    assert.equal(before.items.socketed,1);
+    assert.equal(after.items.socketed,0);
+    assert.equal(after.items.bag,5);
+    assert.equal(before.upgrades['g:multi'],3);
+  }
   const Q=a.profile;
   for(const field of ['lv','xp','kills','deaths','best','tier','done','cur','soul'])assert.deepEqual(Q[field],P[field],field);
   assert.equal(Q.pts+D.paid(Q),D.earned(Q));
@@ -827,4 +853,19 @@ for(const v of [2,3,4,5,6])test('historical save v'+v+' migrates repeatably with
   const now=store.read('ice');assert.equal(now.status,'ok',now.error);
   assert.deepEqual(now.profile,JSON.parse(JSON.stringify(Q)));
   assert.equal(store.write('ice',now.profile,now.snapshot).unchanged,true);
+});
+
+test('migration diagnostics stay separate from mutable profiles and v7 storage',()=>{
+  D.use('ice');
+  const q=S.inspect(JSON.stringify(historicalSave(3)),'ice',prepSave);
+  assert.equal(q.status,'legacy',q.error);
+  assert.ok(q.migration);
+  const snapshot=JSON.stringify(q.migration);
+  q.profile.cur.rise++;q.profile.up['g:multi']++;
+  assert.equal(JSON.stringify(q.migration),snapshot);
+  const raw=S.encode(q.profile,'ice',1,123);
+  assert.equal(Object.hasOwn(JSON.parse(JSON.parse(raw).payload),'migration'),false);
+  assert.equal(S.inspect(raw,'ice',prepSave).migration,undefined);
+  for(const invalid of ['{','{"schema":99}','{"v":6}'])
+    assert.equal(S.inspect(invalid,'ice',prepSave).migration,undefined);
 });

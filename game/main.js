@@ -130,11 +130,19 @@ const pickSave = id => {
   $('play').disabled=!playableSave(q) || !!ui.pickBusy;
   const card=$('pcs').querySelector('[data-c="'+id+'"] small'); if(card) card.textContent=validSave(q)?'Cấp '+q.profile.lv:q.status==='missing'?'Chưa chơi':'Cần kiểm tra';
 };
+function migrationPreview(q) {
+  if(!q.migration)return '';
+  const {before,after}=q.migration;
+  const pair=(name,a,b)=>name+' '+(a??'—')+' → '+(b??'—');
+  const fields=[pair('Trang bị',before.items.gear,after.items.gear),pair('Ngọc',before.items.gems,after.items.gems),
+    pair('Kinh nghiệm',before.xp,after.xp),pair('Điểm',before.points,after.points),pair('Tinh hoa',before.essence,after.essence)];
+  return '\nChuyển save v'+before.version+' sang v7\n'+fields.join(' · ');
+}
 function replaceSave(id,raw,original) {
   if (!lobby || ui.pk!==id || ui.pickBusy) return;
   const candidate=S.inspect(raw,id,prepare);
   if (!validSave(candidate)) { $('save-info').textContent='Không thể nhập: '+saveMessage(candidate); return; }
-  if (!confirm('Nhân vật '+D.CHAMPS[id].n+'\nHiện tại: '+summary(original)+'\nThay bằng: '+summary(candidate)+'\n\nBản hiện tại sẽ được giữ dưới dạng backup hoặc quarantine. Xác nhận thay thế?')) return;
+  if (!confirm('Nhân vật '+D.CHAMPS[id].n+'\nHiện tại: '+summary(original)+'\nThay bằng: '+summary(candidate)+migrationPreview(candidate)+'\n\nBản hiện tại sẽ được giữ dưới dạng backup hoặc quarantine. Xác nhận thay thế?')) return;
   const result=saves.replace(id,raw,original.snapshot);
   ui.pickOpen(id,levels());
   if(result.status!=='ok') $('save-info').textContent='Không thay thế được save ('+(result.reason||result.status)+'). Dữ liệu gốc được giữ nguyên.';

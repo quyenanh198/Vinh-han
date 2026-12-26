@@ -139,11 +139,15 @@ At each continuation: read this file and the relevant roadmap section, fetch/ver
 - Local 74/74 domain tests passed (3 new asset fixture checks) and tool syntax passed. Source-only local checkout lacks original binary/packed assets; remote main tree confirms all seven asset files present, CI must run on actual checkout before merge. This is structural coverage, not visual quality, exhaustive seed coverage or full GLTF conformance. No production deploy.
 - Updated G0 acceptance, package scripts, and CI. Require actual asset gate and both CI jobs success before merge.
 
+## Checkpoint 17 — G0 measurements, migration and browser verification
+
+- PR #18 merged at 100d614. Run 52005903037 passed both jobs including actual packed assets.
+- Added controlled basic/Echo benchmark with 10 cases, JSON baseline and independent duels. Largest equal-cast damage deviation 0.992%. Added before/after legacy reports, import confirmation summary, exported-byte reimport test and missing page error listeners. No save schema, balance or asset changes.
+- Local 77/77 tests and syntax passed. See docs/G0_ACCEPTANCE.md for scope. Real assets/browser require remote CI. No production deploy.
+
 ## Next checkpoint (highest priority)
 
-1. Confirm checkpoint 16 full CI, including actual assets; fix failures before merge.
-2. Follow docs/G0_ACCEPTANCE.md: controlled dummy/baseline metric export, migration report, exploratory runner review.
-3. Complete required G0 gates before G1; Ice/Warrior combat slice and T-01 live timestep follow.
+Verify both PR jobs and log results. If green proceed to G1 C-01 and T-01 (active input edge handling, short buffer, fixed-step game loop), then cast lifecycle, Ice/Warrior. Preserve existing saves.
 
 ## Open constraints
 
