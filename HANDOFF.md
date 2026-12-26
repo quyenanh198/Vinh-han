@@ -22,17 +22,25 @@ At each continuation: read this file and the relevant roadmap section, fetch/ver
 - Reproduced five failures: basic Echo displayed 70% instead of 140% of baseline DPS; active repeat/perk/unique were omitted; Storm ignored duration and cooldown; short DoT lost all damage; longer DoT lost the final partial batch.
 - DPS now counts deterministic repeats plus the expected 0.2 additional cast for damaging active skills with unique Echo (boolean, not stackable). Basic/utility do not gain the unique proc; unchanged live casting. Storm uses nominal duration divided by shared .33s tick interval, rounded down, with actual cooldown/cast interval. High-chill DoT uses the same multiplier as the live champion mark. UI explicitly marks DPS as estimated.
 - Final DoT batch flushes immediately at depletion; existing periodic ticks, mitigation and reward pathways remain unchanged.
-- Verification: five reproduced failures before fix; final 14/14 domain tests pass including actual cast scheduling, Storm ticks, both DoT tail fixtures and high-chill mark. All JS syntax checks pass; all five 10-tier numerical simulation smoke runs complete. Remote PR checks to be confirmed before merge. Browser/WebGL tests and actual combat benchmark not run.
+- Verification: five reproduced failures before fix; final 14/14 domain tests pass including actual cast scheduling, Storm ticks, both DoT tail fixtures and high-chill mark. All JS syntax checks pass; all five 10-tier numerical simulation smoke runs complete. PR #4 Actions passed (run 51912283340); merged main f9142ce13b839511aa20c0bdb6f26275e200747a. Browser/WebGL tests and actual combat benchmark not run.
 - Decisions/risks: estimator is nominal sustained single-target damage, excludes mana starvation, target motion, mitigation, chains/splash, conditional effects and frame-boundary tick differences. Existing siege ally power uses basic DPS and gear recommendations use attack score, so their outputs may increase with Echo; reevaluate balance at G2/G3. Do not treat estimates as measured combat output. No save format change or deployment.
+
+## Checkpoint 03 — Phase 0: exact tier point ledger (F-04/A03)
+
+- Baseline: main `f9142ce13b839511aa20c0bdb6f26275e200747a`.
+- Reproduced earned-point inflation (clearing tier 4 once gave 2 actual points but added 8 to earned), skipped lower-tier rewards, and duplicate frost boss callbacks unlocking additional tiers.
+- Tier clear ledger uses inclusive sorted intervals per zone, grants two points for each actual new clear, and maintains old `done` high-water values for zone unlocks only. The map distinguishes actual clears and unknown legacy history. Reward and frost unlock use the entered instance's tier; duplicate world clear callbacks are ignored. Numerical sim now uses the same ledger and throws on budget mismatch.
+- Additive v6 field `tierPoints`: preserves actual pre-upgrade total (unspent + paid minus level/wave baseline) as signed legacyPoints. Only the highest cleared tier per legacy zone is known. Previously paid ambiguous rewards are reserved globally, so the first replays of unknown lower tiers consume this reserve before granting new points; higher/new tiers always earn normally. No guessed historical clears, no load-time grant or deduction. Example: old tier 4 max, only 2 boss points actually paid → tiers 1–3 each grant once on replay; if all 8 were previously paid, replays grant none. With partially paid multiple zones the reserve may attribute a prior reward to a different lower tier than actually cleared, but the aggregate budget is conserved. Existing v1–v4 migration formula retained explicitly; F-06 will handle malformed saves and version bump/validation.
+- Verification: 3 reproduced failing tests plus one existing passing legacy-full fixture; final 21/21 tests pass, including out-of-order, repeat, legacy full/partial reserve, roundtrip, respec, XP/wave points, tier snapshot and duplicate frost. All JS syntax checks and 5/5 10-tier simulations pass; each sim asserts point ledger balance every zone. Remote CI pending. Browser UI and corrupt save cases not run.
+- No user save reset or production deployment. Legacy uncertainty is surfaced on the map rather than pretending all historical tiers were cleared. Signed legacy discrepancy remains unchanged, by design.
 
 ## Next checkpoint (highest priority)
 
-1. Confirm checkpoint 02 PR CI and merge if pending; verify main SHA. F-03 done for nominal DPS and DoT tail; broader combat metrics remain G1/G2.
-2. F-04/A03: design tier point ledger/catch-up policy after reviewing earned/paid, bossDown and save migration. Preserve existing earned/spent budget; avoid inventing historical clears. Test out-of-order tiers and respec.
-3. F-06/A04: versioned save validation and recovery, backups, future-version handling, export/import. Add fixtures v1–v6 and fault-injection tests before changing save writes.
-4. F-05/A06/A08: world lifecycle focus/cast/pending callbacks and telegraph ownership; F-07 deterministic RNG/replay and F-09 reward source tags.
-5. F-08 remaining: verify actual GitHub Actions, add lockfile/pinned browser integration when dependency access permits; existing click/bot scripts log failures without nonzero exit, correct that before relying on them. No browser claims until tested.
-6. G0 gate only after all required correctness/save checks pass; then G1 Ice/Warrior combat slice. See roadmap for later gates.
+1. Confirm checkpoint 03 PR CI and merge if pending; verify main SHA. F-03 nominal DPS and F-04 tier ledger implemented; broader combat metrics remain G1/G2.
+2. F-06/A04: versioned save validation and recovery, backups, future-version handling, export/import. Add fixtures v1–v6 and fault-injection tests before changing save writes.
+3. F-05/A06/A08: world lifecycle focus/cast/pending callbacks and telegraph ownership; F-07 deterministic RNG/replay and F-09 reward source tags.
+4. F-08 remaining: verify actual GitHub Actions, add lockfile/pinned browser integration when dependency access permits; existing click/bot scripts log failures without nonzero exit, correct that before relying on them. No browser claims until tested.
+5. G0 gate only after all required correctness/save checks pass; then G1 Ice/Warrior combat slice. See roadmap for later gates.
 
 ## Open constraints
 

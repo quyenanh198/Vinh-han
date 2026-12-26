@@ -103,7 +103,7 @@ function draw(dt) {
 }
 // ---- choosing a champion: the five stand in front of the camp fire ----
 let lobby = false; const slot = id => 'save' + (id === 'ice' ? '' : '.' + id), read = id => { try { return JSON.parse(localStorageGet(slot(id))); } catch { return null; } };
-const load = id => { let P = read(id); if (P && !(P.v <= 6)) P = null; if (P && P.v < 6) { put(slot(id) + '.v' + P.v, JSON.stringify(P)); P = migrate({ ...P, champ: id }); } if (P) { P = { ...fresh(id), ...P, champ: id }; D.returnLockedGems(P); D.setUid(Date.now()); } return P; };
+const load = id => { let P = read(id); if (P && !(P.v <= 6)) P = null; if (P && P.v < 6) { put(slot(id) + '.v' + P.v, JSON.stringify(P)); P = migrate({ ...P, champ: id }); } if (P) { P = { ...fresh(id), ...P, champ: id }; D.returnLockedGems(P); D.initTierPoints(P); D.setUid(Date.now()); } return P; };
 const levels = () => Object.fromEntries(Object.keys(D.CHAMPS).map(id => [id, read(id)?.lv || 0]));
 const spots = () => { const [x, z] = W.fire, n = w / h, ids = ui.ids, one = n < 1.05, gap = Math.min(1.75, n * .98); return ids.map((id, i) => { const on = id === ui.pk; return one && !on ? null : [id, x + .4 + (one ? 0 : (i - 2) * gap), z + 2.7 + (on ? .95 : 0) - (one ? 0 : Math.abs(i - 2) * -.18)]; }).filter(Boolean); };
 function drawLobby(dt) {

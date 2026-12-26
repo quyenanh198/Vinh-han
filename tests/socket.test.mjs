@@ -184,3 +184,98 @@ test('high chill DoT multiplier matches the live champion mark', () => {
   G.mar(m, D.CH, 100, 1 + G.s.chill / 100, 1);
   close(m.dot, 100 * o.dot);
 });
+
+function clearBoss(G, zone, tier) {
+  G.P.at = tier - 1;
+  G.P.tier = Math.max(G.P.tier, G.P.at);
+  G.z = D.ZONES.find(z => z.id === zone);
+  G.W = {exit:[1,1]};
+  G.cleared = false;
+  G.fx = {quake(){}};
+  G.bossDown({name:'fixture boss'});
+}
+
+test('out-of-order boss clears grant each actual tier once and preserve respec budget', () => {
+  const G = game(fresh());
+  clearBoss(G, 'crypt', 4);
+  assert.equal(G.P.pts, 4);
+  assert.equal(D.earned(G.P), 4);
+  clearBoss(G, 'crypt', 1);
+  assert.equal(G.P.pts, 6);
+  clearBoss(G, 'crypt', 4);
+  assert.equal(G.P.pts, 6);
+  G.P.pts -= D.costOf('basic', 1); G.P.rank.basic++;
+  G.resetTree();
+  assert.equal(G.P.pts, 6);
+  assert.equal(D.earned(G.P), G.P.pts + D.paid(G.P));
+});
+
+test('legacy skipped tier is not assumed cleared and can be earned on replay', () => {
+  const P = fresh(); P.lv = 10; P.tier = 3; P.done.crypt = 4;
+  P.rank.basic = 3; P.pts = 20; // 20 level points + 2 boss reward - 2 ranks
+  const G = game(P);
+  assert.equal(D.earned(P), 22);
+  clearBoss(G, 'crypt', 4); assert.equal(P.pts, 20);
+  clearBoss(G, 'crypt', 1); assert.equal(P.pts, 22);
+  const loaded = migrate(JSON.parse(JSON.stringify(P)));
+  assert.equal(loaded.pts, 22);
+  const H = game(loaded); clearBoss(H, 'crypt', 1);
+  assert.equal(H.P.pts, 22);
+});
+
+test('legacy fully prepaid tiers do not award duplicate points when replayed', () => {
+  const P = fresh(); P.tier = 3; P.done.crypt = 4; P.pts = 10;
+  const G = game(P);
+  for (const tier of [2,1,3,4,1]) clearBoss(G, 'crypt', tier);
+  assert.equal(P.pts, 10);
+  assert.equal(D.earned(P), 10);
+  clearBoss(G, 'crypt', 5);
+  assert.equal(P.pts, 12);
+  assert.equal(D.earned(P), 12);
+});
+
+test('duplicate bossDown callback cannot advance frost world tier twice', () => {
+  const G = game(fresh());
+  clearBoss(G, 'frost', 1);
+  assert.equal(G.P.tier, 1);
+  G.bossDown({name:'duplicate'});
+  assert.equal(G.P.tier, 1);
+  assert.equal(G.P.pts, 4);
+});
+
+test('legacy ambiguous global credit is consumed once, not fabricated as clears', () => {
+  const P = fresh(); P.tier = 3; P.done = {grave:4,crypt:3}; P.pts = 8;
+  const G = game(P); // 2 level points, 6 historical boss points: 2 known + 1 unknown.
+  assert.equal(P.tierPoints.remaining, 1);
+  assert.equal(D.tierClearStatus(P, 'grave', 2), 'unknown');
+  assert.equal(D.tierClearStatus(P, 'crypt', 2), 'unknown');
+  clearBoss(G, 'grave', 2); assert.equal(P.pts, 8);
+  assert.equal(D.tierClearStatus(P, 'crypt', 2), 'unknown');
+  clearBoss(G, 'crypt', 2); assert.equal(P.pts, 10);
+  clearBoss(G, 'grave', 3); assert.equal(P.pts, 12);
+  assert.deepEqual(P.tierPoints.clears.grave, [[2,4]]);
+  assert.equal(D.earned(P), 12);
+  const before = JSON.stringify(P.tierPoints);
+  D.initTierPoints(P);
+  assert.equal(JSON.stringify(P.tierPoints), before);
+});
+
+test('reward tier is the entered zone tier, not a later selection', () => {
+  const G = game(fresh()); G.zoneTier = 0;
+  clearBoss(G, 'frost', 4);
+  assert.equal(G.P.tier, 3);
+  assert.equal(G.P.done.frost, 1);
+  assert.equal(D.tierClearStatus(G.P, 'frost', 4), '');
+  assert.equal(D.earned(G.P), 4);
+});
+
+test('point ledger retains actual budget even with legacy discrepancy and future level or wave points', () => {
+  const P = fresh(); P.lv = 5; P.pts = 9; P.done.grave = 2;
+  const G = game(P);
+  assert.equal(D.earned(P), 9); // no load-time grant or deduction.
+  G.fx = {ring(){},burst(){}};
+  G.xp(D.need(P.lv)); assert.equal(P.lv, 6);
+  assert.equal(D.earned(P), P.pts + D.paid(P));
+  P.best = 5; G.points(2, 'fixture');
+  assert.equal(D.earned(P), P.pts + D.paid(P));
+});

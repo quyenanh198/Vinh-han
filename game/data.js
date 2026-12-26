@@ -122,9 +122,55 @@ export function buy(P, id, n = 1) { let k = 0; while (k < n) { const c = price(i
 export const quote = (P, id, n) => { let r = P.st[id] || 0, c = 0, k = 0; while (k < n) { const q = price(id, r); if (n > 999 && k && c + q > P.ess) break; c += q; r++; k++; } return [k, c]; };      // ranks and cost of buying n (or all that is affordable)
 
 // Skill points: two per level, two for the first win over each zone's boss in each world tier, two for every fifth new wave survived on the endless field.
-export const earned = P => 2 * P.lv + 2 * ['grave', 'crypt', 'frost'].reduce((n, z) => n + (P.done[z] || 0), 0) + 2 * Math.floor(P.best / 5) + 2 * Math.floor((P.def || 0) / 5);
+const POINT_ZONES = ['grave', 'crypt', 'frost'];
+const basePoints = P => 2 * P.lv + 2 * Math.floor(P.best / 5) + 2 * Math.floor((P.def || 0) / 5);
+// Old migration formula, retained for v1–v4 only; max tier was not an exact clear history.
+export const legacyEarned = P => basePoints(P) + 2 * POINT_ZONES.reduce((n, z) => n + (P.done[z] || 0), 0);
+export const earned = P => P.tierPoints ? basePoints(P) + P.tierPoints.legacyPoints + 2 * P.tierPoints.grants : legacyEarned(P);
+
 export const costOf = (id, r) => TREE[id].sk ? 1 + Math.floor(r / 10) : 1;      // the points rank r + 1 asks for
 export const paid = P => { let n = 0; for (const id in P.rank) for (let r = id === 'basic' ? 1 : 0; r < P.rank[id]; r++) n += costOf(id, r); return n; };
+// Only the highest legacy clear per zone is known. Preserve the actual aggregate
+// point budget and reserve any already-paid ambiguous lower-tier rewards globally.
+export function initTierPoints(P) {
+  if (P.tierPoints) return P.tierPoints;
+  const max = Object.fromEntries(POINT_ZONES.map(z => [z, P.done[z] || 0]));
+  const known = POINT_ZONES.filter(z => max[z] > 0).length;
+  const unknown = POINT_ZONES.reduce((n, z) => n + Math.max(0, max[z] - 1), 0);
+  const legacyPoints = P.pts + paid(P) - basePoints(P);
+  const remaining = Math.min(unknown, Math.max(0, Math.floor(legacyPoints / 2) - known));
+  const clears = Object.fromEntries(POINT_ZONES.map(z => [z, max[z] ? [[max[z], max[z]]] : []]));
+  return P.tierPoints = { legacyPoints, max, remaining, clears, grants: 0 };
+}
+export function tierClearStatus(P, z, tier) {
+  const L = P.tierPoints;
+  if (!POINT_ZONES.includes(z)) return '';
+  if (!L) return P.done[z] === tier ? 'cleared' : (P.done[z] || 0) > tier ? 'unknown' : '';
+  if (L.clears[z].some(([lo, hi]) => tier >= lo && tier <= hi)) return 'cleared';
+  return tier < L.max[z] ? 'unknown' : '';
+}
+// Inclusive sorted intervals keep long streaks compact; only actual clears are inserted.
+function addClear(ranges, tier) {
+  let i = 0, lo = tier, hi = tier;
+  while (i < ranges.length && ranges[i][1] < tier - 1) i++;
+  let j = i;
+  while (j < ranges.length && ranges[j][0] <= hi + 1) {
+    lo = Math.min(lo, ranges[j][0]); hi = Math.max(hi, ranges[j][1]); j++;
+  }
+  ranges.splice(i, j - i, [lo, hi]);
+}
+export function recordTierClear(P, z, tier) {
+  if (!POINT_ZONES.includes(z) || !Number.isSafeInteger(tier) || tier < 1) return 0;
+  const L = initTierPoints(P), status = tierClearStatus(P, z, tier);
+  if (status === 'cleared') return 0;
+  addClear(L.clears[z], tier);
+  P.done[z] = Math.max(P.done[z] || 0, tier);
+  if (status === 'unknown' && L.remaining > 0) { L.remaining--; return 0; }
+  L.grants++;
+  P.pts += 2;
+  return 2;
+}
+
 
 // The skill tree: three branches, seven tiers. Skills and passives are both bought with the same points.
 export const TIER = [0, 0, 4, 8, 14, 22, 32], BR = [{ n: 'Băng Tiễn', d: 'Thêm cầu băng, tia mạnh hơn', c: '#2a8de0' }, { n: 'Bão Sương', d: 'Đánh cả vùng, đóng băng', c: '#6a5be2' }, { n: 'Hộ Thể', d: 'Sống dai, di chuyển, nhặt đồ', c: '#1f9d6b' }];
