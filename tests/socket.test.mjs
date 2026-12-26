@@ -1045,3 +1045,19 @@ test('boss break replaces freeze, lasts 3s and resists new buildup for another 1
   G.time=14.99;G.stagger(m,1);assert.equal(m.brokenUntil,3);
   G.time=15;G.stagger(m,1);assert.equal(m.brokenUntil,18);
 });
+test('brute warns for four or seven impacts at the half health boundary, break cancels both',()=>{
+  for(const [ratio,count] of [[.5,4],[.499,7]]){
+    const {G}=combatPair('ice');
+    const m=G.spawn('brute',G.p.x+2,G.p.z,{boss:1,rar:3});
+    m.hp=m.max*ratio;m.bi=2;
+    assert.equal(G.bossMove(m,2),true);
+    assert.equal(G.texts.at(-1).t,'Địa chấn ×'+count);
+    const pending=G.later.filter(a=>a.action?.owner===m);
+    assert.equal(pending.length,count);
+    pending[0].f();
+    assert.equal(G.areas.length,1);
+    assert.equal(G.areas[0].l,1);
+    G.stagger(m,1);
+    assert.equal(G.later.length,0);assert.equal(G.areas.length,0);
+  }
+});

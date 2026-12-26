@@ -173,9 +173,13 @@ Work started while #21 runs. Hard walls stop hostile melee, landing damage, host
 
 Boss freeze and stun now build stagger. Ice shatter adds 40%, Warrior riposte adds 35%. At threshold cancel pending owned attacks and telegraphs for a 3s opening, with 12s immunity afterward. HUD shows build-up and timers. Preserve fire explosions. Local 93/93 passed, including previous telegraph cancellation and new duration/recovery boundaries. Balance and mobile readability remain provisional.
 
+## Checkpoint 24 — Brute phase warning
+
+Show quake count on windup. At 50% HP there are four impacts, below 50% there are seven. New test checks the boundary, one second telegraph and cancellation of visible and scheduled attacks in both phases. Local syntax and 94/94 tests passed.
+
 ## Next checkpoint (highest priority)
 
-Validate phased boss patterns and mobile smoke. Merge #21 with merge commit to preserve shared history, then open the second batch PR after local verification.
+Finish batch CI after #21. Keep branch pushes and handoffs ahead of CI. Check physical devices and tune before closing G1.
 
 ## Open constraints
 
