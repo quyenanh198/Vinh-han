@@ -1,0 +1,69 @@
+// Real browser persistence smoke. Assertions fail CI; no game services are deployed.
+import assert from 'node:assert/strict';
+import { chromium, serve } from '../gshot.mjs';
+const primary='vinhhan.save.v7.ice', legacy='vinhhan.save', previous=primary+'.previous', quarantine=primary+'.quarantine';
+const fixture={v:1,lv:9,xp:5,pts:3,tree:[0,1,2],gems:{bolt:{lv:7,xp:3,sup:[{id:5,t:'gem',k:'multi'}]},nova:{lv:2,xp:0,sup:[]}},bar:{lmb:'bolt',rmb:'nova'},eq:{},bag:[],cur:{},done:{grave:1},tier:{},best:4,kills:77,deaths:1};
+const original=JSON.stringify(fixture);
+const server=await serve(); let browser;
+try {
+  browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+  const context=await browser.newContext({viewport:{width:1280,height:800},acceptDownloads:true});
+  const page=await context.newPage(), errors=[];
+  page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message)});
+  page.on('console',m=>{if(m.type()==='error')console.error('BROWSER',m.text().slice(0,300))});
+  await page.addInitScript(({legacy,original})=>{if(!localStorage.getItem(legacy))localStorage.setItem(legacy,original)},{legacy,original});
+  const ready=()=>page.waitForSelector('body.ready #pick:not([hidden])',{timeout:120000});
+  const read=key=>page.evaluate(k=>localStorage.getItem(k),key);
+  const readPayload=async()=>JSON.parse(JSON.parse(await read(primary)).payload);
+  const choose=async()=>{await page.click('#play');await page.waitForFunction(()=>!window.dbg.lobby(),null,{timeout:120000});};
+  await page.goto('http://localhost:'+server.address().port+'/index.html',{timeout:120000});
+  await ready(); assert.match(await page.locator('#save-info').innerText(),/Save cũ/);
+  await choose(); assert.equal(await page.evaluate(()=>game.P.lv),9);
+  assert.equal(await read(legacy),original);
+  await page.waitForFunction(k=>!!localStorage.getItem(k),primary);
+  assert.equal((await readPayload()).bag[0].k,'multi');
+  const first=await read(primary);
+  await page.evaluate(()=>{game.P.cur.shift++;game.save();});
+  await page.waitForFunction(({k,raw})=>localStorage.getItem(k)!==raw,{k:primary,raw:first});
+  assert.equal(await read(previous),first);
+  const before=await read(primary);
+  // Force a primary write failure: old save remains, status visible, retry succeeds.
+  await page.evaluate(k=>{
+    window.realSet=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){if(key===k)throw new DOMException('quota','QuotaExceededError');return window.realSet.call(this,key,value);};
+    game.P.cur.shift++;game.save();
+  },primary);
+  await page.waitForFunction(()=>document.querySelector('#save-state').classList.contains('save-error'));
+  assert.equal(await read(primary),before);
+  await page.evaluate(()=>{Storage.prototype.setItem=window.realSet;game.save();});
+  await page.waitForFunction(({k,raw})=>localStorage.getItem(k)!==raw,{k:primary,raw:before});
+  await page.reload({timeout:120000}); await ready(); await choose();
+  assert.equal(await page.evaluate(()=>game.P.cur.shift),(await readPayload()).cur.shift);
+  // Return to lobby using the actual UI and corrupt current save while no live session is writable.
+  await page.evaluate(()=>dbg.ui.toLobby()); await ready();
+  await page.evaluate(k=>localStorage.setItem(k,'{"schema":99}'),primary);
+  await page.reload({timeout:120000}); await ready();
+  assert.equal(await page.isDisabled('#play'),true);
+  assert.equal(await page.isDisabled('#save-import'),true);
+  assert.equal(await read(primary),'{"schema":99}');
+  const dl=page.waitForEvent('download'); await page.click('#save-export'); assert.match((await dl).suggestedFilename(),/current\.json$/);
+  await page.evaluate(k=>localStorage.setItem(k,'{broken'),primary);
+  await page.reload({timeout:120000}); await ready(); assert.equal(await page.isDisabled('#play'),true);
+  const backup=await read(previous); assert.ok(backup);
+  page.once('dialog',d=>d.accept()); await page.click('#save-restore');
+  assert.equal(await read(quarantine),'{broken');
+  assert.equal(await read(previous),backup);
+  assert.equal(await page.isDisabled('#play'),false);
+  // Import a different legacy profile, with explicit preview and confirmation.
+  const candidate={...fixture,lv:10};
+  page.once('dialog',d=>d.accept());
+  await page.locator('#save-file').setInputFiles({name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(candidate))});
+  await page.waitForFunction(k=>JSON.parse(JSON.parse(localStorage.getItem(k)).payload).lv===10,primary);
+  assert.equal(await read(legacy),original);
+  await choose(); assert.equal(await page.evaluate(()=>game.P.lv),10);
+  assert.deepEqual(errors,[]);
+  console.log('PASS: real browser legacy migration, backup, quota/retry, reload, future guard, export, recovery and import');
+  await context.close();
+} finally {
+  if(browser)await browser.close(); await new Promise(resolve=>server.close(resolve));
+}
