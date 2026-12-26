@@ -125,12 +125,18 @@ At each continuation: read this file and the relevant roadmap section, fetch/ver
 - Tests cover repeated migration determinism; preservation of profile counters, soul, currency and tier; v2 stack/equip merges; v3 removed skills/support refunds; v4 essence conversion; v5–v6 preservation; point budget; byte-identical legacy storage after v7 write; valid roundtrip and unchanged autosave. No production code changes or actual user saves touched.
 - Local verification: 71/71 domain tests, all JS syntax checks, five 10-tier numerical simulation smokes passed. Browser not run locally (source-only assets absent); require both CI jobs green prior to merge. No production deploy. Actual archived saves beyond repo fixtures remain unavailable; real device testing not performed.
 
+## Checkpoint 15 — Phase 0: reproducible browser dependencies and G0 acceptance review (F-08)
+
+- Baseline main `a2276e7d657cb526ec684585f929de0f508dd483` (PR #16 merged; run 51987395167 domain 71/71, syntax, five simulations, both actual Chromium gates passed).
+- Generated package-lock.json using npm 11.21.3 / Node 24.24.0 from the exact unchanged package.json. Local `npm ci --ignore-scripts --no-audit --no-fund` succeeded; `npx playwright --version` returned 1.56.1. Registry integrity values produced by npm, not hand-written. CI now uses npm ci rather than unlocked installation; no dependency version or game change. Local browser suite not run (source-only assets).
+- Added docs/G0_ACCEPTANCE.md mapping F-01–09 to verified evidence, partial gates, and next work. G0 stays OPEN: measured dummy/baseline metrics, migration report, asset presence, residual exploratory checks remain. No production deploy; exact Node patch and real devices not verified.
+- Require both CI jobs green before merge.
+
 ## Next checkpoint (highest priority)
 
-1. Confirm checkpoint 14 full CI; fix failures before merge and record actual results.
-2. Generate dependency lock reproducibly (no cached Playwright package locally; do not fabricate lock).
-3. Create G0 acceptance checklist from roadmap with evidence and explicit gaps. Complete blocking gaps before G1. Live fixed timestep remains T-01; diagnostic replay is not production parity.
-4. G1 Ice/Warrior combat slice.
+1. Confirm checkpoint 15 full CI; fix failures before merge and record actual results.
+2. Follow docs/G0_ACCEPTANCE.md: asset check, controlled dummy/baseline metric export, migration report and exploratory runner review.
+3. Complete required G0 gates before G1. G1 Ice/Warrior combat slice and T-01 live timestep follow.
 
 ## Open constraints
 
