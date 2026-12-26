@@ -639,3 +639,69 @@ test('world/encounter/combat/loot fixture repeats across 30 cosmetic seeds',()=>
   const expected=run(123456,0);for(let i=1;i<=30;i++)assert.deepEqual(run(123456,i),expected);
   assert.notDeepEqual(run(654321,0),expected);
 });
+
+test('actual seeded layouts repeat for every zone; renderer-independent geometry is stable',async()=>{
+  const {buildLayout}=await import('../game/layout.js');
+  const {layoutDigest}=await import('../game/replay.js');
+  for(const z of D.ZONES){
+    const one=buildLayout(z,2468),two=buildLayout(z,2468);
+    assert.equal(layoutDigest(one),layoutDigest(two),z.id);
+    assert.deepEqual(one.grid.a,two.grid.a);
+    assert.deepEqual(one.packs,two.packs);
+    assert.deepEqual(one.chests,two.chests);
+  }
+  assert.notEqual(layoutDigest(buildLayout(D.ZONES.find(z=>z.id==='crypt'),1)),layoutDigest(buildLayout(D.ZONES.find(z=>z.id==='crypt'),2)));
+});
+
+test('fixed tick replay on actual layout and Game matches 30 runs across cosmetic seeds',async()=>{
+  const {buildLayout}=await import('../game/layout.js');
+  const {runReplay,REPLAY_VERSION}=await import('../game/replay.js');
+  const {RNG_VERSION}=await import('../game/random.js');
+  const z=D.ZONES.find(z=>z.id==='crypt'), seed=123456;
+  function run(cosmeticSeed,dx=1){
+    D.use('ice');const G=new Game(silentFx(),null,fresh('ice'),{seed,cosmeticSeed,worldFactory:buildLayout});
+    G.enter(z.id);G.learn('nova');G.learn('storm');G.P.auto=false;
+    const p=G.p,[x,y]=G.g.near(p.x+2,p.z);
+    const m=G.spawn('warrior',x,y,{hp:.05});m.awake=true;
+    const tape={version:REPLAY_VERSION,rngVersion:RNG_VERSION,seed,ticks:240,events:[
+      {tick:0,type:'cast',id:'basic',x:m.x,z:m.z,eid:m.eid},
+      {tick:20,type:'cast',id:'nova',x:p.x,z:p.z},
+      {tick:60,type:'move',dx,dz:0},
+      {tick:80,type:'move',dx:0,dz:0},
+      {tick:100,type:'cast',id:'storm',x:p.x,z:p.z},
+      {tick:120,type:'auto',enabled:true},
+      {tick:145,type:'flask',index:1},
+      {tick:165,type:'move',dx:-dx,dz:0},
+      {tick:185,type:'move',dx:0,dz:0}
+    ]};
+    const res=runReplay(G,tape);assert.ok(G.P.kills>0,'fixture must exercise actual combat rewards');
+    return res;
+  }
+  const expected=run(0);for(let i=1;i<=30;i++)assert.deepEqual(run(i),expected,'cosmetic seed '+i);
+  assert.notDeepEqual(run(0,-1).checkpoints,expected.checkpoints);
+});
+
+test('replay rejects invalid input before mutating Game and refuses live save callback',async()=>{
+  const {runReplay,REPLAY_VERSION}=await import('../game/replay.js');
+  const {RNG_VERSION}=await import('../game/random.js');
+  const G=new Game(silentFx(),null,fresh('ice'),{seed:7});G.enter('grave');
+  const header={version:REPLAY_VERSION,rngVersion:RNG_VERSION,seed:7,ticks:2,events:[]};
+  assert.throws(()=>runReplay(G,{...header,events:[{tick:0,type:'move',dx:1,dz:0},{tick:1,type:'move',dx:NaN,dz:0}]}),/Invalid replay command/);
+  assert.equal(G.time,0);assert.equal(G.input.dx,0);
+  G.save=()=>{throw Error('must not save');};
+  assert.throws(()=>runReplay(G,header),/isolated/);assert.equal(G.time,0);
+});
+
+test('replay includes siege wave, ally targets and economy without visual state',async()=>{
+  const {buildLayout}=await import('../game/layout.js');
+  const {runReplay,REPLAY_VERSION}=await import('../game/replay.js');
+  const {RNG_VERSION}=await import('../game/random.js');
+  const seed=123;const tape={version:REPLAY_VERSION,rngVersion:RNG_VERSION,seed,ticks:240,events:[{tick:0,type:'rush'}]};
+  function run(cosmeticSeed){
+    D.use('ice');const G=new Game(silentFx(),null,fresh('ice'),{seed,cosmeticSeed,worldFactory:buildLayout});
+    G.enter('defend');const res=runReplay(G,tape);
+    assert.equal(G.wave.n,1);assert.ok(G.mobs.length>0);assert.equal(G.team.length,4);assert.ok(G.wave.gold>60);
+    return res;
+  }
+  assert.deepEqual(run(1),run(2));
+});

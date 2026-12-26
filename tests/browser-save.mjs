@@ -88,7 +88,9 @@ try {
     window.hold=false;
   });
   await page.evaluate(async()=>{
-    const {Grid}=await import('/world.js');
+    const {Grid,buildLayout}=await import('/world.js');
+    const {layoutDigest}=await import('/replay.js');
+    if(layoutDigest(game.W)!==layoutDigest(buildLayout(game.z,game.worldSeed)))throw Error('renderer and pure layout diverge');
     const {wallTime,movementEnd}=await import('/collision.js');
     const grid=new Grid(12);grid.a.fill(0);grid.a[4+12*2]=1;
     if(grid.at(-.2,2.5)!==1)throw Error('negative grid bounds');
@@ -108,7 +110,7 @@ try {
     } finally {Object.assign(game,old);window.hold=false;}
   });
   assert.deepEqual(errors,[]);
-  console.log('PASS: real browser legacy migration, backup, quota/retry, reload, future guard, export, recovery, import, instance transition, telegraph cancellation and swept collision');
+  console.log('PASS: real browser legacy migration, backup, quota/retry, reload, future guard, export, recovery, import, instance transition, telegraph cancellation, swept collision and layout parity');
   await context.close();
 } finally {
   if(browser)await browser.close(); await new Promise(resolve=>server.close(resolve));
