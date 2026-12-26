@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import * as D from '../game/data.js';
+import * as S from '../game/save.js';
 
 // Only browser-only dependencies are replaced. The actual Game and rules run.
 const gameURL = new URL('../game/game.js', import.meta.url).href;
@@ -278,4 +279,127 @@ test('point ledger retains actual budget even with legacy discrepancy and future
   assert.equal(D.earned(P), P.pts + D.paid(P));
   P.best = 5; G.points(2, 'fixture');
   assert.equal(D.earned(P), P.pts + D.paid(P));
+});
+
+const prepSave = (P,id) => S.prepareLegacy(P,id,{fresh,migrate});
+class MemoryStorage {
+  data = new Map();
+  failKey = null;
+  failRead = false;
+  getItem(k) { if (this.failRead) throw new Error('unavailable'); return this.data.get(k) ?? null; }
+  setItem(k,v) { if (this.failKey===k) throw new Error('quota'); this.data.set(k,v); }
+}
+function profile(id='ice', version=6) {
+  D.use(id);
+  const P=fresh(id); P.v=version; P.lv=12; P.pts=24; P.ess=432; P.soul.vit=65;
+  P.bag.push(D.rollItem(D.rng(2),12,0,2),gem('haste'));
+  P.cur.rise=3; P.done.grave=1; P.tier=1; P.pts+=2;
+  return P;
+}
+
+test('synthetic v1–v6 saves normalize without losing items or currency', () => {
+  for (let version=1;version<=6;version++) {
+    const P=profile('ice',version), raw=JSON.stringify(P);
+    const q=S.inspect(raw,'ice',prepSave);
+    assert.equal(q.status,'legacy',q.error);
+    assert.equal(q.profile.lv,P.lv);
+    assert.deepEqual(q.profile.cur,P.cur);
+    assert.equal(q.profile.bag.length,P.bag.length);
+    assert.deepEqual(q.profile.bag.map(it=>it.id).sort(), P.bag.map(it=>it.id).sort());
+    assert.equal(q.raw,raw);
+    if (version>=5) { assert.equal(q.profile.pts+D.paid(q.profile),P.pts+D.paid(P)); assert.equal(q.profile.ess,P.ess); }
+    assert.equal(S.inspect(S.encode(q.profile,'ice',1,123),'ice',prepSave).status,'ok');
+  }
+});
+
+test('new save envelope round-trips all five champions including signed unique modifiers',()=>{
+  for (const id of Object.keys(D.CHAMPS)) {
+    const P=profile(id);
+    const R=D.rng(8); for(let i=0;i<20;i++) D.put(P,D.rollItem(R,20,0,3));
+    const G=game(P); const raw=S.encode(G.P,id,1,123); const q=S.inspect(raw,id,prepSave);
+    assert.equal(q.status,'ok',q.error);
+    assert.deepEqual(q.profile,JSON.parse(JSON.stringify(G.P)));
+  }
+});
+
+test('future, malformed JSON, unsafe keys, wrong champion and incomplete payload are blocked',()=>{
+  for(const raw of ['{','null','{"v":6}','{"v":6,"__proto__":{}}','x'.repeat(S.MAX_SAVE_CHARS+1)]) assert.equal(S.inspect(raw,'ice',prepSave).status,'invalid');
+  assert.equal(S.inspect('{"v":99}','ice',prepSave).status,'future');
+  assert.equal(S.inspect('{"schema":99}','ice',prepSave).status,'future');
+  assert.equal(S.inspect(JSON.stringify(profile('fire')),'ice',prepSave).status,'invalid');
+  const P=profile(); P.rank.basic=1e9;
+  assert.equal(S.inspect(JSON.stringify(P),'ice',prepSave).status,'invalid');
+});
+
+test('payload corruption, invalid inventory identifiers and unsafe display names fail closed',()=>{
+  const P=game(profile()).P;
+  const doc=JSON.parse(S.encode(P,'ice',1,123)); doc.payload=doc.payload.replace('"xp":0','"xp":1');
+  assert.equal(S.inspect(JSON.stringify(doc),'ice',prepSave).status,'invalid');
+  P.bag[1].id=P.bag[0].id;
+  assert.throws(()=>S.encode(P,'ice',1,123),/item ID/);
+  P.bag[1].id=D.newId(); P.bag[0].n='<img onerror=alert(1)>';
+  assert.throws(()=>S.encode(P,'ice',1,123),/item metadata/);
+});
+
+test('legacy slot stays byte-identical and previous valid revision is retained',()=>{
+  const db=new MemoryStorage(), k=S.saveKeys('ice'), store=S.createSaveStore(db,prepSave,()=>123);
+  const raw=JSON.stringify(profile()); db.setItem(k.legacy,raw);
+  const a=store.read('ice'); const w=store.write('ice',a.profile,a.snapshot); assert.equal(w.status,'ok',w.error);
+  assert.equal(db.getItem(k.legacy),raw);
+  const b=store.read('ice'); b.profile.cur.shift++;
+  const w2=store.write('ice',b.profile,b.snapshot); assert.equal(w2.status,'ok');
+  assert.equal(store.read('ice').revision,2);
+  assert.equal(store.read('ice').backup.revision,1);
+  assert.equal(db.getItem(k.legacy),raw);
+});
+
+test('quota at backup or primary, storage unavailable and stale tab cannot overwrite good data',()=>{
+  const db=new MemoryStorage(), k=S.saveKeys('ice'), store=S.createSaveStore(db,prepSave,()=>123);
+  const P=game(profile()).P; const first=store.write('ice',P,store.read('ice').snapshot); assert.equal(first.status,'ok');
+  const a=store.read('ice'), good=db.getItem(k.primary);
+  for(const key of [k.backup,k.primary]) {
+    db.failKey=key; assert.equal(store.write('ice',P,a.snapshot).status,'failed');
+    assert.equal(db.getItem(k.primary),good);
+  }
+  db.failKey=null; assert.equal(store.read('ice').backup.status,'ok');
+  assert.equal(store.write('ice',P,a.snapshot).status,'ok');
+  assert.equal(store.write('ice',P,a.snapshot).status,'conflict');
+  db.failRead=true; assert.equal(store.read('ice').status,'unavailable');
+  assert.equal(store.write('ice',P,a.snapshot).status,'blocked');
+});
+
+test('corrupt or future primary is never mistaken for a missing save or overwritten',()=>{
+  const db=new MemoryStorage(), k=S.saveKeys('ice'), store=S.createSaveStore(db,prepSave,()=>123);
+  const P=game(profile()).P;
+  for (const [raw,status] of [['{','invalid'],['{"schema":8}','future']]) {
+    db.setItem(k.primary,raw); db.setItem(k.backup,S.encode(P,'ice',1,123));
+    const a=store.read('ice'); assert.equal(a.status,status); assert.equal(a.backup.status,'ok');
+    assert.equal(store.write('ice',P,a.snapshot).status,'blocked');
+    assert.equal(db.getItem(k.primary),raw);
+  }
+});
+
+test('tier ledger corruption and negative currency do not pass current save validation',()=>{
+  const P=game(profile()).P;
+  const old=P.tierPoints.grants; P.tierPoints.grants++;
+  assert.throws(()=>S.encode(P,'ice',1,123),/tier ledger totals/);
+  P.tierPoints.grants=old; P.cur.chaos=-1;
+  assert.throws(()=>S.encode(P,'ice',1,123),/currency/);
+});
+
+test('equipped gear and socketed stack preserve identities and copies on roundtrip',()=>{
+  const P=profile(); const G=game(P);
+  const gear=P.bag.find(it=>it.t==='gear'), g=P.bag.find(it=>it.t==='gem'); g.c=4;
+  G.equip(gear); G.socket('basic',0,g);
+  const raw=S.encode(P,'ice',1,123), R=S.inspect(raw,'ice',prepSave);
+  assert.equal(R.status,'ok',R.error);
+  assert.deepEqual(R.profile,JSON.parse(JSON.stringify(P)));
+  assert.equal(count(R.profile,g.k),4);
+});
+
+test('legacy raw value placed in v7 primary is blocked rather than silently replaced',()=>{
+  const db=new MemoryStorage(), k=S.saveKeys('ice'), store=S.createSaveStore(db,prepSave);
+  const P=profile(), raw=JSON.stringify(P); db.setItem(k.primary,raw);
+  const a=store.read('ice'); assert.equal(a.status,'invalid');
+  assert.equal(store.write('ice',P,a.snapshot).status,'blocked');
 });
