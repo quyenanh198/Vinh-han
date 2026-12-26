@@ -1,0 +1,179 @@
+// Persistence layer, independent of DOM, game loop, and browser globals.
+// v7 envelope is stored under a NEW key; legacy v1–v6 keys remain untouched.
+import * as D from './data.js';
+export const SAVE_SCHEMA = 7, MAX_SAVE_CHARS = 2_000_000;
+const own = (o, k) => Object.hasOwn(o, k);
+const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const integer = (v, min = 0) => Number.isSafeInteger(v) && v >= min;
+const number = v => Number.isFinite(v);
+const nonnegative = v => number(v) && v >= 0;
+const safeText = v => typeof v === 'string' && v.length <= 512 && !/[<>&"']/u.test(v);
+const assert = (ok, field) => { if (!ok) throw new Error('Invalid save: ' + field); };
+const zones = ['grave', 'crypt', 'frost'];
+const fields = ['rank','soul','kinds','gems','bar','eq','up','st','cur','done'];
+const intFields = ['lv','pts','tier','at','best','def','kills','deaths'];
+const noUnsafeKeys = (v, depth = 0) => {
+  assert(depth <= 32, 'nesting');
+  if (typeof v === 'number') assert(number(v), 'non-finite number');
+  if (object(v) || Array.isArray(v)) for (const [k,x] of Object.entries(v)) {
+    assert(!['__proto__','constructor','prototype'].includes(k), 'unsafe key');
+    noUnsafeKeys(x, depth + 1);
+  }
+};
+function parse(raw) {
+  assert(typeof raw === 'string' && raw.length <= MAX_SAVE_CHARS, 'size');
+  const v = JSON.parse(raw); noUnsafeKeys(v); assert(object(v), 'root'); return v;
+}
+// Preflight before older migration (which assumes arrays/objects and loops over ranks).
+function preflight(P, champ) {
+  assert(integer(P.v, 1) && P.v <= 6, 'version');
+  assert(!own(P, 'champ') || P.champ === champ, 'champion mismatch');
+  for (const k of ['lv','eq','bag',...(P.v>=5?['pts','rank','gems']:[])]) assert(own(P,k), 'missing '+k);
+  for (const k of fields) if (own(P,k)) assert(object(P[k]), k);
+  for (const k of intFields) if (own(P,k)) assert(integer(P[k], k === 'lv' ? 1 : 0), k);
+  for (const k of ['xp','ess']) if (own(P,k)) assert(nonnegative(P[k]), k);
+  if (own(P,'rank')) for (const [k,r] of Object.entries(P.rank)) assert(safeText(k) && integer(r) && r <= 100000, 'rank.'+k);
+  if (own(P,'bag')) assert(Array.isArray(P.bag), 'bag');
+  for (const [k,g] of Object.entries(P.gems || {})) assert(object(g) && Array.isArray(g.sup), 'gems.'+k);
+  for (const it of [...(P.bag || []), ...Object.values(P.eq || {}).filter(Boolean), ...Object.values(P.gems || {}).flatMap(g=>g.sup.filter(Boolean))]) {
+    assert(object(it) && (it.t === 'gear' || it.t === 'gem'), 'item shape');
+    if (it.t === 'gear') assert(object(it.imp) && Array.isArray(it.mods) && it.mods.every(m=>Array.isArray(m) && m.length===3), 'gear shape');
+  }
+}
+export function validatePayload(P, champ) {
+  preflight(P, champ);
+  assert(P.v === 6 && P.champ === champ && own(D.CHAMPS, champ), 'payload version/champion');
+  for (const k of fields) assert(object(P[k]), k);
+  for (const k of intFields) assert(integer(P[k], k === 'lv' ? 1 : 0), k);
+  for (const k of ['xp','ess']) assert(nonnegative(P[k]), k);
+  assert(P.at <= P.tier && typeof P.auto === 'boolean', 'tier/auto');
+  assert(integer(P.rank.basic, 1), 'basic rank');
+  for (const [id,r] of Object.entries(P.rank)) assert(own(D.TREE,id) && r <= D.TREE[id].max, 'rank.'+id);
+  for (const id of Object.keys(D.ATTR)) assert(nonnegative(P.soul[id]), 'soul.'+id);
+  for (const [k,v] of Object.entries(P.kinds)) assert(own(D.MOBS,k) && integer(v), 'kills.'+k);
+  for (const [k,v] of Object.entries(P.st)) assert(own(D.BOARD,k) && integer(v), 'board.'+k);
+  for (const [k,v] of Object.entries(P.up)) assert(safeText(k) && integer(v), 'upgrade.'+k);
+  for (const id of Object.keys(D.CUR)) assert(integer(P.cur[id]), 'currency.'+id);
+  for (const [z,v] of Object.entries(P.done)) assert(zones.includes(z) && integer(v) && v <= P.tier + 1, 'done.'+z);
+  assert(P.bar.lmb === 'basic', 'basic binding');
+  for (const [slot,id] of Object.entries(P.bar)) assert(D.SLOTS.some(s=>s[0]===slot) && (id===null || own(D.SKILLS,id) && P.rank[id]>0), 'binding.'+slot);
+  assert(Array.isArray(P.bag) && object(P.gems.basic), 'inventory/basic skill');
+  const ids = new Set();
+  const item = (it, type) => {
+    assert(object(it) && integer(it.id,1) && !ids.has(it.id), 'item ID'); ids.add(it.id);
+    assert((it.c===undefined || integer(it.c,1)) && integer(it.rar) && it.rar<=3 && safeText(it.n), 'item metadata');
+    if (type) assert(it.t===type, 'item type');
+    if (it.t==='gem') assert(own(D.SUP,it.k) && it.rar===0, 'support gem');
+    else {
+      assert(it.t==='gear' && own(D.GEAR,it.slot) && integer(it.ilvl,1) && safeText(it.base) && (it.d===undefined || safeText(it.d)), 'gear metadata');
+      for (const [k,v] of Object.entries(it.imp)) assert(own(D.STAT,k) && number(v), 'implicit');
+      for (const [k,v,side] of it.mods) assert(own(D.STAT,k) && number(v) && (side===0 || side===1), 'modifier');
+    }
+  };
+  for (const it of P.bag) item(it);
+  for (const [slot,it] of Object.entries(P.eq)) {
+    assert(D.EQ.includes(slot), 'equip slot');
+    if (it!==null) { item(it,'gear'); assert(D.slotOf(slot)===it.slot, 'equipped type'); }
+  }
+  for (const [id,g] of Object.entries(P.gems)) {
+    assert(own(D.SKILLS,id) && P.rank[id]>0 && g.sup.length<=D.socketCount(P,id), 'skill gems.'+id);
+    for (const it of g.sup) if (it!==null) item(it,'gem');
+  }
+  for (const [id,r] of Object.entries(P.rank)) if (r && own(D.SKILLS,id)) assert(object(P.gems[id]), 'missing learned skill');
+  if (P.tierPoints !== undefined) {
+    const L=P.tierPoints;
+    assert(object(L) && Number.isSafeInteger(L.legacyPoints) && integer(L.remaining) && integer(L.grants) && object(L.max) && object(L.clears), 'tier ledger');
+    let cleared=0, known=0, unknown=0, unknownCleared=0;
+    for (const z of zones) {
+      const max=L.max[z], a=L.clears[z]; assert(integer(max) && max<=(P.done[z]||0) && Array.isArray(a), 'tier ledger.'+z);
+      let last=-1, hasMax=false;
+      for (const range of a) {
+        assert(Array.isArray(range) && range.length===2 && integer(range[0],1) && integer(range[1],range[0]) && range[0]>last+1 && range[1]<=(P.done[z]||0), 'clear interval');
+        const [lo,hi]=range; cleared+=hi-lo+1; last=hi;
+        if (lo<=max && hi>=max) hasMax=true;
+        unknownCleared+=Math.max(0,Math.min(hi,max-1)-lo+1);
+      }
+      assert((last===-1 ? 0 : last)===(P.done[z]||0) && (!max || hasMax), 'clear high-water');
+      known+=max>0?1:0; unknown+=Math.max(0,max-1);
+    }
+    const reserve=Math.min(unknown,Math.max(0,Math.floor(L.legacyPoints/2)-known));
+    assert(L.remaining<=reserve && reserve-L.remaining<=unknownCleared && L.grants===cleared-known-(reserve-L.remaining), 'tier ledger totals');
+    assert(D.earned(P)===P.pts+D.paid(P), 'point budget');
+  }
+  return P;
+}
+// Normalize through the existing, characterized game migration without touching storage.
+export function prepareLegacy(P, champ, {fresh,migrate}) {
+  const F=fresh(champ), merged={...F,...P,champ};
+  for (const k of ['soul','cur','bar']) merged[k]={...F[k],...(P[k]||{})};
+  // v1 intentionally has its historical tree conversion; do not invent a pre-v1 rank layout.
+  const old=P.v<6?migrate(merged):merged;
+  D.returnLockedGems(old); D.initTierPoints(old);
+  return old;
+}
+// Non-cryptographic corruption check, never an anti-cheat mechanism.
+export function checksum(s) {
+  let h=0x811c9dc5;
+  for (let i=0;i<s.length;i++) h=Math.imul(h^s.charCodeAt(i),0x01000193);
+  return (h>>>0).toString(16).padStart(8,'0');
+}
+export function encode(P, champ, revision, savedAt) {
+  assert(integer(revision,1) && integer(savedAt), 'revision/time');
+  noUnsafeKeys(P);
+  const payload=JSON.stringify(P);
+  const copy=parse(payload); validatePayload(copy,champ);
+  const body=JSON.stringify({schema:SAVE_SCHEMA,champ,revision,savedAt,payload});
+  const raw=JSON.stringify({schema:SAVE_SCHEMA,champ,revision,savedAt,payload,checksum:checksum(body)});
+  assert(raw.length<=MAX_SAVE_CHARS, 'envelope size'); return raw;
+}
+export function inspect(raw, champ, prepare) {
+  if (raw===null) return {status:'missing'};
+  try {
+    assert(own(D.CHAMPS,champ), 'champion');
+    const doc=parse(raw);
+    if (doc.schema>SAVE_SCHEMA || doc.v>6) return {status:'future',raw};
+    if (own(doc,'schema')) {
+      assert(doc.schema===SAVE_SCHEMA && doc.champ===champ && integer(doc.revision,1) && integer(doc.savedAt) && typeof doc.payload==='string', 'envelope');
+      const {schema,revision,savedAt,payload}=doc;
+      assert(doc.checksum===checksum(JSON.stringify({schema,champ,revision,savedAt,payload})), 'checksum');
+      const P=parse(payload); if (P.v>6) return {status:'future',raw};
+      validatePayload(P,champ);
+      return {status:'ok',raw,profile:P,revision,savedAt};
+    }
+    preflight(doc,champ);
+    const P=prepare(doc,champ); validatePayload(P,champ);
+    return {status:'legacy',raw,profile:P,revision:0,savedAt:null};
+  } catch (e) { return {status:'invalid',raw,error:String(e.message||e)}; }
+}
+export const saveKeys = champ => ({
+  legacy:'vinhhan.save'+(champ==='ice'?'':'.'+champ),
+  primary:'vinhhan.save.v7.'+champ,
+  backup:'vinhhan.save.v7.'+champ+'.previous'
+});
+// For a new save, preserve the original legacy key. For each later write, copy
+// the last verified primary to previous before replacing primary. A failed write
+// cannot delete both. Stale snapshots (another tab) fail closed.
+export function createSaveStore(storage, prepare, clock=Date.now) {
+  const read = champ => {
+    try {
+      const k=saveKeys(champ), primary=storage.getItem(k.primary), legacy=storage.getItem(k.legacy);
+      const snapshot={primary,legacy};
+      let result=inspect(primary!==null?primary:legacy,champ,prepare);
+      if (primary!==null && result.status==='legacy') result={status:'invalid',raw:primary,error:'Missing v7 envelope'};
+      const backup=inspect(storage.getItem(k.backup),champ,prepare);
+      return {...result,snapshot,backup};
+    } catch (e) { return {status:'unavailable',error:String(e.message||e)}; }
+  };
+  const write = (champ,P,snapshot) => {
+    try {
+      const k=saveKeys(champ), now=read(champ);
+      if (!['missing','legacy','ok'].includes(now.status)) return {status:'blocked',reason:now.status};
+      if (!snapshot || now.snapshot.primary!==snapshot.primary || now.snapshot.legacy!==snapshot.legacy) return {status:'conflict'};
+      const raw=encode(P,champ,(now.revision||0)+1,clock());
+      if (now.snapshot.primary!==null) storage.setItem(k.backup,now.snapshot.primary);
+      storage.setItem(k.primary,raw);
+      return {status:'ok',snapshot:{primary:raw,legacy:now.snapshot.legacy},revision:(now.revision||0)+1};
+    } catch(e) { return {status:'failed',error:String(e.message||e)}; }
+  };
+  return {read,write};
+}
