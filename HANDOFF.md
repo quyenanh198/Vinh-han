@@ -110,13 +110,20 @@ At each continuation: read this file and the relevant roadmap section, fetch/ver
 - Local verification: 66/66 domain tests pass (7 added, including actual king summon telegraph, wave clear once, stale ground/already-merged item, equip/craft/salvage/save roundtrip and no-mutation rejected commands). All JS syntax checks and five 10-tier simulation smoke runs passed. Source-only workspace: browser not run locally; require both remote jobs before merge. No deployment.
 - Limits: in-memory drop ID set grows per active world, resets on map enter; source metadata not persisted or an authoritative event log. Currency drop identity comes from guarded source and ground membership, not item IDs. No transactional rollback on storage failure beyond existing save recovery, full randomized inventory fuzz, material recipe/loot table balancing, reward-per-minute telemetry or cross-reload world-state exactly-once guarantee; B-08/E-04 handle those. No retroactive edits to existing saves. Optional source policy for future summons must use explicit tag.
 
+## Checkpoint 13 — Phase 0: strict browser controls smoke (F-08/F-06)
+
+- Baseline main `4e23407040b75d5dcf8173c03d47cd7bc74538ab` (PR #14 merged; main CI 51919904848 succeeded: 66 domain tests, syntax, five simulations, actual browser save smoke).
+- Legacy click assertions/page errors/caught scenarios and bot exceptions/missed goals now set nonzero exit status. Server/browser cleanup runs in finally; grave-only bot mode no longer runs the full plan first. Legacy scripts remain exploratory and are not claimed passing.
+- Added bounded actual Chromium test: desktop keyboard motion/release, inventory pause/equip/close, skill upgrade/save/reload; 390x844 mobile Chromium emulation joystick motion/release/cancel, auto toggle, touch skill upgrade/save/reload, horizontal viewport check. Test hero placed in a clear section of the actual camp layout; seeded fixture gear from real item generator. No production changes.
+- Executor interruption prevented prior draft push; confirmed branch remained at main before rebuilding. Local test results unavailable. Require syntax/domain/sim and both browser steps green before merge; emulation is not a real mobile device test.
+- Next: historical v1–6 migration fixtures, reproducible dependency lock and evidence-based G0 acceptance checklist. Full click/bot suite, real mobile devices and live fixed timestep remain unverified.
+
 ## Next checkpoint (highest priority)
 
-1. Confirm checkpoint 12 domain AND save-browser CI; inspect errors and fix before merge. Verify main SHA and record actual results.
-2. F-08: inspect click/bot scripts' false-green behavior and make meaningful failures exit nonzero; add deterministic bounded browser interaction suite and mobile viewport coverage. Add dependency lock only when reproducibly generated.
-3. F-06: broad click/mobile save HUD and keyboard/touch checks remain; test with actual browser assets via CI. Do not claim real-device coverage from emulation.
-4. Record G0 acceptance checklist with evidence and explicit gaps (historical save fixture breadth, browser coverage, diagnostic rather than live fixed timestep); fix blocking gaps before G1.
-5. G0 gate only after all required correctness/save checks pass; then G1 Ice/Warrior combat slice. See roadmap for later gates.
+1. Confirm checkpoint 13 full CI; fix failures before merge and record actual results.
+2. F-06: historical migration fixtures v1–6 with preservation and repeatability assertions.
+3. Add reproducibly generated dependency lock and G0 acceptance checklist with evidence and explicit gaps.
+4. G0 gate only after required correctness/save checks pass; then G1 Ice/Warrior combat slice.
 
 ## Open constraints
 
