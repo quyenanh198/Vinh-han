@@ -85,6 +85,16 @@ try {
       await page.reload({timeout:120000});
       await choose();
       assert.equal(await page.evaluate(skill=>game.P.rank[skill],skill),1);
+      // Isolated context: exercise a short active press after checking the real saved build.
+      const prior=await page.evaluate(()=>{
+        game.learn('nova');game.p.mana=game.s.maxMana;game.p.cd.nova=0;
+        return game.p.castN||0;
+      });
+      if(mobile)await page.tap('.sl[data-s=q]');
+      else await page.keyboard.press('q');
+      await page.waitForFunction(n=>game.p.castN===n+1,prior);
+      await page.waitForFunction(()=>!game.p.cast);
+      assert.equal(await page.evaluate(()=>game.p.castN),prior+1);
       assert.deepEqual(errors,[]);
       console.log('PASS: '+(mobile?'emulated mobile touch/end/cancel/auto/skill/reload/viewport':'desktop keyboard/inventory/equip/pause/skill/reload'));
     }finally{await context.close()}

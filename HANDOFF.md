@@ -145,9 +145,17 @@ At each continuation: read this file and the relevant roadmap section, fetch/ver
 - Added controlled basic/Echo benchmark with 10 cases, JSON baseline and independent duels. Largest equal-cast damage deviation 0.992%. Added before/after legacy reports, import confirmation summary, exported-byte reimport test and missing page error listeners. No save schema, balance or asset changes.
 - Local 77/77 tests and syntax passed. See docs/G0_ACCEPTANCE.md for scope. Real assets/browser require remote CI. No production deploy.
 
+## Checkpoint 18 — G1 input, clock and cast phases
+
+PR #19 merged at 364f57a. Both jobs passed in [52006496328](https://github.com/quyenanh198/Vinh-han/actions/runs/52006496328), closing scoped G0. See docs/G0_ACCEPTANCE.md for evidence and limitations.
+
+- C-01/T-01. Step simulation at 60 Hz, cap catch-up at six steps, drop backlog on pause/travel. Active skills trigger once per press with a 120 ms simulation-time buffer and aim snapshot. Basic attack stays continuous. Manual input overrides approach. Avoid active damage telegraphs while approaching.
+- C-02/03 partial. Shared cast IDs and phase events, 42% release, recovery and cancellation. Costs commit at start. Block melee and several area effects through walls. No interpolation, dodge refund or full enemy AoE audit yet.
+- Local node --test tests/*.test.mjs passed 87/87 including 30/60/120 simulated render rates, wall and telegraph regressions. Browser smoke adds quick press checks. Verify PR jobs before merging. No physical device claims.
+
 ## Next checkpoint (highest priority)
 
-Verify both PR jobs and log results. If green proceed to G1 C-01 and T-01 (active input edge handling, short buffer, fixed-step game loop), then cast lifecycle, Ice/Warrior. Preserve existing saves.
+G1 Ice shatter and Warrior parry prototypes with player cues and deterministic tests. Follow with dummy reports, remaining LOS, stagger and device playtesting. Preserve saves.
 
 ## Open constraints
 
