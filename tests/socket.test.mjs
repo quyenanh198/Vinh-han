@@ -796,3 +796,35 @@ test('same inventory or ground item cannot be dropped again by stale reward work
   assert.equal(G.drop(merged,4,4),false);assert.equal(G.drop({...merged},4,4),false);
   assert.equal(totalCopies(G.P),2);assertUnique(G.P);
 });
+
+// Historical shapes from the original click.mjs v2–v4 fixtures, not modern
+// profiles relabelled as old versions. v5–v6 are explicit synthetic fixtures.
+const historicalGem=(id,c)=>({id,t:'gem',k:'multi',n:'Ngọc Đa Tiễn',rar:0,...(c===undefined?{}:{c})});
+const historicalHat=(id,n,v)=>({id,t:'gear',slot:'head',rar:2,ilvl:3,n,base:'Mũ Vải',imp:{es:6},mods:[['life',v,1]]});
+function historicalSave(v){
+  const common={v,lv:20,xp:5,pts:1,rank:{basic:10,bolt:7,orb:3,a_crit:2},soul:{str:9,vit:0,dex:0,int:0,end:0},kinds:{},auto:true,gems:{basic:{sup:[]},bolt:{sup:[historicalGem(5,1)]},orb:{sup:[]}},bar:{lmb:'basic',rmb:'bolt',r:'orb'},eq:{},bag:[historicalGem(9,4)],up:{'g:multi':3},cur:{shift:1,rise:0,chaos:0},done:{grave:1},tier:0,best:0,kills:4,deaths:0};
+  if(v===2)return {...common,lv:9,pts:3,rank:{basic:4,bolt:2},gems:{basic:{sup:[historicalGem(5)]},bolt:{sup:[]}},bar:{lmb:'basic',rmb:'bolt'},eq:{head:historicalHat(1,'Nanh Gào',5)},bag:[historicalHat(2,'Quạ Khát',9),historicalHat(3,'Bão Mù Loà',2),historicalGem(6),historicalGem(7)],seen:{},up:{}};
+  if(v===3)return common;
+  if(v===4)return {...common,pts:4,rank:{basic:20,nova:8,a_dmg:4},soul:{str:90,vit:40,dex:10,int:0,end:0},kinds:{warrior:50},gems:{basic:{sup:[historicalGem(5,1)]},nova:{sup:[]}},bar:{lmb:'basic',rmb:'nova'},bag:[],up:{},done:{grave:2,crypt:1,frost:1},tier:1,best:7,kills:600};
+  return {...fresh('ice'),v,lv:12,pts:29,xp:5,soul:{str:9,vit:65,dex:0,int:0,end:0},ess:432,bag:[historicalGem(9,4)],cur:{shift:1,rise:3,chaos:0},done:{grave:1},tier:1,at:0,best:5,kills:77,deaths:1};
+}
+for(const v of [2,3,4,5,6])test('historical save v'+v+' migrates repeatably without rewriting legacy bytes',()=>{
+  D.use('ice');
+  const P=historicalSave(v), raw=JSON.stringify(P), db=new MemoryStorage(),k=S.saveKeys('ice'),store=S.createSaveStore(db,prepSave,()=>123);
+  db.setItem(k.legacy,raw);
+  const a=store.read('ice'),again=store.read('ice');
+  assert.equal(a.status,'legacy',a.error);
+  assert.deepEqual(a.profile,again.profile);
+  const Q=a.profile;
+  for(const field of ['lv','xp','kills','deaths','best','tier','done','cur','soul'])assert.deepEqual(Q[field],P[field],field);
+  assert.equal(Q.pts+D.paid(Q),D.earned(Q));
+  if(v===2){assert.equal(Q.eq.head.c,3);assert.equal(Q.eq.head.mods[0][1],9);assert.equal(count(Q,'multi'),3);assert.equal(Q.rank.basic,4);assert.equal(Q.bar.rmb,null);}
+  if(v===3){assert.equal(count(Q,'multi'),5);assert.equal(Q.up['g:multi'],3);assert.equal(Q.bar.rmb,null);assert.equal(Q.bar.r,null);assert.equal(Q.rank.basic,10);}
+  if(v===4){assert.ok(Q.ess>1000);assert.equal(Q.at,1);}
+  if(v>=5){assert.equal(Q.ess,P.ess);assert.equal(count(Q,'multi'),4);assert.equal(Q.at,0);}
+  const w=store.write('ice',Q,a.snapshot);assert.equal(w.status,'ok',w.error);
+  assert.equal(db.getItem(k.legacy),raw);
+  const now=store.read('ice');assert.equal(now.status,'ok',now.error);
+  assert.deepEqual(now.profile,JSON.parse(JSON.stringify(Q)));
+  assert.equal(store.write('ice',now.profile,now.snapshot).unchanged,true);
+});
