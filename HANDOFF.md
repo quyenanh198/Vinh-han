@@ -12,13 +12,22 @@ At each continuation: read this file and the relevant roadmap section, fetch/ver
 - A01 reproduced: reset from basic rank 5 to 1 kept the third gem's crit effect (17% vs 5%), and direct socket calls accepted invalid indices or threw on unknown skill.
 - Added authoritative socket capacity by saved champion and learned skill/rank. Game rejects invalid slot/unknown skill/unowned gem; stats ignore locked sockets; reset, migration and version-six load return excess gems to the bag without charging or duplicating copies. UI uses the same capacity. Existing unlocked gems and ranks retained. Warrior/Brawler damaging blink remains eligible.
 - Added `npm test` with Node 24 native test runner; browser-only audio/world imports are stubbed in the test, actual Game/rule code executes. First baseline records fresh life/basic orb values for all champions. Node 24 is needed for the test-only module hooks.
-- Added `.github/workflows/check.yml` for syntax, domain tests and all five 10-tier numerical smoke runs; no dependency installation needed for this initial gate. Remote Actions results must be checked if the GitHub app permits workflow publication.
+- Added `.github/workflows/check.yml` for syntax, domain tests and all five 10-tier numerical smoke runs; no dependency installation needed for this initial gate. PR #3 Actions completed successfully (run 51911922204); merged main 1e9f1d742f0b0d9bb531ff3ace507b33643c20b6.
 - Verification: initial 5/7 tests failed at baseline; final 8/8 passed. Syntax check: all game/*.js, root *.mjs and tests/*.mjs passed. `node sim.mjs 10 <champ>` completed for all five. Browser/WebGL, full 100-tier, full save corruption and UI interaction not run. Prior clone hit a certificate error; source files were read via GitHub connector and exact blob hashes verified, no TLS bypass.
 - Decisions: normalize overflow without bumping v6 or changing balance. This is a narrow recovery for known valid gem saves, not a full validation of malformed saves. No gameplay content added or production deployment.
 
+## Checkpoint 02 — Phase 0: DPS and DoT accounting (F-03/A02/A07)
+
+- Baseline: main `1e9f1d742f0b0d9bb531ff3ace507b33643c20b6`.
+- Reproduced five failures: basic Echo displayed 70% instead of 140% of baseline DPS; active repeat/perk/unique were omitted; Storm ignored duration and cooldown; short DoT lost all damage; longer DoT lost the final partial batch.
+- DPS now counts deterministic repeats plus the expected 0.2 additional cast for damaging active skills with unique Echo (boolean, not stackable). Basic/utility do not gain the unique proc; unchanged live casting. Storm uses nominal duration divided by shared .33s tick interval, rounded down, with actual cooldown/cast interval. High-chill DoT uses the same multiplier as the live champion mark. UI explicitly marks DPS as estimated.
+- Final DoT batch flushes immediately at depletion; existing periodic ticks, mitigation and reward pathways remain unchanged.
+- Verification: five reproduced failures before fix; final 14/14 domain tests pass including actual cast scheduling, Storm ticks, both DoT tail fixtures and high-chill mark. All JS syntax checks pass; all five 10-tier numerical simulation smoke runs complete. Remote PR checks to be confirmed before merge. Browser/WebGL tests and actual combat benchmark not run.
+- Decisions/risks: estimator is nominal sustained single-target damage, excludes mana starvation, target motion, mitigation, chains/splash, conditional effects and frame-boundary tick differences. Existing siege ally power uses basic DPS and gear recommendations use attack score, so their outputs may increase with Echo; reevaluate balance at G2/G3. Do not treat estimates as measured combat output. No save format change or deployment.
+
 ## Next checkpoint (highest priority)
 
-1. F-03/A02/A07: reproduce Echo DPS and DoT tail failures with real headless Game. Fix the estimator and DoT flush semantics; preserve intended cast/echo behavior and test unique echo separately. Cover storm duration/cooldown overlap as a separate verified task if needed. Do not claim exact real combat DPS from a numerical formula.
+1. Confirm checkpoint 02 PR CI and merge if pending; verify main SHA. F-03 done for nominal DPS and DoT tail; broader combat metrics remain G1/G2.
 2. F-04/A03: design tier point ledger/catch-up policy after reviewing earned/paid, bossDown and save migration. Preserve existing earned/spent budget; avoid inventing historical clears. Test out-of-order tiers and respec.
 3. F-06/A04: versioned save validation and recovery, backups, future-version handling, export/import. Add fixtures v1–v6 and fault-injection tests before changing save writes.
 4. F-05/A06/A08: world lifecycle focus/cast/pending callbacks and telegraph ownership; F-07 deterministic RNG/replay and F-09 reward source tags.
