@@ -1,0 +1,346 @@
+{
+  "schema": 1,
+  "seed": 42,
+  "hz": 60,
+  "level": 1,
+  "worldTier": 1,
+  "gearBudget": 0,
+  "conditions": "Fresh champions. Stationary auto basic at 1.5 units. Dummy has no mitigation, retaliation or armour break. Compare totals for equal casts including drained DoT and projectiles. Measured DPS includes scheduling and flight. Physical EHP uses a raw hit of 10 without regen. Each separate duel uses a level 1 warrior, rare warrior without affixes or grave brute boss stats, live AI and no flasks. Null TTK means no kill within 90s. Essence rate excludes travel and boss clear bonus. Basic is free. Separate 30 s nova drill uses rank 1, full initial mana, natural regeneration and continuous cast requests without targets. Affordability ignores cooldown.",
+  "rows": [
+    {
+      "champ": "ice",
+      "nova30s": {
+        "casts": 19,
+        "affordablePct": 85.61111,
+        "endMana": 5.6,
+        "cost": 11
+      },
+      "physicalEhp": 68,
+      "dummy": [
+        {
+          "echo": false,
+          "casts": 300,
+          "hits": 300,
+          "crits": 15,
+          "castSeconds": 0.62,
+          "cooldownSeconds": 0,
+          "damage": 2307.8577,
+          "expected": 2306.25,
+          "errorPct": 0.06971,
+          "elapsedSeconds": 189.48333,
+          "measuredDps": 12.17974,
+          "estimatedDps": 12.39919
+        },
+        {
+          "echo": true,
+          "casts": 300,
+          "hits": 600,
+          "crits": 25,
+          "castSeconds": 0.62,
+          "cooldownSeconds": 0,
+          "damage": 3207.86656,
+          "expected": 3228.75,
+          "errorPct": 0.6468,
+          "elapsedSeconds": 189.63333,
+          "measuredDps": 16.91615,
+          "estimatedDps": 17.35887
+        }
+      ],
+      "normal": {
+        "outcome": "kill",
+        "ttkSeconds": 2.81667,
+        "elapsedSeconds": 2.81667,
+        "deaths": 0,
+        "essencePerMinute": 106.50888,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 58.4152
+      },
+      "elite": {
+        "outcome": "kill",
+        "ttkSeconds": 10.88333,
+        "elapsedSeconds": 10.88333,
+        "deaths": 0,
+        "essencePerMinute": 275.65084,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 19.93367
+      },
+      "boss": {
+        "outcome": "death",
+        "ttkSeconds": null,
+        "elapsedSeconds": 9,
+        "deaths": 1,
+        "essencePerMinute": 0,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 0
+      }
+    },
+    {
+      "champ": "fire",
+      "nova30s": {
+        "casts": 19,
+        "affordablePct": 98.61111,
+        "endMana": 13.8,
+        "cost": 11
+      },
+      "physicalEhp": 64,
+      "dummy": [
+        {
+          "echo": false,
+          "casts": 300,
+          "hits": 300,
+          "crits": 12,
+          "castSeconds": 0.8,
+          "cooldownSeconds": 0,
+          "damage": 3060.73701,
+          "expected": 3071.925,
+          "errorPct": 0.3642,
+          "elapsedSeconds": 239.35,
+          "measuredDps": 12.7877,
+          "estimatedDps": 12.79969
+        },
+        {
+          "echo": true,
+          "casts": 300,
+          "hits": 600,
+          "crits": 28,
+          "castSeconds": 0.8,
+          "cooldownSeconds": 0,
+          "damage": 4297.9616,
+          "expected": 4300.695,
+          "errorPct": 0.06356,
+          "elapsedSeconds": 239.5,
+          "measuredDps": 17.94556,
+          "estimatedDps": 17.91956
+        }
+      ],
+      "normal": {
+        "outcome": "kill",
+        "ttkSeconds": 2.53333,
+        "elapsedSeconds": 2.53333,
+        "deaths": 0,
+        "essencePerMinute": 118.42105,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 53.91562
+      },
+      "elite": {
+        "outcome": "death",
+        "ttkSeconds": null,
+        "elapsedSeconds": 7.55,
+        "deaths": 1,
+        "essencePerMinute": 0,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 0
+      },
+      "boss": {
+        "outcome": "death",
+        "ttkSeconds": null,
+        "elapsedSeconds": 6.73333,
+        "deaths": 1,
+        "essencePerMinute": 0,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 0
+      }
+    },
+    {
+      "champ": "archer",
+      "nova30s": {
+        "casts": 18,
+        "affordablePct": 62.05556,
+        "endMana": 4.3,
+        "cost": 11
+      },
+      "physicalEhp": 64,
+      "dummy": [
+        {
+          "echo": false,
+          "casts": 300,
+          "hits": 300,
+          "crits": 31,
+          "castSeconds": 0.52,
+          "cooldownSeconds": 0,
+          "damage": 2322.64473,
+          "expected": 2329.44,
+          "errorPct": 0.29171,
+          "elapsedSeconds": 159.61667,
+          "measuredDps": 14.55139,
+          "estimatedDps": 14.93231
+        },
+        {
+          "echo": true,
+          "casts": 300,
+          "hits": 600,
+          "crits": 57,
+          "castSeconds": 0.52,
+          "cooldownSeconds": 0,
+          "damage": 3228.87362,
+          "expected": 3261.216,
+          "errorPct": 0.99173,
+          "elapsedSeconds": 159.76667,
+          "measuredDps": 20.20993,
+          "estimatedDps": 20.90523
+        }
+      ],
+      "normal": {
+        "outcome": "kill",
+        "ttkSeconds": 2.26667,
+        "elapsedSeconds": 2.26667,
+        "deaths": 0,
+        "essencePerMinute": 132.35294,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 55.13073
+      },
+      "elite": {
+        "outcome": "kill",
+        "ttkSeconds": 8.66667,
+        "elapsedSeconds": 8.66667,
+        "deaths": 0,
+        "essencePerMinute": 346.15385,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 2.23256
+      },
+      "boss": {
+        "outcome": "death",
+        "ttkSeconds": null,
+        "elapsedSeconds": 7.78333,
+        "deaths": 1,
+        "essencePerMinute": 0,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 0
+      }
+    },
+    {
+      "champ": "warrior",
+      "nova30s": {
+        "casts": 19,
+        "affordablePct": 100,
+        "endMana": 19,
+        "cost": 9
+      },
+      "physicalEhp": 130.71755,
+      "dummy": [
+        {
+          "echo": false,
+          "casts": 300,
+          "hits": 300,
+          "crits": 12,
+          "castSeconds": 0.74,
+          "cooldownSeconds": 0,
+          "damage": 3523.37093,
+          "expected": 3536.25,
+          "errorPct": 0.3642,
+          "elapsedSeconds": 224.35,
+          "measuredDps": 15.7048,
+          "estimatedDps": 15.92905
+        },
+        {
+          "echo": true,
+          "casts": 300,
+          "hits": 600,
+          "crits": 28,
+          "castSeconds": 0.74,
+          "cooldownSeconds": 0,
+          "damage": 4947.60345,
+          "expected": 4950.75,
+          "errorPct": 0.06356,
+          "elapsedSeconds": 224.5,
+          "measuredDps": 22.03832,
+          "estimatedDps": 22.30068
+        }
+      ],
+      "normal": {
+        "outcome": "kill",
+        "ttkSeconds": 1.6,
+        "elapsedSeconds": 1.6,
+        "deaths": 0,
+        "essencePerMinute": 187.5,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 97.52
+      },
+      "elite": {
+        "outcome": "kill",
+        "ttkSeconds": 6.85,
+        "elapsedSeconds": 6.85,
+        "deaths": 0,
+        "essencePerMinute": 437.9562,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 79.51574
+      },
+      "boss": {
+        "outcome": "death",
+        "ttkSeconds": null,
+        "elapsedSeconds": 12.33333,
+        "deaths": 1,
+        "essencePerMinute": 0,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 0
+      }
+    },
+    {
+      "champ": "brawler",
+      "nova30s": {
+        "casts": 19,
+        "affordablePct": 100,
+        "endMana": 23.1,
+        "cost": 9
+      },
+      "physicalEhp": 102.61496,
+      "dummy": [
+        {
+          "echo": false,
+          "casts": 300,
+          "hits": 300,
+          "crits": 12,
+          "castSeconds": 0.48,
+          "cooldownSeconds": 0,
+          "damage": 2512.31666,
+          "expected": 2521.5,
+          "errorPct": 0.3642,
+          "elapsedSeconds": 144.61667,
+          "measuredDps": 17.37225,
+          "estimatedDps": 17.51042
+        },
+        {
+          "echo": true,
+          "casts": 300,
+          "hits": 600,
+          "crits": 28,
+          "castSeconds": 0.48,
+          "cooldownSeconds": 0,
+          "damage": 3527.85637,
+          "expected": 3530.1,
+          "errorPct": 0.06356,
+          "elapsedSeconds": 144.76667,
+          "measuredDps": 24.36926,
+          "estimatedDps": 24.51458
+        }
+      ],
+      "normal": {
+        "outcome": "kill",
+        "ttkSeconds": 1.55,
+        "elapsedSeconds": 1.55,
+        "deaths": 0,
+        "essencePerMinute": 193.54839,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 88.2
+      },
+      "elite": {
+        "outcome": "kill",
+        "ttkSeconds": 7.35,
+        "elapsedSeconds": 7.35,
+        "deaths": 0,
+        "essencePerMinute": 408.16327,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 57.91441
+      },
+      "boss": {
+        "outcome": "death",
+        "ttkSeconds": null,
+        "elapsedSeconds": 11.28333,
+        "deaths": 1,
+        "essencePerMinute": 0,
+        "basicAffordablePct": 100,
+        "lifeRemaining": 0
+      }
+    }
+  ]
+}

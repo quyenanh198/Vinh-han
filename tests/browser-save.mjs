@@ -1,4 +1,5 @@
 // Real browser persistence smoke. Assertions fail CI; no game services are deployed.
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { chromium, serve } from '../gshot.mjs';
 const primary='vinhhan.save.v7.ice', legacy='vinhhan.save', previous=primary+'.previous', quarantine=primary+'.quarantine';
@@ -54,13 +55,26 @@ try {
   assert.equal(await read(quarantine),'{broken');
   assert.equal(await read(previous),backup);
   assert.equal(await page.isDisabled('#play'),false);
+  const saved=await read(primary);
+  const exported=page.waitForEvent('download');
+  await page.click('#save-export');
+  const bytes=await readFile(await (await exported).path());
+  assert.equal(bytes.toString('utf8'),saved);
   // Import a different legacy profile, with explicit preview and confirmation.
   const candidate={...fixture,lv:10};
-  page.once('dialog',d=>d.accept());
+  let preview='';
+  page.once('dialog',d=>{preview=d.message();return d.accept()});
   await page.locator('#save-file').setInputFiles({name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(candidate))});
   await page.waitForFunction(k=>JSON.parse(JSON.parse(localStorage.getItem(k)).payload).lv===10,primary);
   assert.equal(await read(legacy),original);
-  await choose(); assert.equal(await page.evaluate(()=>game.P.lv),10);
+  assert.match(preview,/Chuyển save v1 sang v7/);
+  assert.match(preview,/Ngọc 1 → 1/);
+  page.once('dialog',d=>d.accept());
+  await page.locator('#save-file').setInputFiles({name:'roundtrip.json',mimeType:'application/json',buffer:bytes});
+  await page.waitForFunction(({k,payload})=>JSON.parse(localStorage.getItem(k)).payload===payload,{k:primary,payload:JSON.parse(saved).payload});
+  assert.equal(JSON.parse(await read(primary)).payload,JSON.parse(saved).payload);
+  assert.equal(await read(legacy),original);
+  await choose(); assert.equal(await page.evaluate(()=>game.P.lv),9);
   // Instance changes must clear stale target and action state in the actual game.
   const oldInstance=await page.evaluate(()=>{
     window.hold=true; game.lv=1;

@@ -132,6 +132,27 @@ export function encode(P, champ, revision, savedAt) {
   const raw=JSON.stringify({schema:SAVE_SCHEMA,champ,revision,savedAt,payload,checksum:checksum(body)});
   assert(raw.length<=MAX_SAVE_CHARS, 'envelope size'); return raw;
 }
+// Snapshot primitives before the old in-place stack and socket conversions.
+// Missing historical fields remain distinguishable from zero-valued records.
+function migrationSummary(P) {
+  const items={gear:0,gems:0,bag:0,equipped:0,socketed:0};
+  function add(it,location) {
+    if (!it) return;
+    const copies=P.v<3 || !integer(it.c,1) ? 1 : it.c;
+    items[location]+=copies;
+    items[it.t==='gem'?'gems':'gear']+=copies;
+  }
+  for(const it of P.bag)add(it,'bag');
+  for(const it of Object.values(P.eq))add(it,'equipped');
+  for(const g of Object.values(P.gems||{}))for(const it of g.sup)add(it,'socketed');
+  const numericMap=map=>Object.fromEntries(Object.entries(map||{}).filter(([,v])=>number(v)));
+  return {
+    version:P.v,level:P.lv,xp:P.xp??null,points:P.pts??null,essence:P.ess??null,
+    tier:integer(P.tier)?P.tier:null,activeTier:P.at??null,best:P.best??null,
+    siegeBest:P.def??null,clears:numericMap(P.done),currencies:numericMap(P.cur),
+    upgrades:numericMap(P.up),items
+  };
+}
 export function inspect(raw, champ, prepare) {
   if (raw===null) return {status:'missing'};
   try {
@@ -147,8 +168,10 @@ export function inspect(raw, champ, prepare) {
       return {status:'ok',raw,profile:P,revision,savedAt};
     }
     preflight(doc,champ);
+    const before=migrationSummary(doc);
     const P=prepare(doc,champ); validatePayload(P,champ);
-    return {status:'legacy',raw,profile:P,revision:0,savedAt:null};
+    return {status:'legacy',raw,profile:P,revision:0,savedAt:null,
+      migration:{before,after:migrationSummary(P)}};
   } catch (e) { return {status:'invalid',raw,error:String(e.message||e)}; }
 }
 export const saveKeys = champ => ({
