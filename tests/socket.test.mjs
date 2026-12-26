@@ -632,7 +632,7 @@ test('world/encounter/combat/loot fixture repeats across 30 cosmetic seeds',()=>
     G.pack([4,4],G.z,0);const before=G.mobs.map(m=>[m.k,m.x,m.z,m.sp,m.cd,m.hp,m.pre]);
     const m=G.spawn('warrior',G.p.x+2,G.p.z,{rar:2});
     for(let i=0;i<20;i++){G.say(m.x,1,m.z,'test','#fff');G.random.cosmetic();G.hit(m,'basic');if(m.dead)break;}
-    G.reward({rar:3,boss:true,lv:10,x:4,z:4});
+    const boss=G.spawn('king',4,4,{rar:3,boss:1}); G.kill(boss);
     const result=G.loot.map(({it,x,z})=>{const {id,...rest}=it;return {it:rest,x,z};});
     return {seed:G.worldSeed,before,result,life:G.p.life,mana:G.p.mana,kills:G.P.kills,ess:G.P.ess,hp:m.hp,dead:m.dead,rng:gameplayRngState(G.random)};
   }
@@ -704,4 +704,95 @@ test('replay includes siege wave, ally targets and economy without visual state'
     return res;
   }
   assert.deepEqual(run(1),run(2));
+});
+
+// F-09: reproduce duplicate/stale reward and inventory mutations at domain boundaries.
+test('summoned minions give reduced XP only, never permanent stats, loot, flask charge or siege gold',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');G.wave={def:1,n:1,gold:60};
+  const normal=G.spawn('warrior',4,4), m=G.spawn('warrior',5,5,{source:'summon'});
+  assert.equal(m.rewardSource,'summon');assert.equal(m.xp,normal.xp*.3);
+  const before={ess:G.P.ess,soul:{...G.P.soul},xp:G.P.xp,charge:[...G.p.charge],gold:G.wave.gold};
+  G.kill(m);G.kill(m);
+  assert.equal(G.P.kills,1);assert.equal(G.P.kinds.warrior,1);
+  assert.equal(G.P.xp,before.xp+m.xp);assert.equal(G.P.ess,before.ess);assert.deepEqual(G.P.soul,before.soul);
+  assert.deepEqual(G.p.charge,before.charge);assert.equal(G.wave.gold,before.gold);assert.equal(G.loot.length,0);
+});
+
+test('normal, wave and boss spawn sources tag rewards; duplicate kill and reward cannot pay twice',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');
+  const normal=G.spawn('warrior',3,3);const wave=G.spawn('archer',4,4,{wave:1});
+  const boss=G.spawn('king',5,5,{boss:1,rar:3});const waveBoss=G.spawn('king',6,6,{wave:1,boss:1,rar:3});
+  assert.deepEqual([normal,wave,boss,waveBoss].map(m=>m.rewardSource),['normal','wave','boss','wave-boss']);
+  assert.equal(G.reward(boss),false);assert.equal(G.loot.length,0);
+  G.kill(boss);const loot=G.loot.length,ess=G.P.ess,xp=G.P.xp;
+  assert.ok(loot>=2);assert.ok(G.loot.every(l=>l.source.kind==='boss'&&l.source.eid===boss.eid&&l.source.instance===G.instance));
+  G.kill(boss);assert.equal(G.reward(boss),false);
+  assert.equal(G.loot.length,loot);assert.equal(G.P.ess,ess);assert.equal(G.P.xp,xp);assert.equal(G.P.kills,1);
+  const l=G.loot[0];G.take(l);const bag=JSON.stringify(G.P.bag),cur=JSON.stringify(G.P.cur);
+  G.take(l);assert.equal(JSON.stringify(G.P.bag),bag);assert.equal(JSON.stringify(G.P.cur),cur);
+});
+
+function ringFixture(c=1){
+  const R=D.rng(44);let it;
+  for(let i=0;i<500;i++){const q=D.rollItem(R,10,0,0);if(q.slot==='ring1'){it=q;break;}}
+  assert.ok(it,'ring fixture');it.c=c;return it;
+}
+const allItems=P=>[...D.owned(P),...Object.values(P.gems).flatMap(g=>g.sup.filter(Boolean))];
+const totalCopies=P=>allItems(P).reduce((sum,it)=>sum+(it.c||1),0);
+const assertUnique=P=>assert.equal(new Set(allItems(P).map(it=>it.id)).size,allItems(P).length);
+test('inventory rejects stale or unowned equipment, craft, upgrade and salvage without changes',()=>{
+  const G=game(fresh());G.fx=silentFx();const P=G.P,it=ringFixture(8);
+  const snap=JSON.stringify(P);
+  assert.equal(G.equip(it),false);assert.equal(G.craft('shift',it),null);
+  assert.equal(G.levelUp(it),false);assert.equal(G.scrap(it,1),false);
+  assert.equal(JSON.stringify(P),snap);
+  P.bag.push(it);assert.equal(G.equip(it,'ring1'),true);
+  assert.equal(G.equip(it,'ring2'),false);assertUnique(P);
+  const equipped=JSON.stringify(P);
+  assert.equal(G.scrap(it,0),false);assert.equal(G.scrap(it,-1),false);assert.equal(G.scrap(it,1.5),false);
+  assert.equal(G.scrap(it,it.c),false);assert.equal(G.craft('constructor',it),null);
+  assert.equal(JSON.stringify(P),equipped);
+});
+
+test('equip, craft split, upgrade and salvage conserve copies and currency and never duplicate identity',()=>{
+  const G=game(fresh());G.fx=silentFx();const P=G.P,it=ringFixture(8);D.put(P,it);D.put(P,it);
+  assert.equal(totalCopies(P),8);assertUnique(P);
+  assert.equal(G.equip(it,'ring1'),true);const cost=D.cost(P,it);
+  assert.equal(G.levelUp(it),true);assert.equal(totalCopies(P),8-cost);
+  const before=totalCopies(P),shift=P.cur.shift;
+  const crafted=G.craft('shift',it);assert.ok(crafted);assert.notEqual(crafted.id,it.id);assert.equal(P.eq.ring1,it);
+  assert.equal(P.cur.shift,shift-1);assert.equal(totalCopies(P),before);assertUnique(P);
+  assert.equal(G.unequip('ring1'),true);assert.equal(totalCopies(P),before);assertUnique(P);
+  const cur=P.cur.shift;assert.equal(G.scrap(crafted,1),true);assert.equal(P.cur.shift,cur+1);assert.equal(totalCopies(P),before-1);assertUnique(P);
+  assert.equal(G.scrap(crafted,1),false);
+  const roundtrip=S.inspect(S.encode(P,'ice',1,123),'ice',prepSave);
+  assert.equal(roundtrip.status,'ok');assert.equal(totalCopies(roundtrip.profile),before-1);assertUnique(roundtrip.profile);
+});
+
+test('actual king summon telegraph spawns reward-restricted minions',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');
+  const boss=G.spawn('king',G.p.x+4,G.p.z,{boss:1,rar:3});boss.bi=2;
+  assert.equal(G.bossMove(boss,4),true);G.ground(1);
+  const minions=G.mobs.filter(m=>m!==boss);assert.equal(minions.length,4);
+  assert.ok(minions.every(m=>m.rewardSource==='summon'));
+  for(const m of minions)G.kill(m);
+  assert.equal(G.P.kills,4);assert.equal(G.P.ess,0);assert.equal(G.loot.length,0);
+});
+
+test('wave-clear rewards carry provenance and do not regenerate on the next tick',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');G.wave={n:5,on:true,q:[],t:0};
+  G.waves(.01);const loot=G.loot.length;assert.equal(loot,5);
+  assert.ok(G.loot.every(l=>l.source.kind==='wave-clear'&&l.source.wave===5));
+  const points=G.P.pts;G.waves(.01);assert.equal(G.loot.length,loot);assert.equal(G.P.pts,points);
+});
+
+test('same inventory or ground item cannot be dropped again by stale reward work',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');const it=ringFixture(1);
+  assert.equal(G.drop(it,4,4),true);assert.equal(G.drop(it,4,4),false);assert.equal(G.drop({...it},4,4),false);
+  assert.equal(G.loot.length,1);G.take(G.loot[0]);assert.equal(G.drop(it,4,4),false);
+  assert.equal(G.drop({...it},4,4),false);assert.equal(totalCopies(G.P),1);assertUnique(G.P);
+  const merged={...it,id:D.newId()};assert.equal(G.drop(merged,4,4),true);G.take(G.loot[0]);
+  assert.equal(G.P.bag.length,1);assert.equal(totalCopies(G.P),2);
+  assert.equal(G.drop(merged,4,4),false);assert.equal(G.drop({...merged},4,4),false);
+  assert.equal(totalCopies(G.P),2);assertUnique(G.P);
 });

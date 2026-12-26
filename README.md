@@ -33,7 +33,7 @@ In the siege (zone `defend`) the other four fight beside the hero. Monsters drop
 ## Growth
 
 - Monster strength and rewards are powers of the level, not exponentials, so no level is a wall.
-- Killing monsters gives permanent attributes and essence. Essence buys ranks on the stat board, which has no last rank. Attack speed, critical chance, resistance and similar rates close in on a limit.
+- Killing regular monsters gives permanent attributes and essence. Boss-summoned minions give 30% normal XP but no permanent attributes, essence, loot, flask charge, on-kill recovery or siege gold (prevents farming repeated summons; kill counters still count them). Essence buys ranks on the stat board, which has no last rank. Attack speed, critical chance, resistance and similar rates close in on a limit.
 - Armour stops small hits well and big ones badly: `armour / (armour + 12 * hit)`, at most 80%.
 - The bag marks the item of each slot that raises attack power most, counting the levels its spare copies can pay for.
 - Skill points: 2 per level, 2 for the first win over each boss in each world tier, 2 for every 5 new waves on the endless field or in the siege. Active skills have no last rank; every 10 ranks the price of a rank rises by one point.
