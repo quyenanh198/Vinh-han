@@ -30,7 +30,7 @@ function preflight(P, champ) {
   assert(!own(P, 'champ') || P.champ === champ, 'champion mismatch');
   for (const k of ['lv','eq','bag',...(P.v>=5?['pts','rank','gems']:[])]) assert(own(P,k), 'missing '+k);
   for (const k of fields) if (own(P,k)) assert(object(P[k]), k);
-  for (const k of intFields) if (own(P,k)) assert(integer(P[k], k === 'lv' ? 1 : 0), k);
+  for (const k of intFields) if (own(P,k)) assert(integer(P[k], k === 'lv' ? 1 : 0) || (P.v===1 && k==='tier' && object(P[k]) && Object.keys(P[k]).length===0), k);
   for (const k of ['xp','ess']) if (own(P,k)) assert(nonnegative(P[k]), k);
   if (own(P,'rank')) for (const [k,r] of Object.entries(P.rank)) assert(safeText(k) && integer(r) && r <= 100000, 'rank.'+k);
   if (own(P,'bag')) assert(Array.isArray(P.bag), 'bag');
@@ -105,6 +105,12 @@ export function validatePayload(P, champ) {
 // Normalize through the existing, characterized game migration without touching storage.
 export function prepareLegacy(P, champ, {fresh,migrate}) {
   const F=fresh(champ), merged={...F,...P,champ};
+  // The repository's original v1 browser fixture uses an empty tier object and
+  // minimal support-gem records. These are well-defined omissions, not guessed clears.
+  if(P.v===1 && object(P.tier) && Object.keys(P.tier).length===0) merged.tier=0;
+  if(P.v<=2) for(const it of [...merged.bag,...Object.values(merged.gems).flatMap(g=>g.sup.filter(Boolean))]) {
+    if(it.t==='gem' && own(D.SUP,it.k)) { if(it.n===undefined)it.n='Ngọc '+D.SUP[it.k].n; if(it.rar===undefined)it.rar=0; }
+  }
   for (const k of ['soul','cur','bar']) merged[k]={...F[k],...(P[k]||{})};
   // v1 intentionally has its historical tree conversion; do not invent a pre-v1 rank layout.
   const old=P.v<6?migrate(merged):merged;

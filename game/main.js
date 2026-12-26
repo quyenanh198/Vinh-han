@@ -11,6 +11,7 @@ import * as D from './data.js';
 import { Fx } from './fx.js';
 import { Game, fresh, migrate, tint } from './game.js';
 import { UI } from './ui.js';
+import * as S from './save.js';
 import { wake, play } from './sfx.js';
 
 const $ = i => document.getElementById(i), V = (x, y, z) => new T.Vector3(x, y, z), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
@@ -102,18 +103,104 @@ function draw(dt) {
   if (Math.hypot(p.x - sd.x, p.z - sd.z) > 2.5) { sd.x = Math.round(p.x * 2) / 2; sd.z = Math.round(p.z * 2) / 2; } moon.target.position.set(sd.x, 0, sd.z); moon.position.set(sd.x - 11, 22, sd.z + 5); const u = grade.uniforms; u.hurt.value = p.hurt * 1.6; u.low.value = p.dead ? 0 : Math.max(0, .35 - p.life / G.s.maxLife) * 2; u.dead.value += ((p.dead ? .85 : 0) - u.dead.value) * Math.min(1, dt * 3);
 }
 // ---- choosing a champion: the five stand in front of the camp fire ----
-let lobby = false; const slot = id => 'save' + (id === 'ice' ? '' : '.' + id), read = id => { try { return JSON.parse(localStorageGet(slot(id))); } catch { return null; } };
-const load = id => { let P = read(id); if (P && !(P.v <= 6)) P = null; if (P && P.v < 6) { put(slot(id) + '.v' + P.v, JSON.stringify(P)); P = migrate({ ...P, champ: id }); } if (P) { P = { ...fresh(id), ...P, champ: id }; D.returnLockedGems(P); D.initTierPoints(P); D.setUid(Date.now()); } return P; };
-const levels = () => Object.fromEntries(Object.keys(D.CHAMPS).map(id => [id, read(id)?.lv || 0]));
+let lobby = false, activeSnapshot = null, saveTimer = null;
+const prepare = (P,id) => S.prepareLegacy(P,id,{fresh,migrate});
+const saves = S.createSaveStore({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},prepare);
+const validSave = q => q.status==='ok' || q.status==='legacy';
+const playableSave = q => validSave(q) || q.status==='missing';
+const load = id => { const q=saves.read(id); return validSave(q)?q.profile:null; };
+const levels = () => Object.fromEntries(Object.keys(D.CHAMPS).map(id => [id, load(id)?.lv || 0]));
+const saveMessage = q => ({missing:'Nhân vật mới, chưa có dữ liệu lưu.',legacy:'Save cũ: sẽ giữ nguyên bản gốc khi nâng cấp.',ok:'Save hợp lệ.',invalid:'Save bị lỗi. Không ghi đè; hãy xuất dữ liệu hoặc phục hồi.',future:'Save phiên bản mới hơn. Chỉ có thể xuất dữ liệu.',recovery:'Thiếu bản chính; hãy chọn bản sao hoặc nhập file.',unavailable:'Không truy cập được bộ nhớ trình duyệt.'})[q.status] || 'Không thể lưu dữ liệu.';
+const summary = q => q.profile ? 'Cấp '+q.profile.lv+', bậc thế giới '+(q.profile.tier+1)+', revision '+(q.revision||0)+(q.savedAt===null||q.savedAt===undefined?'':' · '+new Date(q.savedAt).toLocaleString('vi')) : saveMessage(q);
+function downloadSave(raw,id,suffix) {
+  if (typeof raw!=='string') return;
+  const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})), a=document.createElement('a');
+  a.href=url; a.download='vinh-han-'+id+'-'+suffix+'.json'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+const saveNotice = (message, error=false) => { const e=$('save-state'); if(e.textContent!==message)e.textContent=message; e.classList.toggle('save-error',error); };
+const pickSave = id => {
+  const q=saves.read(id), snap=q.snapshot;
+  $('save-info').textContent=saveMessage(q)+(validSave(q)?' '+summary(q):'')+(validSave(q.backup||{})?' Bản sao: '+summary(q.backup):'');
+  $('save-export').disabled=typeof(snap?.primary??snap?.legacy)!=='string';
+  $('save-backup').disabled=typeof snap?.previous!=='string';
+  $('save-legacy').hidden=typeof snap?.legacy!=='string'||snap.primary===null;
+  $('save-quarantine').hidden=typeof snap?.quarantine!=='string';
+  $('save-restore').disabled=!validSave(q.backup||{}) || ['future','unavailable'].includes(q.status);
+  $('save-import').disabled=['future','unavailable'].includes(q.status);
+  $('play').disabled=!playableSave(q) || !!ui.pickBusy;
+  const card=$('pcs').querySelector('[data-c="'+id+'"] small'); if(card) card.textContent=validSave(q)?'Cấp '+q.profile.lv:q.status==='missing'?'Chưa chơi':'Cần kiểm tra';
+};
+function replaceSave(id,raw,original) {
+  if (!lobby || ui.pk!==id || ui.pickBusy) return;
+  const candidate=S.inspect(raw,id,prepare);
+  if (!validSave(candidate)) { $('save-info').textContent='Không thể nhập: '+saveMessage(candidate); return; }
+  if (!confirm('Nhân vật '+D.CHAMPS[id].n+'\nHiện tại: '+summary(original)+'\nThay bằng: '+summary(candidate)+'\n\nBản hiện tại sẽ được giữ dưới dạng backup hoặc quarantine. Xác nhận thay thế?')) return;
+  const result=saves.replace(id,raw,original.snapshot);
+  ui.pickOpen(id,levels());
+  if(result.status!=='ok') $('save-info').textContent='Không thay thế được save ('+(result.reason||result.status)+'). Dữ liệu gốc được giữ nguyên.';
+  else $('save-info').textContent='Đã phục hồi/nhập save. '+summary(saves.read(id));
+}
+function bindSaveUI() {
+  const selected=()=>saves.read(ui.pk);
+  $('save-export').onclick=()=>{const q=selected();downloadSave(q.snapshot?.primary??q.snapshot?.legacy,ui.pk,'current');};
+  $('save-backup').onclick=()=>downloadSave(selected().snapshot?.previous,ui.pk,'backup');
+  $('save-legacy').onclick=()=>downloadSave(selected().snapshot?.legacy,ui.pk,'legacy');
+  $('save-quarantine').onclick=()=>downloadSave(selected().snapshot?.quarantine,ui.pk,'quarantine');
+  $('save-restore').onclick=()=>{const q=selected();if(validSave(q.backup||{}))replaceSave(ui.pk,q.backup.raw,q);};
+  $('save-import').onclick=()=>$('save-file').click();
+  $('save-file').onchange=async e=>{
+    const f=e.target.files[0],id=ui.pk,q=selected(); e.target.value='';
+    if(!f)return;
+    if(f.size>S.MAX_SAVE_CHARS*4){$('save-info').textContent='File quá lớn.';return;}
+    try {const raw=await f.text();replaceSave(id,raw,q);}
+    catch {if(lobby&&ui.pk===id)$('save-info').textContent='Không đọc được file.';}
+  };
+  $('save-live-export').onclick=()=>{
+    if(!G||!activeSnapshot)return;
+    try {downloadSave(S.encode(G.P,G.P.champ,1,Date.now()),G.P.champ,'in-memory');}
+    catch {downloadSave(JSON.stringify(G.P),G.P.champ,'raw-in-memory');saveNotice('Đã xuất JSON thô; cần kiểm tra trước khi nhập.',true);}
+  };
+}
 const spots = () => { const [x, z] = W.fire, n = w / h, ids = ui.ids, one = n < 1.05, gap = Math.min(1.75, n * .98); return ids.map((id, i) => { const on = id === ui.pk; return one && !on ? null : [id, x + .4 + (one ? 0 : (i - 2) * gap), z + 2.7 + (on ? .95 : 0) - (one ? 0 : Math.abs(i - 2) * -.18)]; }).filter(Boolean); };
 function drawLobby(dt) {
   draw(dt); fx.orbs.count = 0; fx.arcs.geometry.setDrawRange(0, 0); const S = spots(), [fx0, fz] = W.fire, one = w / h < 1.05, D2 = one ? 11.6 : 11.2; for (const k in actors) actors[k].root.visible = false; for (const [id, x, z] of S) { const a = actors[id]; if (!a) continue; const q = a.root.position, fresh2 = a.lob !== lobby; a.lob = lobby; if (fresh2) { q.set(x, 0, z); a.root.rotation.y = 0; } q.x += (x - q.x) * Math.min(1, dt * 7); q.z += (z - q.z) * Math.min(1, dt * 7); a.root.visible = true; a.show = Math.max(0, (a.show || 0) - dt); if (id === ui.pk && a.pk !== ui.pk) { a.show = 1.1; a.strike(1.0); } a.pk = ui.pk; if (!a.show) a.fade(a.act.Idle, .25); a.root.rotation.y += (0 - a.root.rotation.y) * Math.min(1, dt * 8); a.mix.update(dt); if (id === ui.pk) { circle.visible = true; circle.position.set(q.x, .04, q.z); circle.scale.setScalar(1.35); lamp.position.set(q.x + .8, 2.4, q.z + 2.2); } }
   scene.fog.near = 15; scene.fog.far = 44; cam.position.set(fx0 + .4, 2.5, fz + 3.2 + D2); cam.lookAt(fx0 + .4, one ? -.55 : .25, fz + 3); cam.updateMatrixWorld(); }
-const toLobby = () => { ui.closeAll(); save(); lobby = {}; if (G.z.id !== 'camp') G.enter('camp'); document.body.classList.add('lob'); $('dead').hidden = true; ui.pickOpen(G.P.champ, levels()); O.setTransform(1, 0, 0, 1, 0, 0); O.clearRect(0, 0, ov.width, ov.height); };
+const toLobby = () => { if(activeSnapshot && !flushSave()) { ui.warn('Chưa lưu được. Xuất dữ liệu hoặc thử lưu lại trước khi đổi nhân vật.'); return; } ui.closeAll(); activeSnapshot=null; lobby = {}; if (G.z.id !== 'camp') G.enter('camp'); document.body.classList.add('lob'); $('dead').hidden = true; ui.pickOpen(G.P.champ, levels()); O.setTransform(1, 0, 0, 1, 0, 0); O.clearRect(0, 0, ov.width, ov.height); };
 const paint = () => { const c = D.CH.c; bubble.material.uniforms.c.value.setRGB(...c.map(v => v * .75)); spell.color.setRGB(...c.map(v => Math.min(1, v * .7))); };
-const choose = async id => {      // leave the choosing screen as this champion
-  await model(id); const old = load(id); if (id !== G.P.champ || !old) { G.P = old || fresh(id); } G.P.seen = 1; D.use(id); tint(); paint(); put('last', id); G.p.shield = 0; G.p.cast = null; G.p.cd = {}; G.recalc(true); ui.renew(); lobby = false; circle.scale.setScalar(1); document.body.classList.remove('lob'); $('pick').hidden = true; G.enter('camp'); save(); ui.first(!old); };
-let ui; const save = () => { if (!lobby && G.P.seen) put(slot(G.P.champ), JSON.stringify(G.P)); }; const travel = id => { ui.closeAll(); $('veil').classList.add('on'); setTimeout(() => { G.enter(id); play('gate'); setTimeout(() => $('veil').classList.remove('on'), 120); }, 260); };
+const choose = async id => {
+  if(!lobby || !playableSave(saves.read(id))) { pickSave(id); return; }
+  await model(id);
+  const q=saves.read(id); if(!playableSave(q)) {pickSave(id);return;}
+  G.P=validSave(q)?q.profile:fresh(id);
+  D.initTierPoints(G.P); G.P.seen=1;
+  const ids=[...D.owned(G.P),...Object.values(G.P.gems).flatMap(g=>g.sup.filter(Boolean))];
+  D.setUid(ids.reduce((n,it)=>Math.max(n,it.id+1),Date.now()));
+  activeSnapshot=q.snapshot;
+  D.use(id); tint(); paint(); put('last',id); G.p.shield=0; G.p.cast=null; G.p.cd={};
+  G.recalc(true); ui.renew(); lobby=false; circle.scale.setScalar(1); document.body.classList.remove('lob'); $('pick').hidden=true; G.enter('camp');
+  flushSave(); ui.first(q.status==='missing');
+};
+let ui;
+function flushSave() {
+  clearTimeout(saveTimer); saveTimer=null;
+  if(lobby || !activeSnapshot || !G?.P.seen)return true;
+  const result=saves.write(G.P.champ,G.P,activeSnapshot);
+  if(result.status==='ok') {activeSnapshot=result.snapshot;saveNotice('Đã lưu · '+result.revision);return true;}
+  if(result.snapshot)activeSnapshot=result.snapshot;
+  saveNotice('Chưa lưu được ('+(result.reason||result.status)+'). Xuất save trong Cách chơi.',true);
+  return false;
+}
+const save=()=>{if(lobby||!activeSnapshot)return; if(saveTimer===null){saveNotice('Đang chờ lưu…');saveTimer=setTimeout(flushSave,500);}};
+function resetProfile() {
+  if(!activeSnapshot||lobby)return;
+  // Retain unsaved progress before the user-confirmed reset.
+  if(!flushSave())return;
+  const P=fresh(G.P.champ);P.seen=1;D.initTierPoints(P);
+  const result=saves.write(P.champ,P,activeSnapshot);
+  if(result.status!=='ok'){if(result.snapshot)activeSnapshot=result.snapshot;saveNotice('Không thể đặt lại nhân vật; save cũ được giữ.',true);return;}
+  activeSnapshot=result.snapshot;G.P=P;G.recalc(true);ui.renew();saveNotice('Đã lưu · '+result.revision);travel('camp');
+}
+ const travel = id => { ui.closeAll(); $('veil').classList.add('on'); setTimeout(() => { G.enter(id); play('gate'); setTimeout(() => $('veil').classList.remove('on'), 120); }, 260); };
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.05, raw); last = t; if (window.hold) return; if (lobby) { fx.update(dt); drawLobby(dt); comp.render(); return; } const paused = ui.on || document.hidden; if (!paused) { control(); G.tick(dt); fx.update(dt); draw(dt); } else if (ui.on) draw(0); comp.render(); overlay(); ui.hud(G, dt);
   if (raw < .25 && !paused) { if (raw > 1 / 45) slow++; else fast++; if (slow + fast > 150) { if (slow > 95 && qual > .75) { qual = Math.max(.7, qual - .2); size(); } slow = fast = 0; } } $('fps').textContent = ui.fps ? Math.round(1 / Math.max(.001, ema = ema * .95 + raw * .05)) + ' khung/giây' : '';
@@ -122,5 +209,5 @@ let ema = .016;
 (async () => {
   const say = t => { $('load').querySelector('p').textContent = t; }; say('Đang gọi người chết dậy…'); let last0 = localStorageGet('last'); if (!D.CHAMPS[last0]) last0 = 'ice'; const [mb] = await Promise.all([fetch('mobs.json').then(r => r.json()), model(last0), World.loadProps()]); for (const k in mb) crowds[k] = new Crowd(mb[k], k === 'king' ? 4 : k === 'brute' ? 40 : 130, scene);
   const P = load(last0) || fresh(last0); D.use(last0); tint(); paint();
-  ui = new UI(); G = new Game(fx, ui, P); ui.init(G, { chests: () => chests, travel, use, save, mouse, toLobby, choose, reset: () => { G.P = fresh(G.P.champ); G.P.seen = 1; G.recalc(true); save(); travel('camp'); } }); G.levels = levels; G.onEnter = onEnter; G.onLeave = onLeave; G.save = save; size(); G.enter('camp'); toLobby(); $('load').remove(); for (const k in D.CHAMPS) model(k); document.body.classList.add('ready'); setInterval(save, 15000); addEventListener('pagehide', save); window.game = G; Object.assign(window, { dbg: { fx, scene, R, comp, cam, draw, overlay, ui, travel, actors, choose, load, setZoom, zoom: () => zoom, lobby: () => lobby } }); requestAnimationFrame(t => { last = t; frame(t); });
+  ui = new UI(); G = new Game(fx, ui, P); ui.init(G, { chests: () => chests, travel, use, save, mouse, toLobby, choose, onPick:pickSave, reset:resetProfile }); bindSaveUI(); G.levels = levels; G.onEnter = onEnter; G.onLeave = onLeave; G.save = save; size(); G.enter('camp'); toLobby(); $('load').remove(); for (const k in D.CHAMPS) model(k); document.body.classList.add('ready'); setInterval(flushSave, 15000); addEventListener('pagehide', flushSave); document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave();}); window.game = G; Object.assign(window, { dbg: { fx, scene, R, comp, cam, draw, overlay, ui, travel, actors, choose, load, setZoom, zoom: () => zoom, lobby: () => lobby } }); requestAnimationFrame(t => { last = t; frame(t); });
 })().catch(e => { console.error(e); $('load').querySelector('p').textContent = 'Không tải được game. Hãy tải lại trang.'; });

@@ -450,3 +450,19 @@ test('unchanged autosave does not rotate revision or backup; replacement keeps l
   assert.equal(db.getItem(k.backup),raw);
   db.setItem(k.backup,'{"schema":99}'); assert.equal(store.read('ice').status,'future');
 });
+
+test('original v1 fixture with empty tier and unlabelled support migrates without inventing history',()=>{
+  const P={v:1,lv:9,xp:5,pts:3,tree:[0,1,2],gems:{bolt:{lv:7,xp:3,sup:[{id:5,t:'gem',k:'multi'}]},nova:{lv:2,xp:0,sup:[]}},bar:{lmb:'bolt',rmb:'nova'},eq:{},bag:[],cur:{},done:{grave:1},tier:{},best:4,kills:77,deaths:1};
+  const q=S.inspect(JSON.stringify(P),'ice',prepSave);
+  assert.equal(q.status,'legacy',q.error); assert.equal(q.profile.lv,9);
+  assert.equal(q.profile.tier,0); assert.equal(q.profile.pts,20);
+  assert.equal(q.profile.bag[0].k,'multi'); assert.equal(q.profile.bag[0].c,1);
+});
+test('failed primary write returns exact retry snapshot after saving backup',()=>{
+  const db=new MemoryStorage(), k=S.saveKeys('ice'), store=S.createSaveStore(db,prepSave,()=>123);
+  const P=game(profile()).P; store.write('ice',P,store.read('ice').snapshot);
+  P.cur.shift++; db.failKey=k.primary;
+  const a=store.write('ice',P,store.read('ice').snapshot); assert.equal(a.status,'failed');
+  assert.deepEqual(a.snapshot,store.read('ice').snapshot);
+  db.failKey=null; assert.equal(store.write('ice',P,a.snapshot).status,'ok');
+});
