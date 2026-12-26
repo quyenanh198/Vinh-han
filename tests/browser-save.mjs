@@ -75,9 +75,20 @@ try {
   await page.waitForTimeout(600);
   assert.equal(await page.evaluate(()=>game.z.id),'camp');
   assert.equal(await page.evaluate(()=>game.instance),oldInstance+1);
-  await page.evaluate(()=>{window.hold=false;});
+  await page.evaluate(()=>{
+    game.lv=1; const m=game.spawn('brute',game.p.x+1,game.p.z), action=game.action(m);
+    const a=game.tele(m.x,m.z,2,1,10,0,undefined,action);
+    if(!a.visual.m.visible)throw Error('telegraph not visible');
+    game.interrupt(m);
+    if(a.visual.m.visible||game.areas.includes(a))throw Error('interrupted telegraph still visible');
+    const ring=dbg.fx.ring(m.x,m.z,1,1,[1,0,0]), token=ring.token;
+    dbg.fx.cancelRing(ring,token-1);
+    if(!ring.m.visible)throw Error('stale pool token cancelled live ring');
+    dbg.fx.cancelRing(ring,token); if(ring.m.visible)throw Error('ring not cancelled');
+    window.hold=false;
+  });
   assert.deepEqual(errors,[]);
-  console.log('PASS: real browser legacy migration, backup, quota/retry, reload, future guard, export, recovery, import and instance transition');
+  console.log('PASS: real browser legacy migration, backup, quota/retry, reload, future guard, export, recovery, import, instance transition and telegraph cancellation');
   await context.close();
 } finally {
   if(browser)await browser.close(); await new Promise(resolve=>server.close(resolve));

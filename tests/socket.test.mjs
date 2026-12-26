@@ -507,3 +507,50 @@ test('death clears player input and cast, prevents duplicate death and dead basi
   assert.equal(G.cast('basic',{x:1,z:1}),false);
   G.revive();assert.equal(G.p.dead,0);assert.equal(G.hand,null);
 });
+
+test('freezing boss cancels pending owned attacks and visible telegraphs permanently',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');
+  const m=G.spawn('king',G.p.x+2,G.p.z,{boss:1,rar:3});m.bi=1;
+  assert.equal(G.bossMove(m,8),true);assert.ok(G.later.length>0);
+  const action=G.later[0].action;assert.equal(action.owner,m);
+  const visual={token:7,l:1};let cancels=0,impacts=0;
+  G.fx={...G.fx,ring:()=>visual,cancelRing:(v,k)=>{assert.equal(v,visual);assert.equal(k,7);v.l=0;cancels++;},burst(){},quake(){}};
+  G.tele(m.x,m.z,2,1,50,0,()=>impacts++,action);
+  G.mar(m,D.CH,m.max*10,1,1);
+  assert.ok(m.frz>0);assert.equal(G.later.length,0);assert.equal(G.areas.length,0);assert.equal(cancels,1);assert.equal(visual.l,0);
+  m.frz=0;assert.equal(G.actionValid(action),false);
+  G.ground(2);assert.equal(impacts,0);
+});
+test('death cancels caster windup but committed projectile and corpse explosion persist',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');
+  const m=G.spawn('brute',G.p.x+1,G.p.z);m.pre=['Nổ Xác'];
+  let late=0,blasts=0;const action=G.action(m);
+  G.after(1,()=>late++,action);G.tele(m.x,m.z,1,1,10,0,()=>late++,action);
+  G.shoot(m.x,m.z,0,5,{foe:1,src:m,dmg:2});
+  G.kill(m);assert.equal(G.later.length,0);assert.equal(G.shots.length,1);
+  assert.equal(G.areas.length,1);assert.equal(G.areas[0].action,null);
+  G.blast=()=>blasts++;G.ground(1);G.ground(1);
+  assert.equal(blasts,1);assert.equal(late,0);
+});
+test('player death and revive cancel echo group while allies and world actions continue',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');G.learn('nova');
+  const it=gem('echo');G.P.bag.push(it);G.socket('nova',0,it);G.fire('nova',{x:1,z:1});
+  assert.equal(G.later.length,2);assert.equal(G.later[0].action.id,G.later[1].action.id);
+  let fired=0,allyFired=0,worldFired=0;G.go=()=>fired++;
+  const ally={dead:0};G.team=[ally];G.allies=()=>{};
+  G.after(.1,()=>allyFired++,G.action(ally));G.after(.1,()=>worldFired++);
+  G.die();G.revive();G.tick(.2);
+  assert.equal(fired,0);assert.equal(allyFired,1);assert.equal(worldFired,1);
+});
+test('respec cancels player windup without erasing enemy or allied scheduled work',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');
+  const enemy=G.spawn('warrior',3,3), ally={dead:0};G.team=[ally];
+  G.afterPlayer(1,()=>{});G.after(1,()=>{},G.action(enemy));G.after(1,()=>{},G.action(ally));
+  G.resetTree();assert.deepEqual(G.later.map(l=>l.action.owner),[enemy,ally]);
+});
+test('dead player following storm stops before damage tick; static storm remains',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');
+  const m=G.spawn('warrior',G.p.x,G.p.z);let hits=0;G.hit=()=>hits++;G.p.dead=1;
+  G.areas=[{k:'storm',fo:1,l:1,t:.32,id:'storm',r:5,x:m.x,z:m.z},{k:'storm',fo:0,l:1,t:.32,id:'storm',r:5,x:m.x,z:m.z}];
+  G.ground(.1);assert.equal(hits,1);assert.equal(G.areas.length,1);assert.equal(G.areas[0].fo,0);
+});
