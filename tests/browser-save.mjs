@@ -87,8 +87,28 @@ try {
     dbg.fx.cancelRing(ring,token); if(ring.m.visible)throw Error('ring not cancelled');
     window.hold=false;
   });
+  await page.evaluate(async()=>{
+    const {Grid}=await import('/game/world.js');
+    const {wallTime,movementEnd}=await import('/game/collision.js');
+    const grid=new Grid(12);grid.a.fill(0);grid.a[4+12*2]=1;
+    if(grid.at(-.2,2.5)!==1)throw Error('negative grid bounds');
+    if(wallTime(grid,.5,2.5,8.5,2.5)!==3.5/8)throw Error('swept wall mismatch');
+    if(movementEnd(grid,.5,2.5,8,0,true)[0]>=4)throw Error('blink crosses solid wall');
+    const old={g:game.g,shots:game.shots,mobs:game.mobs,hit:game.hit,splash:game.splash};
+    window.hold=true;
+    try {
+      game.g=grid;game.shots=[];game.mobs=[];
+      const target=game.spawn('warrior',6,2.5);let hits=0;
+      game.hit=()=>hits++;game.splash=()=>{};
+      game.shoot(.5,2.5,Math.PI/2,20,{id:'basic',pierce:0,l:1});game.fly(.4);
+      if(hits||game.shots.length)throw Error('shot crossed wall');
+      grid.a[4+12*2]=2;
+      game.shoot(.5,2.5,Math.PI/2,20,{id:'basic',pierce:0,l:1});game.fly(.4);
+      if(hits!==1||game.shots.length)throw Error('shot failed through low prop');
+    } finally {Object.assign(game,old);window.hold=false;}
+  });
   assert.deepEqual(errors,[]);
-  console.log('PASS: real browser legacy migration, backup, quota/retry, reload, future guard, export, recovery, import, instance transition and telegraph cancellation');
+  console.log('PASS: real browser legacy migration, backup, quota/retry, reload, future guard, export, recovery, import, instance transition, telegraph cancellation and swept collision');
   await context.close();
 } finally {
   if(browser)await browser.close(); await new Promise(resolve=>server.close(resolve));

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import * as D from '../game/data.js';
 import * as S from '../game/save.js';
+import {circleTime,wallTime,impacts,movementEnd} from '../game/collision.js';
 
 // Only browser-only dependencies are replaced. The actual Game and rules run.
 const gameURL = new URL('../game/game.js', import.meta.url).href;
@@ -553,4 +554,63 @@ test('dead player following storm stops before damage tick; static storm remains
   const m=G.spawn('warrior',G.p.x,G.p.z);let hits=0;G.hit=()=>hits++;G.p.dead=1;
   G.areas=[{k:'storm',fo:1,l:1,t:.32,id:'storm',r:5,x:m.x,z:m.z},{k:'storm',fo:0,l:1,t:.32,id:'storm',r:5,x:m.x,z:m.z}];
   G.ground(.1);assert.equal(hits,1);assert.equal(G.areas.length,1);assert.equal(G.areas[0].fo,0);
+});
+
+const testGrid=(cells={})=>({
+  at(x,z){return cells[Math.floor(x)+','+Math.floor(z)]||0;},
+  free(x,z,r=.38){return [-r,r].every(dx=>[-r,r].every(dz=>!this.at(x+dx,z+dz)));}
+});
+test('swept circle finds crossing, initial overlap, tangent and miss',()=>{
+  assert.equal(circleTime(0,0,10,0,5,0,1),.4);
+  assert.equal(circleTime(0,0,10,0,0,0,1),0);
+  assert.equal(circleTime(0,0,10,0,5,1,1),.5);
+  assert.equal(circleTime(0,0,10,0,5,2,1),Infinity);
+  assert.equal(circleTime(0,0,0,0,5,2,1),Infinity);
+});
+test('solid cell wins impact ties, low scenery passes, corner contacts block',()=>{
+  const g=testGrid({'2,0':1,'1,0':2});
+  assert.equal(wallTime(g,.5,.5,4.5,.5),.375);
+  assert.equal(wallTime(testGrid({'1,0':1}),.5,.5,1.5,1.5),.5);
+  assert.equal(wallTime(testGrid({'1,0':2}),.5,.5,4.5,.5),Infinity);
+  assert.equal(impacts([{x:2.5,z:.5}],.5,.5,4.5,.5,.5,()=>0,.375).length,0);
+  assert.equal(wallTime(g,4.5,.5,.5,.5),.375);
+});
+function shotGame() {
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');G.g=testGrid();
+  G.splash=()=>{};return G;
+}
+test('actual projectile stops at nearest enemy irrespective of spawn order',()=>{
+  const G=shotGame(), far=G.spawn('warrior',8,.5), near=G.spawn('warrior',3,.5);
+  let hits=[];G.hit=m=>hits.push(m);
+  G.shoot(.5,.5,Math.PI/2,20,{id:'basic',pierce:0,l:1});G.fly(.5);
+  assert.deepEqual(hits,[near]);assert.equal(G.shots.length,0);
+});
+test('actual piercing projectile orders hits before wall and never hits behind it',()=>{
+  const G=shotGame();G.g=testGrid({'6,0':1});
+  const far=G.spawn('warrior',8,.5), two=G.spawn('warrior',4,.5), one=G.spawn('warrior',2,.5);
+  const hits=[];G.hit=m=>hits.push(m);
+  G.shoot(.5,.5,Math.PI/2,20,{id:'basic',pierce:4,l:1});G.fly(.5);
+  assert.deepEqual(hits,[one,two]);assert.equal(G.shots.length,0);
+});
+test('enemy shot hits nearest ally rather than player and never crosses wall',()=>{
+  const G=shotGame();G.p.x=8;G.p.z=.5;const ally={x:3,z:.5,dead:0};G.team=[ally];
+  let hits=[];G.harm=q=>hits.push(q);
+  G.shoot(.5,.5,Math.PI/2,20,{foe:1,dmg:1,l:1});G.fly(.5);assert.deepEqual(hits,[ally]);
+  G.g=testGrid({'2,0':1});G.shoot(.5,.5,Math.PI/2,20,{foe:1,dmg:1,l:1});G.fly(.5);
+  assert.deepEqual(hits,[ally]);assert.equal(G.shots.length,0);
+});
+test('projectiles respect lifetime and chain restarts at actual contact',()=>{
+  const G=shotGame(), a=G.spawn('warrior',3,.5), b=G.spawn('warrior',3,3);
+  const hits=[];G.hit=m=>hits.push(m);
+  G.shoot(.5,.5,Math.PI/2,20,{id:'basic',l:.05,pierce:0});G.fly(.5);assert.deepEqual(hits,[]);
+  G.shoot(.5,.5,Math.PI/2,20,{id:'basic',l:1,pierce:0,chain:1});G.fly(.5);
+  assert.deepEqual(hits,[a]);assert.equal(G.shots.length,1);assert.ok(G.shots[0].x<3);
+  G.fly(.3);assert.deepEqual(hits,[a,b]);
+});
+test('physical charge stops at low obstacle while blink may cross it; wall stops both',()=>{
+  const low=testGrid({'2,0':2});
+  assert.ok(movementEnd(low,.5,.5,4,0,false)[0]<2);
+  assert.deepEqual(movementEnd(low,.5,.5,4,0,true),[4.5,.5]);
+  const wall=testGrid({'2,0':1});
+  for(const blink of [false,true])assert.ok(movementEnd(wall,.5,.5,4,0,blink)[0]<2);
 });

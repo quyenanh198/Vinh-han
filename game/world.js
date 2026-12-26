@@ -5,7 +5,7 @@ import { rng } from './data.js';
 const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 export class Grid {
   constructor(n) { this.n = n; this.a = new Uint8Array(n * n).fill(1); }                 // 0 free, 1 wall, 2 low obstacle (shots pass)
-  i(x, z) { const n = this.n, a = x | 0, b = z | 0; return a < 0 || b < 0 || a >= n || b >= n ? -1 : b * n + a; }
+  i(x, z) { const n = this.n, a = Math.floor(x), b = Math.floor(z); return a < 0 || b < 0 || a >= n || b >= n ? -1 : b * n + a; }
   at(x, z) { const i = this.i(x, z); return i < 0 ? 1 : this.a[i]; }
   free(x, z, r = .38) { return !this.at(x - r, z - r) && !this.at(x + r, z - r) && !this.at(x - r, z + r) && !this.at(x + r, z + r); }
   put(x, z, r, v) { for (let b = Math.floor(z - r); b <= z + r; b++) for (let a = Math.floor(x - r); a <= x + r; a++) if (Math.hypot(a + .5 - x, b + .5 - z) < r + .35) { const i = this.i(a, b); if (i >= 0 && this.a[i] !== 1) this.a[i] = v; } }
