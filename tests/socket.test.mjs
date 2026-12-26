@@ -11,7 +11,7 @@ const hooks = registerHooks({
     if (context.parentURL === gameURL && specifier === './sfx.js')
       return { url: 'data:text/javascript,export const play=()=>{}', shortCircuit: true };
     if (context.parentURL === gameURL && specifier === './world.js')
-      return { url: 'data:text/javascript,export function build(){throw new Error("World not available in socket tests")}', shortCircuit: true };
+      return { url: 'data:text/javascript,export function build(){return {N:4,start:[0,0],packs:[],grid:{near:(x,z)=>[x,z],sight:()=>true,field:()=>new Float32Array(16),slide:()=>{},down:()=>null,i:()=>0,at:()=>0,free:()=>true}}}', shortCircuit: true };
     return next(specifier, context);
   }
 });
@@ -465,4 +465,45 @@ test('failed primary write returns exact retry snapshot after saving backup',()=
   const a=store.write('ice',P,store.read('ice').snapshot); assert.equal(a.status,'failed');
   assert.deepEqual(a.snapshot,store.read('ice').snapshot);
   db.failKey=null; assert.equal(store.write('ice',P,a.snapshot).status,'ok');
+});
+
+const silentFx=()=>new Proxy({}, {get:()=>()=>{}});
+test('world enter resets target, cast, pending interaction and movement but retains cooldowns',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');
+  const old=G.spawn('warrior',G.p.x,G.p.z);old.awake=true;
+  const generation=G.instance;G.focus=old;G.hand={x:old.x,z:old.z,m:old};G.input.go={x:1,z:1};
+  G.input.want=()=>{throw Error('old interaction');};G.input.dx=1;G.input.held.q=1;G.p.cast={id:'nova'};G.p.cd.nova=2;
+  G.after(.1,()=>{throw Error('old callback');});
+  G.enter('camp');
+  assert.equal(G.instance,generation+1);assert.equal(G.focus,null);assert.equal(G.hand,null);
+  assert.equal(G.input.want,null);assert.equal(G.input.go,null);assert.equal(G.input.dx,0);assert.deepEqual(G.input.held,{});
+  assert.equal(G.p.cast,null);assert.equal(G.p.cd.nova,2);assert.equal(G.later.length,0);assert.equal(G.mobs.length,0);
+  assert.equal(G.cast('basic',{x:old.x,z:old.z,m:old}),false);
+  const hp=old.hp,kills=G.P.kills;G.hit(old,'basic');G.sap(old,100);G.kill(old);
+  assert.equal(old.hp,hp);assert.equal(G.P.kills,kills);
+  G.lv=1;const now=G.spawn('warrior',0,0);
+  assert.notEqual(now.eid,old.eid);assert.equal(now.generation,G.instance);
+});
+test('due callback that changes instance cannot allow remaining old callbacks or old-grid tick',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');
+  let old=0,next=0;G.after(0,()=>{G.enter('camp');G.after(0,()=>next++);});
+  G.after(0,()=>old++);G.tick(.01);
+  assert.equal(old,0);assert.equal(next,0);assert.equal(G.z.id,'camp');
+  G.tick(.01);assert.equal(next,1);
+});
+test('stale manual aim cannot schedule attack and selecting a real target clears pending interaction',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');
+  const old=G.spawn('warrior',G.p.x+1,G.p.z);old.awake=true;
+  G.enter('grave');G.P.auto=false;G.hand={x:old.x,z:old.z,m:old};G.focus=old;
+  G.auto(.01);assert.equal(G.later.length,0);assert.equal(G.focus,null);
+  const now=G.spawn('warrior',G.p.x+1,G.p.z);now.awake=true;
+  G.input.want=()=>{throw Error('stale interaction');};G.cast('basic',{x:now.x,z:now.z,m:now});G.auto(.01);
+  assert.equal(G.focus,now);assert.equal(G.input.want,null);assert.equal(G.later.length,1);
+});
+test('death clears player input and cast, prevents duplicate death and dead basic queue',()=>{
+  const G=game(fresh());G.fx=silentFx();G.enter('grave');G.learn('nova');
+  G.cast('nova',{x:1,z:1});G.input.go={x:4,z:4};G.input.want=()=>{};G.die();G.die();
+  assert.equal(G.P.deaths,1);assert.equal(G.p.cast,null);assert.equal(G.input.want,null);
+  assert.equal(G.cast('basic',{x:1,z:1}),false);
+  G.revive();assert.equal(G.p.dead,0);assert.equal(G.hand,null);
 });

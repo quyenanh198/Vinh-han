@@ -45,7 +45,7 @@ const swirlMat = c => new T.ShaderMaterial({ transparent: true, depthWrite: fals
 const swirl = (x, z, a, c) => { const m = new T.Mesh(new T.CircleGeometry(1, 40).scale(1.05, 1.72, 1), swirlMat(c)); m.position.set(x, 1.95, z); m.rotation.y = a; scene.add(m); swirls.push(m); return m; };
 
 // ---- zone changes ----
-const onLeave = () => { if (W) { scene.remove(W.group); World.drop(W); } for (const c of chests) scene.remove(c.m); for (const s of swirls) { scene.remove(s); s.material.dispose(); s.geometry.dispose(); } chests = []; swirls = []; mark.visible = false; };
+const onLeave = () => { cancelTravel(); clearControls(); if (W) { scene.remove(W.group); World.drop(W); } for (const c of chests) scene.remove(c.m); for (const s of swirls) { scene.remove(s); s.material.dispose(); s.geometry.dispose(); } chests = []; swirls = []; mark.visible = false; };
 const onEnter = w2 => { W = w2; scene.add(W.group); const L = W.z.look || { fog: 0xdcebe0, hemi: [0xe4f1ff, 0xb5b070, 1.45], moon: [0xffe6b8, 2.8] }; scene.fog.color.set(L.fog); scene.background.set(L.fog); hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2] * 1; moon.color.set(L.moon[0]); moon.intensity = L.moon[1]; lt = 0;
   chests = W.chests.map(c => { const m = World.propMesh('chest', [[c.x, c.z, c.a, 1.05]]); scene.add(m); return { ...c, m }; }); W.sw = W.exit ? swirl(W.exit[0], W.exit[1], W.exit[2] || 0, [.2, .75, 1.5]) : null; if (W.sw) W.sw.visible = false; view.x = G.p.x; view.z = G.p.z; only([G.P.champ, ...G.team.map(a => a.champ)]); for (const a of G.team) model(a.champ); ui.siegeInit(G); };
 
@@ -53,7 +53,7 @@ const onEnter = w2 => { W = w2; scene.add(W.group); const L = W.z.look || { fog:
 const mouse = { x: 0, y: 0, on: false, L: false, Rb: false, mode: '' }, keys = {}, ray = new T.Raycaster(), plane = new T.Plane(V(0, 1, 0), 0), aim = V(), ndc = new T.Vector2(); let hover = null, hoverL = null, zoom = +localStorageGet('zoom') || 23, shE = 17, view = { x: 0, z: 0 }; const YAW = Math.PI / 4;
 const things = () => { const o = []; if (!W) return o; if (W.way) o.push({ n: 'Bản đồ thế giới', x: W.way[0], z: W.way[1], f: () => ui.open('map'), r: 1.9 }); if (G.out) o.push({ n: G.z.id === 'camp' ? 'Cổng' : 'Về trại', x: G.out[0], z: G.out[1], f: () => travel('camp'), r: 1.6 }); for (const c of chests) if (!c.open) o.push({ n: 'Rương', x: c.x, z: c.z, f: () => openChest(c), r: 1.5 }); return o; };
 const openChest = c => { if (c.open) return; c.open = true; scene.remove(c.m); c.m = World.propMesh('chesto', [[c.x, c.z, c.a, 1.05]]); scene.add(c.m); play('rare'); const n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) G.drop(D.rollItem(G.R, G.lv, 90 + G.s.mf), c.x, c.z); if (Math.random() < .45) G.drop(D.rollGem(G.R), c.x, c.z); if (Math.random() < .6) G.drop({ t: 'cur', k: 'shift', n: D.CUR.shift.n }, c.x, c.z); fx.burst(c.x, .6, c.z, 30, 3, .8, .35, [1.4, .9, .3]); };
-const goTo = (x, z, near, f) => { G.input.go = { x, z, near }; G.input.want = f; };
+const goTo = (x, z, near, f) => { const generation=G.instance; G.input.go = { x, z, near }; G.input.want = ()=>{if(G.instance===generation)f?.();}; };
 const down = e => {
   wake(); if (e.target !== $('view') && e.target !== ov) return; if (lobby) { const q = spots().map(([id, x, z]) => [id, Math.abs(scr(x, 1, z)[0] - e.clientX)]).sort((a, b) => a[1] - b[1])[0]; if (q && q[1] < 110) ui.pick(q[0]); return; } ui.closeAll(); mouse.x = e.clientX; mouse.y = e.clientY; pick(); if (e.button === 2) { mouse.Rb = true; return; } if (e.button) return; if (ui.place) { G.post(ui.place, aim.x, aim.z); ui.placing(null); mouse.mode = 'none'; return; } mouse.L = true; mouse.mode = 'move'; const b = lab.find(q => mouse.x > q[0] && mouse.x < q[0] + q[2] && mouse.y > q[1] && mouse.y < q[1] + q[3]);
   if (b) { mouse.mode = 'none'; const t = b[4]; if (t.f) goTo(...stand(t), t.r, t.f); else goTo(t.x, t.z, 1.1, () => G.take(t)); } else if (keys.shift || hover) mouse.mode = 'cast'; else { const t = things().find(q => Math.hypot(q.x - aim.x, q.z - aim.z) < (q.y ? 1.6 : 1)); if (t) { mouse.mode = 'none'; goTo(...stand(t), t.r, t.f); } else { G.input.want = null; order(true); } }
@@ -165,7 +165,7 @@ const spots = () => { const [x, z] = W.fire, n = w / h, ids = ui.ids, one = n < 
 function drawLobby(dt) {
   draw(dt); fx.orbs.count = 0; fx.arcs.geometry.setDrawRange(0, 0); const S = spots(), [fx0, fz] = W.fire, one = w / h < 1.05, D2 = one ? 11.6 : 11.2; for (const k in actors) actors[k].root.visible = false; for (const [id, x, z] of S) { const a = actors[id]; if (!a) continue; const q = a.root.position, fresh2 = a.lob !== lobby; a.lob = lobby; if (fresh2) { q.set(x, 0, z); a.root.rotation.y = 0; } q.x += (x - q.x) * Math.min(1, dt * 7); q.z += (z - q.z) * Math.min(1, dt * 7); a.root.visible = true; a.show = Math.max(0, (a.show || 0) - dt); if (id === ui.pk && a.pk !== ui.pk) { a.show = 1.1; a.strike(1.0); } a.pk = ui.pk; if (!a.show) a.fade(a.act.Idle, .25); a.root.rotation.y += (0 - a.root.rotation.y) * Math.min(1, dt * 8); a.mix.update(dt); if (id === ui.pk) { circle.visible = true; circle.position.set(q.x, .04, q.z); circle.scale.setScalar(1.35); lamp.position.set(q.x + .8, 2.4, q.z + 2.2); } }
   scene.fog.near = 15; scene.fog.far = 44; cam.position.set(fx0 + .4, 2.5, fz + 3.2 + D2); cam.lookAt(fx0 + .4, one ? -.55 : .25, fz + 3); cam.updateMatrixWorld(); }
-const toLobby = () => { if(activeSnapshot && !flushSave()) { ui.warn('Chưa lưu được. Xuất dữ liệu hoặc thử lưu lại trước khi đổi nhân vật.'); return; } ui.closeAll(); activeSnapshot=null; lobby = {}; if (G.z.id !== 'camp') G.enter('camp'); document.body.classList.add('lob'); $('dead').hidden = true; ui.pickOpen(G.P.champ, levels()); O.setTransform(1, 0, 0, 1, 0, 0); O.clearRect(0, 0, ov.width, ov.height); };
+const toLobby = () => { if(activeSnapshot && !flushSave()) { ui.warn('Chưa lưu được. Xuất dữ liệu hoặc thử lưu lại trước khi đổi nhân vật.'); return; } cancelTravel(); clearControls(); G.clearInput(); ui.closeAll(); activeSnapshot=null; lobby = {}; if (G.z.id !== 'camp') G.enter('camp'); document.body.classList.add('lob'); $('dead').hidden = true; ui.pickOpen(G.P.champ, levels()); O.setTransform(1, 0, 0, 1, 0, 0); O.clearRect(0, 0, ov.width, ov.height); };
 const paint = () => { const c = D.CH.c; bubble.material.uniforms.c.value.setRGB(...c.map(v => v * .75)); spell.color.setRGB(...c.map(v => Math.min(1, v * .7))); };
 const choose = async id => {
   if(!lobby || !playableSave(saves.read(id))) { pickSave(id); return; }
@@ -200,9 +200,23 @@ function resetProfile() {
   if(result.status!=='ok'){if(result.snapshot)activeSnapshot=result.snapshot;saveNotice('Không thể đặt lại nhân vật; save cũ được giữ.',true);return;}
   activeSnapshot=result.snapshot;G.P=P;G.recalc(true);ui.renew();saveNotice('Đã lưu · '+result.revision);travel('camp');
 }
- const travel = id => { ui.closeAll(); $('veil').classList.add('on'); setTimeout(() => { G.enter(id); play('gate'); setTimeout(() => $('veil').classList.remove('on'), 120); }, 260); };
+
+let travelTimer=null, veilTimer=null;
+function cancelTravel() { clearTimeout(travelTimer); clearTimeout(veilTimer); travelTimer=veilTimer=null; $('veil').classList.remove('on'); }
+function clearControls() { hover=hoverL=null; mouse.L=mouse.Rb=false; mouse.mode=''; for(const k in keys)keys[k]=false; pts.clear(); gap=0; if(ui){ui.hold=ui.pad=ui.place=null;ui.tap=false;} }
+const travel = id => {
+  if(lobby || !D.ZONES.some(z=>z.id===id))return;
+  cancelTravel(); clearControls(); G.clearInput(); ui.closeAll(); $('veil').classList.add('on');
+  const generation=G.instance;
+  travelTimer=setTimeout(()=>{
+    travelTimer=null;
+    if(lobby || G.instance!==generation) {cancelTravel();return;}
+    G.enter(id); play('gate'); $('veil').classList.add('on');
+    veilTimer=setTimeout(()=>{veilTimer=null;$('veil').classList.remove('on');},120);
+  },260);
+};
 function frame(t) {
-  requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.05, raw); last = t; if (window.hold) return; if (lobby) { fx.update(dt); drawLobby(dt); comp.render(); return; } const paused = ui.on || document.hidden; if (!paused) { control(); G.tick(dt); fx.update(dt); draw(dt); } else if (ui.on) draw(0); comp.render(); overlay(); ui.hud(G, dt);
+  requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.05, raw); last = t; if (window.hold) return; if (lobby) { fx.update(dt); drawLobby(dt); comp.render(); return; } const paused = ui.on || document.hidden || travelTimer!==null; if (!paused) { control(); G.tick(dt); fx.update(dt); draw(dt); } else if (ui.on) draw(0); comp.render(); overlay(); ui.hud(G, dt);
   if (raw < .25 && !paused) { if (raw > 1 / 45) slow++; else fast++; if (slow + fast > 150) { if (slow > 95 && qual > .75) { qual = Math.max(.7, qual - .2); size(); } slow = fast = 0; } } $('fps').textContent = ui.fps ? Math.round(1 / Math.max(.001, ema = ema * .95 + raw * .05)) + ' khung/giây' : '';
 }
 let ema = .016;
