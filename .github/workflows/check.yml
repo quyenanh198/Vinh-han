@@ -1,0 +1,31 @@
+name: Game checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check JavaScript syntax
+        run: |
+          for file in game/*.js *.mjs tests/*.mjs; do
+            node --check "$file" || exit 1
+          done
+      - name: Domain tests (headless)
+        run: npm test
+      - name: 10-tier numerical smoke for each champion
+        run: |
+          for champion in ice fire archer warrior brawler; do
+            node sim.mjs 10 "$champion" || exit 1
+          done

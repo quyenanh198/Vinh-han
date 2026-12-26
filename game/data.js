@@ -152,6 +152,19 @@ export const PERK = {
 export const lvFor = (t, r) => t.sk ? r > 10 ? 2 * r - 10 : 1 : r > 5 ? 2 * r - 2 : 1;      // the character level a high rank asks for
 // ---- the champion being played: rewrites the names, numbers and texts above in place ----
 export let CH = CHAMPS.ice, champ = 'ice'; const deep = o => JSON.parse(JSON.stringify(o, (k, v) => v === Infinity ? 'inf' : v)), KEEP = { SKILLS: deep(SKILLS), STAT: { ...STAT }, BR: deep(BR), W: deep(GEAR.weapon), U: { ...UNI[0] }, N: Object.fromEntries(Object.values(TREE).map(t => [t.id, t.n])), PB: Object.fromEntries(Object.entries(PERK.basic).map(([k, v]) => [k, v[0]])), DEEP: SUP.deep.d };
+// Use the save's champion rather than the mutable active class when repairing a save.
+export function socketCount(P, id) {
+  const rank = P.rank?.[id], skill = KEEP.SKILLS[id], C = CHAMPS[P.champ] || CHAMPS.ice;
+  return rank > 0 && skill && (C.skills[id]?.dmg ?? skill.dmg) > 0 ? (rank >= 5 ? 3 : 2) : 0;
+}
+export function returnLockedGems(P) {
+  for (const [id, g] of Object.entries(P.gems || {})) {
+    if (!Array.isArray(g?.sup)) continue;
+    const n = socketCount(P, id);
+    if (g.sup.length <= n) continue;
+    for (const u of g.sup.splice(n)) if (u) put(P, u);
+  }
+}
 export const skillsOf = id => Object.fromEntries(Object.keys(SKILLS).map(k => [k, { ...KEEP.SKILLS[k], i: k, ...CHAMPS[id].skills[k], ...(CHAMPS[id].icon[k] ? { i: CHAMPS[id].icon[k] } : {}) }]));
 export function use(id) {
   champ = CHAMPS[id] ? id : 'ice'; CH = CHAMPS[champ]; const S = skillsOf(champ), ice = champ === 'ice'; for (const k in SKILLS) { for (const q in SKILLS[k]) delete SKILLS[k][q]; Object.assign(SKILLS[k], S[k]); } Object.assign(STAT, KEEP.STAT, CH.stat); BR.forEach((b, i) => { b.n = CH.br[i]?.[0] || KEEP.BR[i].n; b.d = CH.br[i]?.[1] || KEEP.BR[i].d; });
@@ -172,7 +185,7 @@ export function stats(P) {        // everything is recomputed from the level, th
 }
 export function skillStats(P, s, id) {
   const k = SKILLS[id], g = P.gems[id], rank = P.rank[id] || 1, lv = Math.max(1, Math.round(P.lv * .75) + rank - 1 + s.gem), o = { id, lv, rank, orbs: id === 'basic' ? 1 + Math.min(4, Math.floor(rank / 5)) + s.orb + s.u_orb : 0, proj: 0, pierce: (k.pierce || 0) + s.pierce, chain: id === 'basic' ? s.bchain : 0, more: 1 + .06 * (rank - 1), aoe: 1 + s.aoe / 100, cs: 1 + s.cs / 100, crit: 5 + s.crit, cm: 150 + s.cm, frz: (k.frz || 1) * (1 + s.frz / 100), echo: 0, siphon: 0, cdx: 1, durx: 1, rx: 1, cost: k.cost * (1 + (lv - 1) * .045) };
-  if (id === 'basic') o.proj = o.orbs + Math.round(s.proj) + s.bproj + (s.k_many ? 2 : 0); for (const r in PERK[id]) if (rank >= r) PERK[id][r][1](o); if (s.k_calm) o.more *= 1.45; if (s.k_blood) o.more *= 1.25; if (s.k_many && k.tags.includes('proj')) o.more *= .85; for (const u of g?.sup || []) if (u && fits(u.k, id)) { SUP[u.k].f(o); o.more *= 1 + .05 * upOf(P, u); } if (s.k_calm) o.crit = 0;
+  if (id === 'basic') o.proj = o.orbs + Math.round(s.proj) + s.bproj + (s.k_many ? 2 : 0); for (const r in PERK[id]) if (rank >= r) PERK[id][r][1](o); if (s.k_calm) o.more *= 1.45; if (s.k_blood) o.more *= 1.25; if (s.k_many && k.tags.includes('proj')) o.more *= .85; for (const u of (g?.sup || []).slice(0, socketCount(P, id))) if (u && fits(u.k, id)) { SUP[u.k].f(o); o.more *= 1 + .05 * upOf(P, u); } if (s.k_calm) o.crit = 0;
   o.dmg = (k.dmg * gemPow(lv) + (k.dmg ? s.flat * (id === 'storm' || k.hits ? .5 : 1) * (id === 'basic' ? k.cast / .62 : 1) : 0)) * (1 + s.dmg / 100) * o.more; o.cast = k.cast / o.cs; o.cd = (k.cd || 0) * o.cdx / (1 + s.cdr / 100); o.r = (k.r || 0) * (id === 'blink' || id === 'basic' ? o.rx : Math.sqrt(o.aoe)); o.dur = (k.dur || 0) * o.durx * (1 + s.dur / 100); o.sum = id === 'basic' ? 1 + (o.proj - 1) * CH.part : k.hits || 1; o.dot = (CH.dot || 0) * (1 + soft(s.chill, 60, 160) / 100); return o;
 }
 export const dps = (P, s, id) => { const o = skillStats(P, s, id), k = SKILLS[id]; if (!k.dmg) return 0; const hit = o.dmg * (1 + Math.min(100, o.crit) / 100 * (o.cm / 100 - 1)); return hit * (1 + o.dot) * (id === 'storm' ? 3 : o.sum / Math.max(o.cast, o.cd)); };
