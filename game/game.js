@@ -28,7 +28,7 @@ export class Game {
   liveTarget(m) { return this.currentMob(m) && !m.dead; }
   enter(id) {
     const z = ZONES.find(q => q.id === id); if(!z)return false; this.instance++; this.clearInput(); this.onLeave?.(); this.z=z; this.worldSeed=z.kind==='camp'?4:this.random.world.i(0,999999); this.W=this.worldFactory(z,this.worldSeed); this.g = this.W.grid; this.zoneTier = this.P.at; this.mobs = []; this.shots = []; this.loot = []; this.dropIds=new Set(); this.areas = []; this.texts = []; this.later = []; this.fx.clear(); this.lv = this.zoneLv(z); this.boss = null; this.wave = null; this.cleared = false; this.out = null; this.team = []; this.core = null;
-    const p = this.p; [p.x, p.z] = this.g.near(this.W.start[0] + 1.6, this.W.start[1] + 1.8); p.cast = null; if (p.dead) { p.dead = 0; p.life = 1; } p.back = 0; this.input.go = null; this.pf = new Float32Array(this.W.N ** 2); this.pfT = 0; this.gf = null; if (z.kind === 'camp' || z.kind === 'defend') { this.recalc(true); p.flask = [3, 3]; }
+    const p = this.p; [p.x, p.z] = this.g.near(this.W.start[0] + 1.6, this.W.start[1] + 1.8); p.marked=null; p.cast = null; if (p.dead) { p.dead = 0; p.life = 1; } p.back = 0; this.input.go = null; this.pf = new Float32Array(this.W.N ** 2); this.pfT = 0; this.gf = null; if (z.kind === 'camp' || z.kind === 'defend') { this.recalc(true); p.flask = [3, 3]; }
     this.W.packs.forEach((c, i) => this.pack(c, z, i)); if (this.W.end && z.boss) { const m = this.spawn(z.boss.k, ...this.W.end, { rar: 3, name: z.boss.n, hp: z.boss.hp, dmg: z.boss.dmg, s: z.boss.s, boss: 1 }); this.boss = m; }
     if (z.kind === 'endless') this.wave = { n: 0, t: 4, q: [], on: false }; if (z.kind === 'defend') this.muster(); this.onEnter?.(this.W); this.ui?.zone(z, this.lv); this.save?.();
   }
@@ -67,8 +67,32 @@ export class Game {
   afterFx(t,f) { this.after(t,f,null,true); }
   afterPlayer(t,f,action=this.runningAction?.owner===this.p?this.runningAction:this.action(this.p)) { this.after(t,f,action); }
   // ---- damage ----
+  frostMarks(m=this.p.marked) {
+    return m && this.liveTarget(m) && m.frostUntil > this.time ? m.frost : 0;
+  }
+  shatter(m, damage) {
+    m.frost = 0;
+    this.say(m.x, 2*m.s, m.z, 'Vỡ băng', '#86f4ff');
+    this.fx.ring(m.x,m.z,2.5,.35,ICE);
+    for (const q of [...this.mobs]) {
+      if (q === m || !this.liveTarget(q) || hyp(q.x-m.x,q.z-m.z)>2.5+q.r) continue;
+      if (this.clearHit(m.x,m.z,q)) this.sap(q,damage*.25,'#86f4ff');
+    }
+  }
   hit(m, id, mul = 1, dir) {
-    if (!this.sk[id] || !this.liveTarget(m)) return; const o = this.sk[id], s = this.s, p = this.p, C = D.CH, crit = this.random.combat() * 100 < o.crit; let d = o.dmg * mul * this.random.combat.r(.88, 1.12) * (crit ? o.cm / 100 : 1); if (s.k_cold && (m.chill > 0 || m.frz > 0)) d *= 1.35; if (m.def) d *= 1 - m.def; if (m.chill > 0 && m.brk) d *= 1 + m.brk; m.hp -= d; m.flash = .12; m.awake = true; if (m.pack) this.wake(m.pack);
+    if (!this.sk[id] || !this.liveTarget(m)) return; const o = this.sk[id], s = this.s, p = this.p, C = D.CH, crit = this.random.combat() * 100 < o.crit; let d = o.dmg * mul * this.random.combat.r(.88, 1.12) * (crit ? o.cm / 100 : 1); if (D.champ === 'ice') {
+      const marks=this.frostMarks(m);
+      if (id==='basic') {
+        p.marked=m;
+        m.frost=Math.min(5,marks+1);
+        m.frostUntil=this.time+4;
+        if (marks===4) this.say(m.x,2*m.s,m.z,'Băng 5/5','#86f4ff');
+      } else if (id==='nova' && marks===5) {
+        this.shatter(m,d);
+        d*=1.5;
+      }
+    }
+    if (s.k_cold && (m.chill > 0 || m.frz > 0)) d *= 1.35; if (m.def) d *= 1 - m.def; if (m.chill > 0 && m.brk) d *= 1 + m.brk; m.hp -= d; m.flash = .12; m.awake = true; if (m.pack) this.wake(m.pack);
     this.mar(m, C, d, 1 + s.chill / 100, o.frz * (crit ? 1.4 : 1)); if (C.leech) p.life = Math.min(s.maxLife, p.life + s.maxLife * C.leech * Math.min(1, mul) * (id === 'basic' ? 1 : .5));
     if (o.siphon) p.mana = Math.min(s.maxMana, p.mana + o.siphon); this.say(m.x, 1.5 * m.s, m.z, D.short(Math.max(1, Math.round(d))) + (crit ? '!' : ''), crit ? '#f3180c' : '#ffffff', crit ? 1.75 : 1, crit ? 1.05 : .8); if (s.k_exec && m.hp > 0 && m.hp < m.max * (m.boss ? .04 : .15)) { m.hp = 0; this.say(m.x, 1.9 * m.s, m.z, 'Kết liễu', '#ffb36b', 1); } play('hit'); this.fx.burst(m.x, .9, m.z, crit ? 9 : 4, 3, .3, .2, GLOW); if (D.champ === 'ice') this.fx.shard(m.x, .9, m.z, crit ? 4 : 1, 2.5, .6); if (m.hp <= 0) this.kill(m, dir);
   }

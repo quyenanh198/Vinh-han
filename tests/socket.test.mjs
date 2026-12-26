@@ -950,3 +950,29 @@ test('active skill lifecycle charges once, emits one release and cancels stale w
   for(let i=0;i<60;i++)G.tick(1/60);
   assert.deepEqual(events.slice(4).map(e=>e.phase),['windup','cancelled']);
 });
+
+function combatPair(champ) {
+  const G=game(fresh(champ));G.fx=silentFx();G.enter('camp');G.lv=1;
+  const m=G.spawn('warrior',G.p.x,G.p.z+1);
+  m.hp=m.max=100000;
+  return {G,m};
+}
+test('ice marks cap, expire independently and shatter once inside sight',async()=>{
+  const {G,m}=combatPair('ice');G.learn('nova');
+  const other=G.spawn('warrior',m.x+1,m.z);
+  other.hp=other.max=100000;
+  for(let i=0;i<7;i++)G.hit(m,'basic');
+  assert.equal(G.frostMarks(),5);
+  G.hit(other,'basic');G.time+=4;
+  assert.equal(G.frostMarks(m),0);
+  for(let i=0;i<5;i++)G.hit(m,'basic');
+  const before=other.hp;
+  G.hit(m,'nova');assert.ok(other.hp<before);
+  const after=other.hp;
+  G.hit(m,'nova');assert.equal(other.hp,after);
+  for(let i=0;i<5;i++)G.hit(m,'basic');
+  const {Grid}=await import('../game/layout.js');
+  G.g=new Grid(12);G.g.a.fill(0);G.g.a[G.g.i(5.5,5.5)]=1;
+  m.x=4.9;other.x=6.1;m.z=other.z=5.5;G.hit(m,'nova');assert.equal(other.hp,after);
+  G.enter('camp');assert.equal(G.frostMarks(),0);
+});

@@ -153,9 +153,13 @@ PR #19 merged at 364f57a. Both jobs passed in [52006496328](https://github.com/q
 - C-02/03 partial. Shared cast IDs and phase events, 42% release, recovery and cancellation. Costs commit at start. Block melee and several area effects through walls. No interpolation, dodge refund or full enemy AoE audit yet.
 - Local node --test tests/*.test.mjs passed 87/87 including 30/60/120 simulated render rates, wall and telegraph regressions. Browser smoke adds quick press checks. Verify PR jobs before merging. No physical device claims.
 
+## Checkpoint 19 — Ice prototype
+
+PR #20 merged at fe8e27d, both jobs passed in run 52007011747. Batch work on combat/class-prototypes with one PR at the end per user preference. Ice basic hits refresh target marks for 4s, capped at five. Orbit brightens on last marked target. Nova consumes five for +50% direct and 25% base splash within 2.5 plus radius, blocked by walls. Local targeted test passed, including hard wall, expiry and repeated Nova. Provisional tuning. Boss stagger and physical mobile validation pending.
+
 ## Next checkpoint (highest priority)
 
-G1 Ice shatter and Warrior parry prototypes with player cues and deterministic tests. Follow with dummy reports, remaining LOS, stagger and device playtesting. Preserve saves.
+Add Warrior guard and riposte with tests. Open PR only after batch.
 
 ## Open constraints
 

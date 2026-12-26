@@ -70,9 +70,9 @@ export class Fx {
     for (const [m, n] of [[this.bolts, a], [this.evil, b], [this.arrows, c], [this.darts, d], [this.waves, e]]) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   orbit(G, dt) {
-    const p = G.p, n = p.dead || p.ox === undefined || DATA.CH.form !== 'orbs' ? 0 : Math.min(12, G.sk.basic.orbs), SG = this.SG, tp = this.tp.array, tq = this.tq.array; this.orbs.material.uniforms.t.value = this.t;
+    const charge=G.frostMarks()/5, p = G.p, n = p.dead || p.ox === undefined || DATA.CH.form !== 'orbs' ? 0 : Math.min(12, G.sk.basic.orbs), SG = this.SG, tp = this.tp.array, tq = this.tq.array; this.orbs.material.uniforms.t.value = this.t;
     for (let i = 0; i < n; i++) {
-      const [x, y, z] = G.orbAt(i, n), k = p.kick?.[i] || 0; M.compose(A.set(x, y, z), Q.identity(), S.setScalar(.62 * [1, .76, .88, .66, .80, .70][i % 6] * (1 + .35 * k))); this.orbs.setMatrixAt(i, M); this.orbK.setXY(i, i * .37, k);
+      const [x, y, z] = G.orbAt(i, n), k = Math.max(charge*.85, p.kick?.[i] || 0); M.compose(A.set(x, y, z), Q.identity(), S.setScalar(.62 * [1, .76, .88, .66, .80, .70][i % 6] * (1 + .35 * k))); this.orbs.setMatrixAt(i, M); this.orbK.setXY(i, i * .37, k);
       let q = G.orbAt(i, n, -.045); for (let j = 0; j < SG; j++) { const w = G.orbAt(i, n, j * .075); for (let e = 0; e < 2; e++) { const o = ((i * SG + j) * 2 + e) * 3; tp[o] = w[0]; tp[o + 1] = w[1]; tp[o + 2] = w[2]; tq[o] = q[0]; tq[o + 1] = q[1]; tq[o + 2] = q[2]; } q = w; }
       if (dt && Math.random() < dt * 9) this.p(x + rnd(-.3, .3), y + rnd(-.25, .25), z + rnd(-.3, .3), rnd(-.12, .12), rnd(-.05, .2), rnd(-.12, .12), rnd(.6, 1.1), .10, .6, 1.15, 1.5, 1);
     }
