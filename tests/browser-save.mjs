@@ -61,8 +61,23 @@ try {
   await page.waitForFunction(k=>JSON.parse(JSON.parse(localStorage.getItem(k)).payload).lv===10,primary);
   assert.equal(await read(legacy),original);
   await choose(); assert.equal(await page.evaluate(()=>game.P.lv),10);
+  // Instance changes must clear stale target and action state in the actual game.
+  const oldInstance=await page.evaluate(()=>{
+    window.hold=true; game.lv=1;
+    const old=game.spawn('warrior',game.p.x+1,game.p.z); old.awake=true;
+    game.focus=old;game.hand={x:old.x,z:old.z,m:old};game.input.want=()=>{throw Error('old callback');};
+    game.input.go={x:5,z:5};game.p.cast={id:'nova'};
+    game.enter('camp');
+    if(game.focus||game.hand||game.input.want||game.input.go||game.p.cast||game.cast('basic',{x:old.x,z:old.z,m:old}))throw Error('stale instance action');
+    const id=game.instance;dbg.travel('grave');dbg.travel('camp');return id;
+  });
+  await page.waitForFunction(id=>game.instance>id,oldInstance);
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(()=>game.z.id),'camp');
+  assert.equal(await page.evaluate(()=>game.instance),oldInstance+1);
+  await page.evaluate(()=>{window.hold=false;});
   assert.deepEqual(errors,[]);
-  console.log('PASS: real browser legacy migration, backup, quota/retry, reload, future guard, export, recovery and import');
+  console.log('PASS: real browser legacy migration, backup, quota/retry, reload, future guard, export, recovery, import and instance transition');
   await context.close();
 } finally {
   if(browser)await browser.close(); await new Promise(resolve=>server.close(resolve));
