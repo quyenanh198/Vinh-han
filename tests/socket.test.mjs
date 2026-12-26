@@ -111,3 +111,76 @@ test('repair uses saved champion even while another champion is active', () => {
   assert.equal(P.gems.blink.sup[2].k, 'deadly');
   assert.equal(P.bag.length, 0);
 });
+
+const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
+const hitMean = o => o.dmg * (1 + Math.min(100, o.crit) / 100 * (o.cm / 100 - 1)) * (1 + o.dot);
+
+test('basic Echo adds a repeat at 70% damage, unique echo does not affect basic', () => {
+  const G = game(fresh('ice'));
+  const base = D.dps(G.P, G.s, 'basic');
+  const it = gem('echo'); G.P.bag.push(it); G.socket('basic', 0, it);
+  G.s.u_echo = 1;
+  G.hand = {x:1,z:0}; G.auto(.01);
+  assert.equal(G.later.length, 2);
+  close(D.dps(G.P, G.s, 'basic'), base * 1.4);
+});
+
+test('active Echo perk, support and unique proc contribute to expected DPS', () => {
+  const G = game(fresh('ice'));
+  G.learn('nova'); G.P.rank.nova = 20; G.recalc();
+  G.fx = new Proxy({}, {get: () => () => {}});
+  const it = gem('echo'); G.P.bag.push(it); G.socket('nova', 0, it);
+  G.s.u_echo = 2; // Boolean effect even if more than one copy contributes.
+  const o = G.sk.nova;
+  assert.equal(o.echo, 2);
+  const old = Math.random;
+  try {
+    Math.random = () => .1; G.fire('nova', {x:0,z:1});
+    assert.equal(G.later.length, 4);
+    G.later = [];
+    Math.random = () => .9; G.fire('nova', {x:0,z:1});
+    assert.equal(G.later.length, 3);
+  } finally { Math.random = old; }
+  close(D.dps(G.P, G.s, 'nova'), hitMean(o) * o.sum / Math.max(o.cast, o.cd) * 3.2);
+});
+
+test('storm DPS accounts for nominal tick count, duration and cooldown', () => {
+  const G = game(fresh('ice')); G.learn('storm');
+  G.fx = new Proxy({}, {get: () => () => {}});
+  G.s.dur = 30; G.s.cdr = 25;
+  const o = D.skillStats(G.P, G.s, 'storm');
+  G.go('storm', {x:0,z:0}, 0, o);
+  G.mobs = [{x:0,z:0,r:.5}];
+  let ticks = 0; G.hit = () => ticks++;
+  for (let i = 0; i < 2000 && G.areas.length; i++) G.ground(.01);
+  assert.equal(G.areas.length, 0);
+  assert.ok(Math.abs(ticks - Math.floor(o.dur / .33)) <= 1);
+  close(D.dps(G.P, G.s, 'storm'), hitMean(o) * Math.floor(o.dur / .33) / Math.max(o.cast, o.cd));
+});
+
+test('DoT tail is flushed once even for a pool lasting less than one tick', () => {
+  const G = game(fresh('ice')); G.fx = new Proxy({}, {get: () => () => {}});
+  const m = {x:0,z:0, max:1000,hp:1000, dot:1, frz:100,awake:true,s:1,mix:0,flash:0};
+  G.mobs = [m];
+  for (let i=0;i<30;i++) G.think(.05);
+  close(m.hp, 999);
+  assert.equal(m.dot, 0); assert.equal(m.dt2, 0);
+});
+
+test('DoT periodic damage plus tail conserves the pool after mitigation', () => {
+  const G = game(fresh('ice')); G.fx = new Proxy({}, {get: () => () => {}});
+  const m = {x:0,z:0,max:1000,hp:1000,dot:20,def:.4,frz:100,awake:true,s:1,mix:0,flash:0};
+  G.mobs = [m];
+  for (let i=0;i<100;i++) G.think(.05);
+  close(m.hp, 988);
+  assert.equal(m.dot, 0); assert.equal(m.dt2, 0);
+});
+
+test('high chill DoT multiplier matches the live champion mark', () => {
+  const G = game(fresh('fire'));
+  G.s.chill = 200;
+  const o = D.skillStats(G.P, G.s, 'basic');
+  const m = {dot:0, max:10000, fb:0};
+  G.mar(m, D.CH, 100, 1 + G.s.chill / 100, 1);
+  close(m.dot, 100 * o.dot);
+});

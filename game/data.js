@@ -9,7 +9,7 @@ export const STAT = {
   chill: '+#% hiệu lực làm chậm', frz: '+#% khả năng đóng băng', proj: '+# mũi bắn thêm', pierce: 'Mũi bắn xuyên thêm # mục tiêu', cdr: '+#% tốc độ hồi chiêu', mf: '+#% độ hiếm của đồ rơi', lok: 'Hồi # máu khi hạ quái', mok: 'Hồi # năng lượng khi hạ quái', dur: '+#% thời gian hiệu lực', gem: '+# cấp cho mọi kỹ năng', dr: 'Giảm #% sát thương phải chịu',
   bproj: 'Tia Sương bắn thêm # mũi', bchain: 'Tia Sương nảy thêm # lần', soul: '+#% chỉ số nhận từ quái',
   k_cold: 'Quái đang bị làm chậm chịu thêm 35% sát thương', k_shell: 'Khiên phép gấp đôi, máu tối đa giảm một nửa', k_blood: 'Kỹ năng tốn máu thay năng lượng, gây thêm 25% sát thương', k_burst: 'Quái chết khi đóng băng nổ tung, gây 12% máu tối đa của nó', k_calm: 'Không thể chí mạng, gây thêm 45% sát thương', k_many: 'Bắn thêm 2 mũi, sát thương mỗi mũi giảm 15%',
-  orb: 'Thêm # cầu băng bay quanh người', touch: 'Cầu băng chạm quái gây #% sát thương của tia', u_orb: 'Thêm một cầu băng bay quanh người', u_step: 'Dịch Chuyển để lại một Vòng Sương', u_echo: '20% khả năng chiêu tự lặp lại', k_exec: 'Kết liễu ngay quái còn dưới 15% máu, trùm dưới 4%', k_zero: 'Quái cách bạn 5 mét luôn bị làm chậm', k_undying: 'Thoát chết một lần mỗi 60 giây và hồi 40% máu', u_thorn: 'Bị đánh sẽ làm chậm kẻ tấn công',
+  orb: 'Thêm # cầu băng bay quanh người', touch: 'Cầu băng chạm quái gây #% sát thương của tia', u_orb: 'Thêm một cầu băng bay quanh người', u_step: 'Dịch Chuyển để lại một Vòng Sương', u_echo: '20% khả năng kỹ năng gây sát thương tự lặp lại (trừ đánh thường)', k_exec: 'Kết liễu ngay quái còn dưới 15% máu, trùm dưới 4%', k_zero: 'Quái cách bạn 5 mét luôn bị làm chậm', k_undying: 'Thoát chết một lần mỗi 60 giây và hồi 40% máu', u_thorn: 'Bị đánh sẽ làm chậm kẻ tấn công',
 };
 export const short = v => { const a = Math.abs(v), q = (x, u) => (x >= 100 ? Math.round(x) : Math.round(x * 10) / 10).toLocaleString('vi') + u; return a < 1e4 ? a < 10 && v % 1 ? (Math.round(v * 10) / 10).toLocaleString('vi') : Math.round(v).toLocaleString('vi') : a < 1e6 ? q(v / 1e3, 'k') : a < 1e9 ? q(v / 1e6, 'tr') : a < 1e13 ? q(v / 1e9, 'tỉ') : v.toExponential(2); };
 export const line = (k, v) => STAT[k].replace('#', Math.abs(v) >= 1e4 ? short(v) : Math.abs(v) >= 10 || v % 1 === 0 ? Math.round(v) : v.toFixed(1)).replace('+-', '−');
@@ -186,9 +186,17 @@ export function stats(P) {        // everything is recomputed from the level, th
 export function skillStats(P, s, id) {
   const k = SKILLS[id], g = P.gems[id], rank = P.rank[id] || 1, lv = Math.max(1, Math.round(P.lv * .75) + rank - 1 + s.gem), o = { id, lv, rank, orbs: id === 'basic' ? 1 + Math.min(4, Math.floor(rank / 5)) + s.orb + s.u_orb : 0, proj: 0, pierce: (k.pierce || 0) + s.pierce, chain: id === 'basic' ? s.bchain : 0, more: 1 + .06 * (rank - 1), aoe: 1 + s.aoe / 100, cs: 1 + s.cs / 100, crit: 5 + s.crit, cm: 150 + s.cm, frz: (k.frz || 1) * (1 + s.frz / 100), echo: 0, siphon: 0, cdx: 1, durx: 1, rx: 1, cost: k.cost * (1 + (lv - 1) * .045) };
   if (id === 'basic') o.proj = o.orbs + Math.round(s.proj) + s.bproj + (s.k_many ? 2 : 0); for (const r in PERK[id]) if (rank >= r) PERK[id][r][1](o); if (s.k_calm) o.more *= 1.45; if (s.k_blood) o.more *= 1.25; if (s.k_many && k.tags.includes('proj')) o.more *= .85; for (const u of (g?.sup || []).slice(0, socketCount(P, id))) if (u && fits(u.k, id)) { SUP[u.k].f(o); o.more *= 1 + .05 * upOf(P, u); } if (s.k_calm) o.crit = 0;
-  o.dmg = (k.dmg * gemPow(lv) + (k.dmg ? s.flat * (id === 'storm' || k.hits ? .5 : 1) * (id === 'basic' ? k.cast / .62 : 1) : 0)) * (1 + s.dmg / 100) * o.more; o.cast = k.cast / o.cs; o.cd = (k.cd || 0) * o.cdx / (1 + s.cdr / 100); o.r = (k.r || 0) * (id === 'blink' || id === 'basic' ? o.rx : Math.sqrt(o.aoe)); o.dur = (k.dur || 0) * o.durx * (1 + s.dur / 100); o.sum = id === 'basic' ? 1 + (o.proj - 1) * CH.part : k.hits || 1; o.dot = (CH.dot || 0) * (1 + soft(s.chill, 60, 160) / 100); return o;
+  o.dmg = (k.dmg * gemPow(lv) + (k.dmg ? s.flat * (id === 'storm' || k.hits ? .5 : 1) * (id === 'basic' ? k.cast / .62 : 1) : 0)) * (1 + s.dmg / 100) * o.more; o.cast = k.cast / o.cs; o.cd = (k.cd || 0) * o.cdx / (1 + s.cdr / 100); o.r = (k.r || 0) * (id === 'blink' || id === 'basic' ? o.rx : Math.sqrt(o.aoe)); o.dur = (k.dur || 0) * o.durx * (1 + s.dur / 100); o.sum = id === 'basic' ? 1 + (o.proj - 1) * CH.part : k.hits || 1; o.dot = (CH.dot || 0) * (1 + s.chill / 100); return o;
 }
-export const dps = (P, s, id) => { const o = skillStats(P, s, id), k = SKILLS[id]; if (!k.dmg) return 0; const hit = o.dmg * (1 + Math.min(100, o.crit) / 100 * (o.cm / 100 - 1)); return hit * (1 + o.dot) * (id === 'storm' ? 3 : o.sum / Math.max(o.cast, o.cd)); };
+export const STORM_TICK = .33;
+// Nominal single-target DPS: assumes sustained casting and hits, not enemy mitigation or movement.
+export const dps = (P, s, id) => {
+  const o = skillStats(P, s, id), k = SKILLS[id]; if (!k.dmg) return 0;
+  const hit = o.dmg * (1 + Math.min(100, o.crit) / 100 * (o.cm / 100 - 1));
+  const repeats = 1 + o.echo + (id !== 'basic' && s.u_echo ? .2 : 0);
+  const hits = id === 'storm' ? Math.floor(o.dur / STORM_TICK) : o.sum;
+  return hit * (1 + o.dot) * repeats * hits / Math.max(o.cast, o.cd);
+};
 // ---- which gear to recommend ----
 export const attack = (P, s) => { let n = 0; for (const id in P.gems) if (P.rank[id] && SKILLS[id].dmg) n += dps(P, s, id) * (id === 'basic' ? 1 : .35); return n; };      // attack power: the basic attack in full, active skills in part
 // For every slot the one item that would raise attack power most: worn as it is, or after the levels its spare copies can pay for.
