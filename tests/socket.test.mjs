@@ -356,13 +356,13 @@ test('legacy slot stays byte-identical and previous valid revision is retained',
 test('quota at backup or primary, storage unavailable and stale tab cannot overwrite good data',()=>{
   const db=new MemoryStorage(), k=S.saveKeys('ice'), store=S.createSaveStore(db,prepSave,()=>123);
   const P=game(profile()).P; const first=store.write('ice',P,store.read('ice').snapshot); assert.equal(first.status,'ok');
-  const a=store.read('ice'), good=db.getItem(k.primary);
+  const a=store.read('ice'), good=db.getItem(k.primary); P.cur.shift++;
   for(const key of [k.backup,k.primary]) {
-    db.failKey=key; assert.equal(store.write('ice',P,a.snapshot).status,'failed');
+    db.failKey=key; assert.equal(store.write('ice',P,store.read('ice').snapshot).status,'failed');
     assert.equal(db.getItem(k.primary),good);
   }
   db.failKey=null; assert.equal(store.read('ice').backup.status,'ok');
-  assert.equal(store.write('ice',P,a.snapshot).status,'ok');
+  assert.equal(store.write('ice',P,store.read('ice').snapshot).status,'ok');
   assert.equal(store.write('ice',P,a.snapshot).status,'conflict');
   db.failRead=true; assert.equal(store.read('ice').status,'unavailable');
   assert.equal(store.write('ice',P,a.snapshot).status,'blocked');
@@ -402,4 +402,51 @@ test('legacy raw value placed in v7 primary is blocked rather than silently repl
   const P=profile(), raw=JSON.stringify(P); db.setItem(k.primary,raw);
   const a=store.read('ice'); assert.equal(a.status,'invalid');
   assert.equal(store.write('ice',P,a.snapshot).status,'blocked');
+});
+
+test('backup recovery archives corrupt primary verbatim and keeps backup intact',()=>{
+  const db=new MemoryStorage(), k=S.saveKeys('ice'), store=S.createSaveStore(db,prepSave,()=>123);
+  const P=game(profile()).P, backup=S.encode(P,'ice',3,100);
+  db.setItem(k.backup,backup); db.setItem(k.primary,'{broken');
+  const a=store.read('ice'); assert.equal(a.status,'invalid');
+  assert.equal(store.replace('ice',a.backup.raw,a.snapshot).status,'ok');
+  assert.equal(db.getItem(k.quarantine),'{broken');
+  assert.equal(db.getItem(k.backup),backup);
+  const b=store.read('ice'); assert.equal(b.revision,4); assert.deepEqual(b.profile,JSON.parse(JSON.stringify(P)));
+});
+
+test('missing primary with backup is recovery, never writable fresh',()=>{
+  const db=new MemoryStorage(), k=S.saveKeys('ice'), store=S.createSaveStore(db,prepSave,()=>123);
+  const P=game(profile()).P; db.setItem(k.backup,S.encode(P,'ice',2,100));
+  const a=store.read('ice'); assert.equal(a.status,'recovery');
+  assert.equal(store.write('ice',P,a.snapshot).status,'blocked');
+  assert.equal(store.replace('ice',a.backup.raw,a.snapshot).status,'ok');
+});
+
+test('restore quota failure preserves raw primary and backup, future versions and stale preview block',()=>{
+  const db=new MemoryStorage(), k=S.saveKeys('ice'), store=S.createSaveStore(db,prepSave,()=>123);
+  const P=game(profile()).P, backup=S.encode(P,'ice',2,100); db.setItem(k.backup,backup); db.setItem(k.primary,'bad');
+  for(const key of [k.quarantine,k.primary]) {
+    db.failKey=key; const a=store.read('ice');
+    assert.equal(store.replace('ice',backup,a.snapshot).status,'failed');
+    assert.equal(db.getItem(k.primary),'bad'); assert.equal(db.getItem(k.backup),backup);
+  }
+  db.failKey=null; const a=store.read('ice'); db.setItem(k.primary,'different');
+  assert.equal(store.replace('ice',backup,a.snapshot).status,'conflict');
+  assert.equal(store.replace('ice',backup,store.read('ice').snapshot).reason,'quarantine-exists');
+  db.setItem(k.primary,'{"schema":99}');
+  assert.equal(store.replace('ice',backup,store.read('ice').snapshot).reason,'future');
+});
+
+test('unchanged autosave does not rotate revision or backup; replacement keeps last good destination',()=>{
+  const db=new MemoryStorage(), k=S.saveKeys('ice'), store=S.createSaveStore(db,prepSave,()=>123);
+  const P=game(profile()).P; store.write('ice',P,store.read('ice').snapshot);
+  const a=store.read('ice'), raw=a.raw; assert.equal(store.write('ice',P,a.snapshot).unchanged,true);
+  assert.equal(db.getItem(k.backup),null);
+  const selected=JSON.parse(JSON.stringify(P)); selected.cur.rise++;
+  const imported=S.encode(selected,'ice',42,100);
+  const b=store.replace('ice',imported,a.snapshot); assert.equal(b.status,'ok');
+  assert.equal(store.read('ice').profile.cur.rise,selected.cur.rise);
+  assert.equal(db.getItem(k.backup),raw);
+  db.setItem(k.backup,'{"schema":99}'); assert.equal(store.read('ice').status,'future');
 });
