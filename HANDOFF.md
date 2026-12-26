@@ -132,11 +132,18 @@ At each continuation: read this file and the relevant roadmap section, fetch/ver
 - Added docs/G0_ACCEPTANCE.md mapping F-01–09 to verified evidence, partial gates, and next work. G0 stays OPEN: measured dummy/baseline metrics, migration report, asset presence, residual exploratory checks remain. No production deploy; exact Node patch and real devices not verified.
 - Require both CI jobs green before merge.
 
+## Checkpoint 16 — Phase 0: asset gate (F-01/F-08)
+
+- Baseline main `2027d1b2d49f4778a783cf68718ac863886a79c0` (PR #17 merged; CI run 51997194928 success: locked clean install, 71 domain tests, syntax, five simulations and both browser smokes).
+- Added offline tools/check-assets.mjs: reads five champion file names from CHAMPS, validates GLB magic/version/chunk lengths/mesh+animation metadata; validates required monster/prop JSON mesh keys and nonempty packed fields. Required props include explicit existing generator vocabulary, direct chest variants plus actual layout sampling across six zones and three seeds. CI runs asset gate before domain tests, no asset regeneration or gameplay changes.
+- Local 74/74 domain tests passed (3 new asset fixture checks) and tool syntax passed. Source-only local checkout lacks original binary/packed assets; remote main tree confirms all seven asset files present, CI must run on actual checkout before merge. This is structural coverage, not visual quality, exhaustive seed coverage or full GLTF conformance. No production deploy.
+- Updated G0 acceptance, package scripts, and CI. Require actual asset gate and both CI jobs success before merge.
+
 ## Next checkpoint (highest priority)
 
-1. Confirm checkpoint 15 full CI; fix failures before merge and record actual results.
-2. Follow docs/G0_ACCEPTANCE.md: asset check, controlled dummy/baseline metric export, migration report and exploratory runner review.
-3. Complete required G0 gates before G1. G1 Ice/Warrior combat slice and T-01 live timestep follow.
+1. Confirm checkpoint 16 full CI, including actual assets; fix failures before merge.
+2. Follow docs/G0_ACCEPTANCE.md: controlled dummy/baseline metric export, migration report, exploratory runner review.
+3. Complete required G0 gates before G1; Ice/Warrior combat slice and T-01 live timestep follow.
 
 ## Open constraints
 
