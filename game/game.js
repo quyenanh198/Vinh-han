@@ -97,7 +97,12 @@ export class Game {
       d*=1.5;
       this.say(m.x,2*m.s,m.z,'Phản công','#ffc64b');
     }
-    if (s.k_cold && (m.chill > 0 || m.frz > 0)) d *= 1.35; if (m.def) d *= 1 - m.def; if (m.chill > 0 && m.brk) d *= 1 + m.brk; m.hp -= d; m.flash = .12; m.awake = true; if (m.pack) this.wake(m.pack);
+    if (s.k_cold && (m.chill > 0 || m.frz > 0)) d *= 1.35; if (m.def) d *= 1 - m.def; if (m.chill > 0 && m.brk) d *= 1 + m.brk; if (m.practice) {
+      m.practice.direct+=d;
+      m.practice.hits++;
+      if (crit) m.practice.crit++;
+    } else m.hp-=d;
+    m.flash = .12; m.awake = true; if (m.pack) this.wake(m.pack);
     this.mar(m, C, d, 1 + s.chill / 100, o.frz * (crit ? 1.4 : 1)); if (C.leech) p.life = Math.min(s.maxLife, p.life + s.maxLife * C.leech * Math.min(1, mul) * (id === 'basic' ? 1 : .5));
     if (o.siphon) p.mana = Math.min(s.maxMana, p.mana + o.siphon); this.say(m.x, 1.5 * m.s, m.z, D.short(Math.max(1, Math.round(d))) + (crit ? '!' : ''), crit ? '#f3180c' : '#ffffff', crit ? 1.75 : 1, crit ? 1.05 : .8); if (s.k_exec && m.hp > 0 && m.hp < m.max * (m.boss ? .04 : .15)) { m.hp = 0; this.say(m.x, 1.9 * m.s, m.z, 'Kết liễu', '#ffb36b', 1); } play('hit'); this.fx.burst(m.x, .9, m.z, crit ? 9 : 4, 3, .3, .2, GLOW); if (D.champ === 'ice') this.fx.shard(m.x, .9, m.z, crit ? 4 : 1, 2.5, .6); if (m.hp <= 0) this.kill(m, dir);
   }
@@ -109,7 +114,7 @@ export class Game {
     m.frz = (m.boss ? .9 : 1.6) * (m.cold ? 1 : .7); this.interrupt(m); if (m.st === 'atk' || m.st === 'leap') { m.st = 'chase'; m.cd = .5; m.y=0; m.sl=null; } play(m.cold ? 'frz' : 'slam'); this.fx.burst(m.x, .8, m.z, 12, 2, .5, .25, C.c);
   }
   // plain damage without critical hits or marks: burning, bleeding, splinters, the other champions
-  sap(m, d, show = 0) { if (!this.liveTarget(m)) return; if (m.def) d *= 1 - m.def; m.hp -= d; m.flash = .08; m.awake = true; if (show) this.say(m.x, 1.4 * m.s, m.z, D.short(Math.max(1, Math.round(d))), show, .78, .6); if (m.hp <= 0) this.kill(m); }
+  sap(m, d, show = 0) { if (!this.liveTarget(m)) return; if (m.def) d *= 1 - m.def; if (m.practice) m.practice.secondary+=d; else m.hp-=d; m.flash = .08; m.awake = true; if (show) this.say(m.x, 1.4 * m.s, m.z, D.short(Math.max(1, Math.round(d))), show, .78, .6); if (m.hp <= 0) this.kill(m); }
   clearHit(x,z,target) {
     return !this.g || wallTime(this.g,x,z,target.x,target.z)===Infinity;
   }
@@ -313,7 +318,13 @@ export class Game {
     const g = this.g, H = new Map(), key = (x, z) => (x >> 1) * 999 + (z >> 1), live = this.mobs; for (const m of live) if (!m.dead && m.awake) { const k = key(m.x, m.z); (H.get(k) || H.set(k, []).get(k)).push(m); }
     for (const m of live) {
       m.mix = Math.max(0, m.mix - dt * (m.mixK || 7)); m.flash = Math.max(0, m.flash - dt); if (m.dead) { m.dead += dt; m.ct = Math.min(1, m.dead / .7); continue; }
-      if (m.dot > 0) { const d = Math.min(m.dot, (m.dot * .7 + m.max * .004) * dt); m.dot -= d; m.dt2 = (m.dt2 || 0) + d; if ((m.dtT = (m.dtT || 0) + dt) > .5 || m.dot === 0) { const v = m.dt2; m.dt2 = m.dtT = 0; this.fx.burst(m.x, .8, m.z, 3, 1.4, .4, .3, m.hot ? [1.4, .5, .1] : [.9, .08, .06]); this.sap(m, v, m.hot ? '#ffb15c' : '#ff9a9a'); if (m.dead) continue; } } const p = this.prey(m), big = p === this.core ? p.r : 0, dp = hyp(p.x - m.x, p.z - m.z) - big; if (!m.awake) { m.ct += dt * .45; if (dp < (m.boss ? 12 : 10.5) && !p.dead && g.sight(m.x, m.z, p.x, p.z)) { m.awake = true; if (m.pack) this.wake(m.pack); if (m.boss) { play('roar'); this.ui?.big(m.name, this.z.d); this.fx.quake(.8); } } continue; }
+      if (m.dot > 0) { const d = Math.min(m.dot, (m.dot * .7 + m.max * .004) * dt); m.dot -= d; m.dt2 = (m.dt2 || 0) + d; if ((m.dtT = (m.dtT || 0) + dt) > .5 || m.dot === 0) { const v = m.dt2; m.dt2 = m.dtT = 0; this.fx.burst(m.x, .8, m.z, 3, 1.4, .4, .3, m.hot ? [1.4, .5, .1] : [.9, .08, .06]); this.sap(m, v, m.hot ? '#ffb15c' : '#ff9a9a'); if (m.dead) continue; } }
+      if (m.practice) {
+        m.chill-=dt;
+        m.frz=Math.max(0,m.frz-dt);
+        continue;
+      }
+      const p = this.prey(m), big = p === this.core ? p.r : 0, dp = hyp(p.x - m.x, p.z - m.z) - big; if (!m.awake) { m.ct += dt * .45; if (dp < (m.boss ? 12 : 10.5) && !p.dead && g.sight(m.x, m.z, p.x, p.z)) { m.awake = true; if (m.pack) this.wake(m.pack); if (m.boss) { play('roar'); this.ui?.big(m.name, this.z.d); this.fx.quake(.8); } } continue; }
       if (m.frz > 0) { m.frz -= dt; continue; } m.chill -= dt; m.fb = Math.max(m.fb > 0 ? 0 : m.fb, m.fb - dt * .06 * Math.sign(m.fb)); if (m.fb < 0) m.fb = Math.min(0, m.fb + dt * .25); const sl = m.chill > 0 ? 1 - m.chK : 1, d = dt * sl; if (m.regen) m.hp = Math.min(m.max, m.hp + m.max * m.regen * dt); m.cd -= d; m.t += d;
       const B = MOBS[m.k], tx = p.x, tz = p.z, dd = dp, rng = m.rng * (B.shot ? 1 : Math.max(1, m.s / B.s)) + m.r * .3;
       if (m.st === 'atk') { m.ct = m.at / m.ad; m.at += d; if (!m.hitd && m.ct >= .45) { m.hitd = true; this.strike(m, rng); } if (m.at >= m.ad) { m.st = 'chase'; m.cd = m.atk * this.random.combat.r(.35, .75); } continue; }

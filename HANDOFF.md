@@ -161,9 +161,13 @@ PR #20 merged at fe8e27d, both jobs passed in run 52007011747. Batch work on com
 
 Shield release opens 150 ms perfect block for one live source in a 120° frontal arc. Perfect costs 15/100, enables one +50% basic hit within 2s. Normal block costs 25 for 60% mitigation. Recharge 20/s outside shield. Source-less hazards bypass guard. HUD shows guard, riposte and Ice charge. Local 90/90 tests pass. Prototype needs touch, boss and balance validation.
 
+## Checkpoint 21 — Camp practice
+
+Camp → Chỉ số → Bia tập. Simulate basic attacks against one stationary target using a cloned profile and fixed seed. Report 15/30/60s DPS, opening damage, direct/secondary totals, attacks, hits and crits. Local suite 91/91 includes five classes, three seeds, repeatability and unchanged live state. Browser checks now exercise 15s report. Pending final batch CI. Does not simulate manual rotation, moving groups or real devices.
+
 ## Next checkpoint (highest priority)
 
-Next add camp DPS report before batch PR.
+Verify one final batch PR for checkpoints 19–21, merge after green. Continue boss stagger, LOS, class tuning and device validation. Push feature commits with handoffs to a branch before opening the next batch PR.
 
 ## Open constraints
 

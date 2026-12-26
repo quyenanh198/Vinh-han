@@ -73,6 +73,10 @@ try {
       const skill=mobile?'a_cs':'a_dmg';
       if(mobile)await press('#menu [data-open=tree]');else await page.keyboard.press('k');
       await page.waitForSelector('#p-tree:visible');
+      await press('#p-tree [data-tab=stat]');
+      await press('#practice [data-seconds="15"]');
+      assert.match(await page.locator('#practice [role=status]').innerText(),/DPS/);
+      await press('#p-stat [data-tab=tree]');
       const points=await page.evaluate(()=>game.P.pts);
       await press('[data-u='+skill+']');
       assert.equal(await page.evaluate(skill=>game.P.rank[skill],skill),1);

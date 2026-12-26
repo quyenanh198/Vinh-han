@@ -1001,3 +1001,20 @@ test('guard window ends at 150ms and travel clears riposte',()=>{
   assert.equal(G.block(m),1);G.enter('camp');
   assert.equal(p.riposteUntil,0);
 });
+test('camp practice is seeded, does not save or change live state and covers all classes',async()=>{
+  const {practice}=await import('../game/practice.js');
+  for(const id of ['ice','warrior','fire','brawler','archer']){
+    const G=game(fresh(id));G.fx=silentFx();G.enter('camp');G.P.auto=false;
+    G.save=()=>assert.fail('practice must never save');
+    const snapshot=()=>JSON.stringify([G.P,G.p,G.time,G.mobs,gameplayRngState(G.random)]);
+    const before=snapshot();
+    for(const seed of [17,42,91]){
+      const r=practice(G,15,seed);
+      assert.ok(r.hits>0 && r.casts>0 && r.dps>0 && r.opening>0,id);
+      assert.equal(r.dps,(r.direct+r.secondary)/15);
+      if(seed===42)assert.deepEqual(practice(G,15,seed),r);
+    }
+    assert.equal(snapshot(),before);
+    assert.throws(()=>practice(G,600));
+  }
+});
