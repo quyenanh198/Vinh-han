@@ -515,7 +515,7 @@ test('death clears player input and cast, prevents duplicate death and dead basi
   G.revive();assert.equal(G.p.dead,0);assert.equal(G.hand,null);
 });
 
-test('freezing boss cancels pending owned attacks and visible telegraphs permanently',()=>{
+test('breaking boss cancels pending owned attacks and visible telegraphs permanently',()=>{
   const G=game(fresh());G.fx=silentFx();G.enter('grave');
   const m=G.spawn('king',G.p.x+2,G.p.z,{boss:1,rar:3});m.bi=1;
   assert.equal(G.bossMove(m,8),true);assert.ok(G.later.length>0);
@@ -524,8 +524,8 @@ test('freezing boss cancels pending owned attacks and visible telegraphs permane
   G.fx={...G.fx,ring:()=>visual,cancelRing:(v,k)=>{assert.equal(v,visual);assert.equal(k,7);v.l=0;cancels++;},burst(){},quake(){}};
   G.tele(m.x,m.z,2,1,50,0,()=>impacts++,action);
   G.mar(m,D.CH,m.max*10,1,1);
-  assert.ok(m.frz>0);assert.equal(G.later.length,0);assert.equal(G.areas.length,0);assert.equal(cancels,1);assert.equal(visual.l,0);
-  m.frz=0;assert.equal(G.actionValid(action),false);
+  assert.ok(m.brokenUntil>G.time);assert.equal(G.later.length,0);assert.equal(G.areas.length,0);assert.equal(cancels,1);assert.equal(visual.l,0);
+  G.time=m.brokenUntil;assert.equal(G.actionValid(action),false);
   G.ground(2);assert.equal(impacts,0);
 });
 test('death cancels caster windup but committed projectile and corpse explosion persist',()=>{
@@ -949,4 +949,115 @@ test('active skill lifecycle charges once, emits one release and cancels stale w
   G.interrupt(G.p);assert.equal(G.p.mana,spent);
   for(let i=0;i<60;i++)G.tick(1/60);
   assert.deepEqual(events.slice(4).map(e=>e.phase),['windup','cancelled']);
+});
+
+function combatPair(champ) {
+  const G=game(fresh(champ));G.fx=silentFx();G.enter('camp');G.lv=1;
+  const m=G.spawn('warrior',G.p.x,G.p.z+1);
+  m.hp=m.max=100000;
+  return {G,m};
+}
+test('ice marks cap, expire independently and shatter once inside sight',async()=>{
+  const {G,m}=combatPair('ice');G.learn('nova');
+  const other=G.spawn('warrior',m.x+1,m.z);
+  other.hp=other.max=100000;
+  for(let i=0;i<7;i++)G.hit(m,'basic');
+  assert.equal(G.frostMarks(),5);
+  G.hit(other,'basic');G.time+=4;
+  assert.equal(G.frostMarks(m),0);
+  for(let i=0;i<5;i++)G.hit(m,'basic');
+  const before=other.hp;
+  G.hit(m,'nova');assert.ok(other.hp<before);
+  const after=other.hp;
+  G.hit(m,'nova');assert.equal(other.hp,after);
+  for(let i=0;i<5;i++)G.hit(m,'basic');
+  const {Grid}=await import('../game/layout.js');
+  G.g=new Grid(12);G.g.a.fill(0);G.g.a[G.g.i(5.5,5.5)]=1;
+  m.x=4.9;other.x=6.1;m.z=other.z=5.5;G.hit(m,'nova');assert.equal(other.hp,after);
+  G.enter('camp');assert.equal(G.frostMarks(),0);
+});
+test('guard requires facing and stamina, parry protects once and grants one riposte',()=>{
+  const {G,m}=combatPair('warrior'),p=G.p;
+  G.learn('shield');p.ang=0;p.inv=0;
+  G.go('shield',m,0,G.sk.shield);
+  const life=p.life;
+  m.z=p.z-1;assert.equal(G.block(m),0);
+  m.z=p.z+1;m.unblockable=true;assert.equal(G.block(m),0);
+  m.unblockable=false;G.hurt(10,false,m);
+  assert.equal(p.life,life);assert.equal(p.guardMeter,85);
+  assert.equal(G.block(m),.6);assert.equal(p.guardMeter,60);
+  assert.ok(p.riposteUntil>G.time);
+  G.hit(m,'basic');G.hit(m,'basic');
+  assert.equal(G.texts.filter(x=>x.t==='Phản công').length,1);
+  p.guardMeter=10;assert.equal(G.block(m),0);
+  p.shield=0;G.tick(.05);assert.equal(p.guardMeter,11);
+});
+test('guard window ends at 150ms and travel clears riposte',()=>{
+  const {G,m}=combatPair('warrior'),p=G.p;
+  G.learn('shield');p.ang=0;
+  G.go('shield',m,0,G.sk.shield);G.time+=.15;
+  assert.equal(G.block(m),.6);
+  G.go('shield',m,0,G.sk.shield);G.time+=.149;
+  assert.equal(G.block(m),1);G.enter('camp');
+  assert.equal(p.riposteUntil,0);
+});
+test('camp practice is seeded, does not save or change live state and covers all classes',async()=>{
+  const {practice}=await import('../game/practice.js');
+  for(const id of ['ice','warrior','fire','brawler','archer']){
+    const G=game(fresh(id));G.fx=silentFx();G.enter('camp');G.P.auto=false;
+    G.save=()=>assert.fail('practice must never save');
+    const snapshot=()=>JSON.stringify([G.P,G.p,G.time,G.mobs,gameplayRngState(G.random)]);
+    const before=snapshot();
+    for(const seed of [17,42,91]){
+      const r=practice(G,15,seed);
+      assert.ok(r.hits>0 && r.casts>0 && r.dps>0 && r.opening>0,id);
+      assert.equal(r.dps,(r.direct+r.secondary)/15);
+      if(seed===42)assert.deepEqual(practice(G,15,seed),r);
+    }
+    assert.equal(snapshot(),before);
+    assert.throws(()=>practice(G,600));
+  }
+});
+
+test('walls stop storm placement, hostile melee, blast and fire splashes',async()=>{
+  const {Grid}=await import('../game/layout.js');
+  for(const wall of [1,2]){
+    const {G,m}=combatPair('ice');G.g=new Grid(12);G.g.a.fill(0);
+    G.g.a[G.g.i(5.5,5.5)]=wall;
+    G.p.x=4.9;m.x=6.1;m.z=G.p.z=5.5;
+    G.learn('storm');G.go('storm',m,Math.PI/2,G.sk.storm);
+    assert.equal(G.areas[0].x<5,wall===1);
+    let hits=0;G.harm=()=>hits++;
+    m.ang=-Math.PI/2;G.strike(m,2);G.blast(m.x,m.z,3,10,false);
+    assert.equal(hits,wall===1?0:2);
+    const q=G.spawn('warrior',4.9,5.5);q.hp=q.max=10000;
+    G.mar(m,D.CHAMPS.fire,10,1,100000);
+    assert.equal(q.hp<q.max,wall===2);
+  }
+});
+test('boss break replaces freeze, lasts 3s and resists new buildup for another 12s',()=>{
+  const {G,m}=combatPair('ice');m.boss=1;G.learn('nova');
+  for(let i=0;i<5;i++)G.hit(m,'basic');
+  G.hit(m,'nova');assert.ok(m.stagger>=.4 && m.stagger<1);
+  G.mar(m,D.CH,m.max*.7,1,1);
+  assert.ok(!m.frz);assert.equal(m.brokenUntil,3);
+  G.time=3;G.stagger(m,1);assert.equal(m.stagger,0);
+  G.time=14.99;G.stagger(m,1);assert.equal(m.brokenUntil,3);
+  G.time=15;G.stagger(m,1);assert.equal(m.brokenUntil,18);
+});
+test('brute warns for four or seven impacts at the half health boundary, break cancels both',()=>{
+  for(const [ratio,count] of [[.5,4],[.499,7]]){
+    const {G}=combatPair('ice');
+    const m=G.spawn('brute',G.p.x+2,G.p.z,{boss:1,rar:3});
+    m.hp=m.max*ratio;m.bi=2;
+    assert.equal(G.bossMove(m,2),true);
+    assert.equal(G.texts.at(-1).t,'Địa chấn ×'+count);
+    const pending=G.later.filter(a=>a.action?.owner===m);
+    assert.equal(pending.length,count);
+    pending[0].f();
+    assert.equal(G.areas.length,1);
+    assert.equal(G.areas[0].l,1);
+    G.stagger(m,1);
+    assert.equal(G.later.length,0);assert.equal(G.areas.length,0);
+  }
 });

@@ -153,9 +153,33 @@ PR #19 merged at 364f57a. Both jobs passed in [52006496328](https://github.com/q
 - C-02/03 partial. Shared cast IDs and phase events, 42% release, recovery and cancellation. Costs commit at start. Block melee and several area effects through walls. No interpolation, dodge refund or full enemy AoE audit yet.
 - Local node --test tests/*.test.mjs passed 87/87 including 30/60/120 simulated render rates, wall and telegraph regressions. Browser smoke adds quick press checks. Verify PR jobs before merging. No physical device claims.
 
+## Checkpoint 19 — Ice prototype
+
+PR #20 merged at fe8e27d, both jobs passed in run 52007011747. Batch work on combat/class-prototypes with one PR at the end per user preference. Ice basic hits refresh target marks for 4s, capped at five. Orbit brightens on last marked target. Nova consumes five for +50% direct and 25% base splash within 2.5 plus radius, blocked by walls. Local targeted test passed, including hard wall, expiry and repeated Nova. Provisional tuning. Boss stagger and physical mobile validation pending.
+
+## Checkpoint 20 — Warrior and combat cues
+
+Shield release opens 150 ms perfect block for one live source in a 120° frontal arc. Perfect costs 15/100, enables one +50% basic hit within 2s. Normal block costs 25 for 60% mitigation. Recharge 20/s outside shield. Source-less hazards bypass guard. HUD shows guard, riposte and Ice charge. Local 90/90 tests pass. Prototype needs touch, boss and balance validation.
+
+## Checkpoint 21 — Camp practice
+
+Camp → Chỉ số → Bia tập. Simulate basic attacks against one stationary target using a cloned profile and fixed seed. Report 15/30/60s DPS, opening damage, direct/secondary totals, attacks, hits and crits. Local suite 91/91 includes five classes, three seeds, repeatability and unchanged live state. Browser checks now exercise 15s report. Pending final batch CI. Does not simulate manual rotation, moving groups or real devices.
+
+## Checkpoint 22 — Wall checks
+
+Work started while #21 runs. Hard walls stop hostile melee, landing damage, hostile blasts, fire spread and ground storm placement. Low scenery remains passable for attacks. Targeted Grid regression passed. Branch based on #21 head, compare against merged main before opening PR.
+
+## Checkpoint 23 — Boss break
+
+Boss freeze and stun now build stagger. Ice shatter adds 40%, Warrior riposte adds 35%. At threshold cancel pending owned attacks and telegraphs for a 3s opening, with 12s immunity afterward. HUD shows build-up and timers. Preserve fire explosions. Local 93/93 passed, including previous telegraph cancellation and new duration/recovery boundaries. Balance and mobile readability remain provisional.
+
+## Checkpoint 24 — Brute phase warning
+
+Show quake count on windup. At 50% HP there are four impacts, below 50% there are seven. New test checks the boundary, one second telegraph and cancellation of visible and scheduled attacks in both phases. Local syntax and 94/94 tests passed.
+
 ## Next checkpoint (highest priority)
 
-G1 Ice shatter and Warrior parry prototypes with player cues and deterministic tests. Follow with dummy reports, remaining LOS, stagger and device playtesting. Preserve saves.
+Finish batch CI after #21. Keep branch pushes and handoffs ahead of CI. Check physical devices and tune before closing G1.
 
 ## Open constraints
 

@@ -1,4 +1,5 @@
 // Panels and the bars around the screen. All panels pause the game.
+import {practice} from './practice.js';
 import * as D from './data.js';
 import { play, mute, sound } from './sfx.js';
 const $ = i => document.getElementById(i), { SKILLS, SUP, SLOTS, EQ, GEAR, RAR, RCOL, TREE, ZONES, CUR, ATTR, BR, MOBS } = D, fmt = D.short, cap = (r, t) => t.max === Infinity ? `${r}` : `${r}/${t.max}`;
@@ -45,8 +46,14 @@ export class UI {
   // ---- every frame ----
   hud(G) {
     const { p, s, P } = G, set = (e, k, v) => { if (e['_' + k] !== v) { e['_' + k] = v; k === 't' ? e.textContent = v : e.style.setProperty(k, v); } }; set($('life'), '--v', (p.life / s.maxLife).toFixed(3)); set($('mana'), '--v', (p.mana / s.maxMana).toFixed(3)); set($('life'), '--e', s.maxEs ? (p.es / s.maxEs).toFixed(3) : 0); set($('lt'), 't', `${fmt(Math.min(Math.ceil(p.life), Math.round(s.maxLife)))}/${fmt(s.maxLife)}${s.maxEs >= 1 ? `\n+${fmt(p.es)}` : ''}`); set($('mt'), 't', `${fmt(Math.floor(p.mana))}/${fmt(s.maxMana)}`); set($('xp'), '--v', (P.xp / D.need(P.lv)).toFixed(4)); set($('lv'), 't', 'Cấp ' + P.lv);
+    const marks=G.frostMarks();
+    const cue=D.champ==='warrior' && G.sk.shield ? 'Thủ '+Math.floor(p.guardMeter??100)+'/100'+(p.riposteUntil>G.time?' · Phản công':'') :
+      marks ? 'Băng '+marks+'/5'+(marks===5 && G.sk.nova?' · '+SKILLS.nova.n:'') : '';
+    set($('combat-cue'),'t',cue);
     for (const b of this.bs) { const id = P.bar[b.dataset.s], o = G.sk[id]; if (b._id !== id) { b._id = id; b.firstChild.innerHTML = id ? ico(SKILLS[id].i) : ''; b.title = id ? SKILLS[id].n : 'Trống'; } const c = o && p.cd[id] > 0 ? p.cd[id] / o.cd : 0; set(b, '--c', c.toFixed(2)); set(b.children[1], 't', p.cd[id] > .95 ? Math.ceil(p.cd[id]) : ''); const no = !!o && !s.k_blood && p.mana < o.cost; if (b.dataset.s === 'lmb' && b._au !== P.auto) { b._au = P.auto; b.classList.toggle('auto', P.auto); b.title = P.auto ? 'Tự đánh đang bật' : 'Tự đánh đang tắt'; } if (b._no !== no) { b._no = no; b.classList.toggle('no', no); } }
-    [0, 1].forEach(i => { set($('f' + i).children[1], 't', p.flask[i]); set($('f' + i), '--c', p.fT[i] > 0 ? (p.fT[i] / 2.2).toFixed(2) : 0); }); const B = G.boss && G.boss.awake && !G.boss.dead ? G.boss : null; if (this.bo !== !!B) { this.bo = !!B; $('boss').hidden = !B; } if (B) { set($('bn'), 't', B.name); set($('boss'), '--v', Math.max(0, B.hp / B.max).toFixed(3)); }
+    [0, 1].forEach(i => { set($('f' + i).children[1], 't', p.flask[i]); set($('f' + i), '--c', p.fT[i] > 0 ? (p.fT[i] / 2.2).toFixed(2) : 0); }); const B = G.boss && G.boss.awake && !G.boss.dead ? G.boss : null; if (this.bo !== !!B) { this.bo = !!B; $('boss').hidden = !B; } if (B) { const status=B.brokenUntil>G.time?'Choáng '+Math.ceil(B.brokenUntil-G.time)+'s':
+      B.recoverUntil>G.time?'Hồi '+Math.ceil(B.recoverUntil-G.time)+'s':'Choáng '+Math.floor((B.stagger||0)*100)+'%';
+      set($('bn'), 't', B.name+' · '+status); set($('boss'), '--v', Math.max(0, B.hp / B.max).toFixed(3)); }
     if (G.core) this.siege(G, set); set($('ob'), 't', this.goal(G)); const pt = P.pts ? String(P.pts) : ''; set($('pt'), 't', pt); if (this.ptz !== !pt) { this.ptz = !pt; $('pt').hidden = !pt; } if (this.d) { this.d = false; const n = D.owned(P).filter(it => D.ready(P, it)).length; $('bt').hidden = !n; $('bt').textContent = n; $('et').hidden = !Object.keys(D.BOARD).some(id => P.ess >= D.price(id, P.st[id] || 0)); if (this.on) this.draw(); }
   }
   goal(G) { const { z, P, wave: w } = G; if (w?.def && G.p.dead && !w.over) return `Trở lại sau ${Math.ceil(G.p.back)} giây`; if (w) return w.on ? `Đợt ${w.n}: còn ${w.q.length + G.mobs.filter(m => !m.dead).length} quái` : `Đợt ${w.n + 1} sau ${Math.ceil(w.t)} giây`; if (z.kind === 'camp') return P.done.grave ? 'Chọn vùng tiếp theo ở bia đá xanh' : 'Tới bia đá xanh, mở bản đồ, vào Nghĩa Địa Sương'; return G.cleared ? 'Bước vào cổng sáng để về trại' : `Tìm và hạ ${z.boss.n}`; }
@@ -128,6 +135,24 @@ export class UI {
     const G = this.G, P = G.P, s = G.s, o = G.sk.basic, one = v => v >= 100 ? fmt(v) : (Math.round(v * 10) / 10).toLocaleString('vi'); $('ess').textContent = fmt(Math.floor(P.ess)) + ' Tinh Hoa'; const val = (id, r) => Object.entries(D.BOARD[id].m).map(([k, f]) => D.line(k, f(r))).join(', ');
     $('buyn').innerHTML = [[1, '×1'], [10, '×10'], [1e4, 'Tối đa']].map(([n, t]) => `<button data-n="${n}" class="${this.n === n ? 'pri' : ''}">${t}</button>`).join('');
     $('sb').innerHTML = D.BG.map(([n, c], g) => `<section style="--c:${c}"><h3>${n}</h3>${Object.entries(D.BOARD).filter(q => q[1].g === g).map(([id, b]) => { const r = P.st[id] || 0; let [k, cost] = D.quote(P, id, this.n); const can = P.ess >= cost; return `<article data-b="${id}">${ico(b.i)}<div><h4>${b.n}<b>${r}</b></h4><p>${r ? val(id, r) : 'Chưa nâng'}</p><p class="up">▸ ${val(id, r + k)}</p></div><button data-buy="${id}" ${can ? '' : 'disabled'} aria-label="Nâng ${b.n} thêm ${k} bậc, tốn ${fmt(cost)} Tinh Hoa">▲ +${k}<small>${fmt(cost)}</small></button></article>`; }).join('')}</section>`).join('');
+    const lab=$('practice');
+    lab.hidden=G.z.kind!=='camp';
+    lab.innerHTML='<h4>Bia tập · Đánh thường</h4><p class="dim">Một mục tiêu đứng yên, không giáp. Dùng trang bị hiện tại, không nhận thưởng.</p>'+
+      [15,30,60].map(t=>'<button data-seconds="'+t+'">'+t+' giây</button>').join(' ')+
+      '<div role="status"></div>';
+    lab.onclick=e=>{
+      const seconds=Number(e.target.closest('button')?.dataset.seconds);
+      if (!seconds) return;
+      const audio=sound.on;
+      try {
+        sound.on=false;
+        const r=practice(G,seconds);
+        lab.lastElementChild.innerHTML=L('Kết quả · '+seconds+' giây',[
+          ['DPS',one(r.dps)],['3 giây đầu',one(r.opening)],['Trực tiếp',one(r.direct)],
+          ['Sát thương phụ',one(r.secondary)],['Lượt đánh',r.casts],['Đòn trúng',r.hits],['Chí mạng',r.crit]
+        ]);
+      } finally { sound.on=audio; }
+    };
     const p = $('p-stat'); p.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.n) { this.n = +b.dataset.n; play('ui'); this.stat(); } else if (b.dataset.buy) { G.buyStat(b.dataset.buy, this.n); this.tipOff(); this.stat(); } };
     p.onpointerover = e => { const b = e.target.closest?.('[data-b]'); if (!b || e.pointerType === 'touch') { this.tipOff(); return; } const id = b.dataset.b, d = D.BOARD[id], r = P.st[id] || 0; this.tipHtml(`<h3>${d.n}</h3><p class="dim">Bậc ${r}, nâng không giới hạn</p><h4>Đang có</h4><p>${r ? val(id, r) : 'Chưa có gì'}</p><h4>Bậc sau</h4><p class="up">${val(id, r + 1)}</p><h4>Bậc ${r + 10}</h4><p>${val(id, r + 10)}</p><p class="dim">Giá bậc sau: ${fmt(D.price(id, r))} Tinh Hoa${['cs', 'crit', 'res', 'soul', 'mf'].includes(id) ? '. Chỉ số này tiến dần tới một mức trần, càng cao càng tăng chậm' : ''}</p>`, b); };
     $('sta').innerHTML = '<h4>Chỉ số từ quái đã hạ</h4>' + Object.entries(ATTR).map(([k, a]) => { const v = P.soul[k]; return `<article style="--c:${a.c}">${ico({ str: 'blade', vit: 'heart', dex: 'wind', int: 'drop', end: 'body' }[k])}<div><h3>${a.n}<b>${one(v)}</b></h3><p>${v ? Object.entries(a.f(v)).filter(q => q[1] >= .05).map(([q, x]) => D.line(q, x < 10 ? Math.round(x * 10) / 10 : x)).join(', ') || 'Mới bắt đầu' : 'Tăng ' + a.d}</p><small>${MOBS[a.from].n}, đã hạ ${fmt(P.kinds[a.from] || 0)}</small></div></article>`; }).join('') + `<p class="dim">Quái cao hơn một cấp cho thêm 10% chỉ số${G.lv ? `, vùng này đang là ×${D.soulPow(G.lv).toFixed(1)}` : ''}. Quái cũng để lại Tinh Hoa để nâng bảng bên trái.</p>`;
