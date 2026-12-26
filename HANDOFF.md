@@ -157,9 +157,13 @@ PR #19 merged at 364f57a. Both jobs passed in [52006496328](https://github.com/q
 
 PR #20 merged at fe8e27d, both jobs passed in run 52007011747. Batch work on combat/class-prototypes with one PR at the end per user preference. Ice basic hits refresh target marks for 4s, capped at five. Orbit brightens on last marked target. Nova consumes five for +50% direct and 25% base splash within 2.5 plus radius, blocked by walls. Local targeted test passed, including hard wall, expiry and repeated Nova. Provisional tuning. Boss stagger and physical mobile validation pending.
 
+## Checkpoint 20 — Warrior and combat cues
+
+Shield release opens 150 ms perfect block for one live source in a 120° frontal arc. Perfect costs 15/100, enables one +50% basic hit within 2s. Normal block costs 25 for 60% mitigation. Recharge 20/s outside shield. Source-less hazards bypass guard. HUD shows guard, riposte and Ice charge. Local 90/90 tests pass. Prototype needs touch, boss and balance validation.
+
 ## Next checkpoint (highest priority)
 
-Add Warrior guard and riposte with tests. Open PR only after batch.
+Next add camp DPS report before batch PR.
 
 ## Open constraints
 

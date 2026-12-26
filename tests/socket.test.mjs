@@ -976,3 +976,28 @@ test('ice marks cap, expire independently and shatter once inside sight',async()
   m.x=4.9;other.x=6.1;m.z=other.z=5.5;G.hit(m,'nova');assert.equal(other.hp,after);
   G.enter('camp');assert.equal(G.frostMarks(),0);
 });
+test('guard requires facing and stamina, parry protects once and grants one riposte',()=>{
+  const {G,m}=combatPair('warrior'),p=G.p;
+  G.learn('shield');p.ang=0;p.inv=0;
+  G.go('shield',m,0,G.sk.shield);
+  const life=p.life;
+  m.z=p.z-1;assert.equal(G.block(m),0);
+  m.z=p.z+1;m.unblockable=true;assert.equal(G.block(m),0);
+  m.unblockable=false;G.hurt(10,false,m);
+  assert.equal(p.life,life);assert.equal(p.guardMeter,85);
+  assert.equal(G.block(m),.6);assert.equal(p.guardMeter,60);
+  assert.ok(p.riposteUntil>G.time);
+  G.hit(m,'basic');G.hit(m,'basic');
+  assert.equal(G.texts.filter(x=>x.t==='Phản công').length,1);
+  p.guardMeter=10;assert.equal(G.block(m),0);
+  p.shield=0;G.tick(.05);assert.equal(p.guardMeter,11);
+});
+test('guard window ends at 150ms and travel clears riposte',()=>{
+  const {G,m}=combatPair('warrior'),p=G.p;
+  G.learn('shield');p.ang=0;
+  G.go('shield',m,0,G.sk.shield);G.time+=.15;
+  assert.equal(G.block(m),.6);
+  G.go('shield',m,0,G.sk.shield);G.time+=.149;
+  assert.equal(G.block(m),1);G.enter('camp');
+  assert.equal(p.riposteUntil,0);
+});
