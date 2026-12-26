@@ -55,3 +55,5 @@ npm run bots
 npm run fps
 node look.mjs
 ```
+
+`npm run test:browser` runs bounded Chromium save and controls smoke checks after `npx playwright install chromium`. These are CI gates. `check` and `bots` are longer exploratory checks; a failed assertion, page error, exception or missed bot goal now returns nonzero. Mobile coverage is Chromium emulation, not real-device validation.

@@ -1,0 +1,92 @@
+// Bounded desktop and emulated mobile integration checks, using actual game assets.
+import assert from 'node:assert/strict';
+import { chromium, serve } from '../gshot.mjs';
+const server=await serve(); let browser;
+const url='http://localhost:'+server.address().port+'/index.html';
+const key='vinhhan.save.v7.ice';
+try {
+  browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+  for(const mobile of [false,true]){
+    const context=await browser.newContext(mobile?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:800}});
+    try{
+      const page=await context.newPage(),errors=[];
+      page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message)});
+      page.setDefaultTimeout(30000);
+      const press=sel=>mobile?page.tap(sel):page.click(sel);
+      const choose=async()=>{
+        await page.waitForSelector('body.ready #pick:not([hidden])',{timeout:120000});
+        await press('#play');
+        await page.waitForFunction(()=>!dbg.lobby(),null,{timeout:120000});
+        if(await page.isVisible('#p-help'))await press('#go');
+      };
+      await page.goto(url,{timeout:120000});
+      await choose();
+      // Relocate only the test hero to a clear 7x7 section of the real camp grid.
+      const clearCamp=()=>page.evaluate(()=>{
+        const {g,p}=game;
+        for(let z=4;z<g.n-4;z++)for(let x=4;x<g.n-4;x++){
+          let clear=true;
+          for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++)if(g.at(x+dx,z+dz))clear=false;
+          if(clear){p.x=x+.5;p.z=z+.5;game.input.go=null;return [p.x,p.z];}
+        }
+        throw Error('No clear camp fixture');
+      });
+      const moved=origin=>page.waitForFunction(([x,z])=>Math.hypot(game.p.x-x,game.p.z-z)>.6,origin);
+      const released=()=>page.waitForFunction(()=>!dbg.ui.pad&&Math.hypot(game.input.dx,game.input.dz)<.001);
+      const origin=await clearCamp();
+      if(mobile){
+        const stick=await page.locator('#stick').boundingBox();assert.ok(stick);
+        const x=stick.x+stick.width/2,y=stick.y+stick.height/2;
+        const cd=await context.newCDPSession(page);
+        const touch=(type,touchPoints)=>cd.send('Input.dispatchTouchEvent',{type,touchPoints});
+        for(const end of ['touchEnd','touchCancel']){
+          const pos=await clearCamp();
+          await touch('touchStart',[{x,y,id:1}]);
+          await touch('touchMove',[{x:x+stick.width*.35,y:y-5,id:1}]);
+          await moved(pos);
+          await touch(end,[]);
+          await released();
+        }
+        const auto=await page.evaluate(()=>game.P.auto);
+        await press('.sl[data-s=lmb]');
+        assert.notEqual(await page.evaluate(()=>game.P.auto),auto);
+      }else{
+        await page.keyboard.down('w');
+        try{await moved(origin)}finally{await page.keyboard.up('w')}
+        await released();
+        const item=await page.evaluate(async()=>{
+          const D=await import('/data.js');
+          const item=D.rollItem(D.rng(42),3,0,2);
+          D.put(game.P,item);return {id:item.id,slot:item.slot};
+        });
+        await page.keyboard.press('i');
+        await page.waitForSelector('#p-bag:visible');
+        const time=await page.evaluate(()=>game.time);
+        await page.waitForTimeout(300);
+        assert.equal(await page.evaluate(()=>game.time),time);
+        await press('#grid [data-b="'+item.id+'"]');
+        await press('[data-a=on]');
+        assert.equal(await page.evaluate(slot=>game.P.eq[slot]?.id,item.slot),item.id);
+        await page.keyboard.press('Escape');
+        assert.equal(await page.isVisible('#p-bag'),false);
+      }
+      const skill=mobile?'a_cs':'a_dmg';
+      if(mobile)await press('#menu [data-open=tree]');else await page.keyboard.press('k');
+      await page.waitForSelector('#p-tree:visible');
+      const points=await page.evaluate(()=>game.P.pts);
+      await press('[data-u='+skill+']');
+      assert.equal(await page.evaluate(skill=>game.P.rank[skill],skill),1);
+      assert.ok(await page.evaluate(()=>game.P.pts)<points);
+      if(mobile)await press('#p-tree .x');else await page.keyboard.press('Escape');
+      await page.waitForFunction(({key,skill})=>{
+        const raw=localStorage.getItem(key);return raw&&JSON.parse(JSON.parse(raw).payload).rank[skill]===1;
+      },{key,skill});
+      if(mobile)assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.reload({timeout:120000});
+      await choose();
+      assert.equal(await page.evaluate(skill=>game.P.rank[skill],skill),1);
+      assert.deepEqual(errors,[]);
+      console.log('PASS: '+(mobile?'emulated mobile touch/end/cancel/auto/skill/reload/viewport':'desktop keyboard/inventory/equip/pause/skill/reload'));
+    }finally{await context.close()}
+  }
+}finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve))}
