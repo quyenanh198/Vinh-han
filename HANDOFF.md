@@ -165,9 +165,13 @@ Shield release opens 150 ms perfect block for one live source in a 120° frontal
 
 Camp → Chỉ số → Bia tập. Simulate basic attacks against one stationary target using a cloned profile and fixed seed. Report 15/30/60s DPS, opening damage, direct/secondary totals, attacks, hits and crits. Local suite 91/91 includes five classes, three seeds, repeatability and unchanged live state. Browser checks now exercise 15s report. Pending final batch CI. Does not simulate manual rotation, moving groups or real devices.
 
+## Checkpoint 22 — Wall checks
+
+Work started while #21 runs. Hard walls stop hostile melee, landing damage, hostile blasts, fire spread and ground storm placement. Low scenery remains passable for attacks. Targeted Grid regression passed. Branch based on #21 head, compare against merged main before opening PR.
+
 ## Next checkpoint (highest priority)
 
-Verify one final batch PR for checkpoints 19–21, merge after green. Continue boss stagger, LOS, class tuning and device validation. Push feature commits with handoffs to a branch before opening the next batch PR.
+Add stagger, then verify full local suite and run final CI.
 
 ## Open constraints
 

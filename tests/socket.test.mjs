@@ -1018,3 +1018,20 @@ test('camp practice is seeded, does not save or change live state and covers all
     assert.throws(()=>practice(G,600));
   }
 });
+
+test('walls stop storm placement, hostile melee, blast and fire splashes',async()=>{
+  const {Grid}=await import('../game/layout.js');
+  for(const wall of [1,2]){
+    const {G,m}=combatPair('ice');G.g=new Grid(12);G.g.a.fill(0);
+    G.g.a[G.g.i(5.5,5.5)]=wall;
+    G.p.x=4.9;m.x=6.1;m.z=G.p.z=5.5;
+    G.learn('storm');G.go('storm',m,Math.PI/2,G.sk.storm);
+    assert.equal(G.areas[0].x<5,wall===1);
+    let hits=0;G.harm=()=>hits++;
+    m.ang=-Math.PI/2;G.strike(m,2);G.blast(m.x,m.z,3,10,false);
+    assert.equal(hits,wall===1?0:2);
+    const q=G.spawn('warrior',4.9,5.5);q.hp=q.max=10000;
+    G.mar(m,D.CHAMPS.fire,10,1,100000);
+    assert.equal(q.hp<q.max,wall===2);
+  }
+});
