@@ -118,12 +118,19 @@ At each continuation: read this file and the relevant roadmap section, fetch/ver
 - Executor interruption prevented prior draft push; confirmed branch remained at main before rebuilding. Local test results unavailable. Require syntax/domain/sim and both browser steps green before merge; emulation is not a real mobile device test.
 - Next: historical v1–6 migration fixtures, reproducible dependency lock and evidence-based G0 acceptance checklist. Full click/bot suite, real mobile devices and live fixed timestep remain unverified.
 
+## Checkpoint 14 — Phase 0: historical save regressions (F-06)
+
+- Baseline main `26bfdb3ea0f765af1bf2cc1f0660c9d5ac3f2961` (PR #15 merged; CI run 51971827878 both jobs succeeded: syntax, 66 domain tests, five simulation smokes, real save browser and desktop/mobile emulated controls). Executor back online, source-only workspace synced; baseline 66/66 passed locally.
+- Five dedicated migration regression cases added: v2–v4 use historical repository click fixture shapes; v5–v6 are explicit synthetic examples, not archived player saves. Existing v1 historical case and synthetic v1–v6 matrix remain.
+- Tests cover repeated migration determinism; preservation of profile counters, soul, currency and tier; v2 stack/equip merges; v3 removed skills/support refunds; v4 essence conversion; v5–v6 preservation; point budget; byte-identical legacy storage after v7 write; valid roundtrip and unchanged autosave. No production code changes or actual user saves touched.
+- Local verification: 71/71 domain tests, all JS syntax checks, five 10-tier numerical simulation smokes passed. Browser not run locally (source-only assets absent); require both CI jobs green prior to merge. No production deploy. Actual archived saves beyond repo fixtures remain unavailable; real device testing not performed.
+
 ## Next checkpoint (highest priority)
 
-1. Confirm checkpoint 13 full CI; fix failures before merge and record actual results.
-2. F-06: historical migration fixtures v1–6 with preservation and repeatability assertions.
-3. Add reproducibly generated dependency lock and G0 acceptance checklist with evidence and explicit gaps.
-4. G0 gate only after required correctness/save checks pass; then G1 Ice/Warrior combat slice.
+1. Confirm checkpoint 14 full CI; fix failures before merge and record actual results.
+2. Generate dependency lock reproducibly (no cached Playwright package locally; do not fabricate lock).
+3. Create G0 acceptance checklist from roadmap with evidence and explicit gaps. Complete blocking gaps before G1. Live fixed timestep remains T-01; diagnostic replay is not production parity.
+4. G1 Ice/Warrior combat slice.
 
 ## Open constraints
 
