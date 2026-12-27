@@ -1,5 +1,7 @@
 import {quality} from './quality.js';
 import {makeClock} from './clock.js';
+import {frameMeter} from './frame-meter.js';
+const meter=frameMeter();
 const clock=makeClock();
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -33,6 +35,7 @@ const size = () => { w = innerWidth; h = innerHeight; R.setPixelRatio(qual); R.s
 
 const qualitySelect=$('quality');
 function applyQuality(key) {
+  meter.reset();
   const settings=quality(key,touch,devicePixelRatio,localStorageGet('qual'),calm);
   qualitySelect.value=settings.mode;
   fx.quality=settings;
@@ -257,21 +260,49 @@ const travel = id => {
     veilTimer=setTimeout(()=>{veilTimer=null;$('veil').classList.remove('on');},120);
   },260);
 };
+let nextReport=0, measuredInstance=-1;
+function updateMeter(t) {
+  if (!ui.fps) {
+    if (measuredInstance!==-1) {
+      meter.reset();
+      measuredInstance=-1;
+      $('fps').textContent='';
+    }
+    return;
+  }
+  if (G.instance!==measuredInstance) {
+    meter.reset();
+    measuredInstance=G.instance;
+    nextReport=0;
+  }
+  meter.frame(t);
+  if (t<nextReport) return;
+  nextReport=t+500;
+  const {fps,frame,tick}=meter.report();
+  const ms=n=>n===null?'–':n.toFixed(1);
+  $('fps').textContent=fps===null?'Đang đo…':
+    Math.round(fps)+' FPS · '+frame.count+' khung · >250 ms ×'+frame.stalls+
+    '\nP95 khung '+ms(frame.p95)+' ms · bước '+ms(tick.p95)+' ms';
+  $('fps').style.whiteSpace='pre-line';
+}
 function frame(t) {
-  requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.05, raw); last = t; if (window.hold) {clock.reset();return;} if (lobby) { clock.reset(); fx.update(dt); drawLobby(dt); comp.render(); return; } const paused = ui.on || document.hidden || travelTimer!==null; if (!paused) {
+  requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.05, raw); last = t; if (window.hold) {meter.pause();clock.reset();return;} if (lobby) { meter.pause(); clock.reset(); fx.update(dt); drawLobby(dt); comp.render(); return; } const paused = ui.on || document.hidden || travelTimer!==null; if (!paused) {
+    updateMeter(t);
     const instance=G.instance;
     clock.advance(raw,step=>{
       control();
+      const start=ui.fps?performance.now():0;
       G.tick(step);
+      if(ui.fps)meter.tick(performance.now()-start);
       return G.instance===instance&&!ui.on&&!lobby&&travelTimer===null;
     });
     fx.update(dt); draw(dt);
-  } else { clock.reset(); if(ui.on)draw(0); } comp.render(); overlay(); ui.hud(G, dt);
-  if (fx.quality.mode==='auto' && raw < .25 && !paused) { if (raw > 1 / 45) slow++; else fast++; if (slow + fast > 150) { if (slow > 95 && qual > .75) { qual = Math.max(.7, qual - .2); size(); } slow = fast = 0; } } $('fps').textContent = ui.fps ? Math.round(1 / Math.max(.001, ema = ema * .95 + raw * .05)) + ' khung/giây' : '';
+  } else { meter.pause(); clock.reset(); if(ui.on)draw(0); } comp.render(); overlay(); ui.hud(G, dt);
+  if (fx.quality.mode==='auto' && raw < .25 && !paused) { if (raw > 1 / 45) slow++; else fast++; if (slow + fast > 150) { if (slow > 95 && qual > .75) { qual = Math.max(.7, qual - .2); size(); } slow = fast = 0; } }
 }
-let ema = .016;
+
 (async () => {
   const say = t => { $('load').querySelector('p').textContent = t; }; say('Đang gọi người chết dậy…'); let last0 = localStorageGet('last'); if (!D.CHAMPS[last0]) last0 = 'ice'; const [mb] = await Promise.all([fetch('mobs.json').then(r => r.json()), model(last0), World.loadProps()]); for (const k in mb) crowds[k] = new Crowd(mb[k], k === 'king' ? 4 : k === 'brute' ? 40 : 130, scene);
   const P = load(last0) || fresh(last0); D.use(last0); tint(); paint();
-  ui = new UI(); G = new Game(fx, ui, P); ui.init(G, { chests: () => chests, travel, use, clearControls, save, mouse, toLobby, choose, onPick:pickSave, reset:resetProfile }); bindSaveUI(); G.levels = levels; G.onEnter = onEnter; G.onLeave = onLeave; G.save = save; size(); G.enter('camp'); toLobby(); $('load').remove(); for (const k in D.CHAMPS) model(k); document.body.classList.add('ready'); setInterval(flushSave, 15000); addEventListener('pagehide', flushSave); document.addEventListener('visibilitychange',()=>{last=performance.now(); clearControls(); if(document.hidden)flushSave();}); window.game = G; Object.assign(window, { dbg: { fx, scene, R, comp, cam, draw, overlay, ui, travel, actors, choose, load, setZoom, zoom: () => zoom, lobby: () => lobby } }); requestAnimationFrame(t => { last = t; frame(t); });
+  ui = new UI(); G = new Game(fx, ui, P); ui.init(G, { chests: () => chests, travel, use, clearControls, save, mouse, toLobby, choose, onPick:pickSave, reset:resetProfile }); bindSaveUI(); G.levels = levels; G.onEnter = onEnter; G.onLeave = onLeave; G.save = save; size(); G.enter('camp'); toLobby(); $('load').remove(); for (const k in D.CHAMPS) model(k); document.body.classList.add('ready'); setInterval(flushSave, 15000); addEventListener('pagehide', flushSave); document.addEventListener('visibilitychange',()=>{meter.pause();last=performance.now(); clearControls(); if(document.hidden)flushSave();}); window.game = G; Object.assign(window, { dbg: { meter, fx, scene, R, comp, cam, draw, overlay, ui, travel, actors, choose, load, setZoom, zoom: () => zoom, lobby: () => lobby } }); requestAnimationFrame(t => { last = t; frame(t); });
 })().catch(e => { console.error(e); $('load').querySelector('p').textContent = 'Không tải được game. Hãy tải lại trang.'; });

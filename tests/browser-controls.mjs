@@ -73,7 +73,10 @@ try {
       await press('#menu [data-open=help]');
       await page.selectOption('#quality','low');
       assert.equal(await page.evaluate(()=>game.fx.quality.trails),false);
+      await press('#fpsb');
       await press('#go');
+      await page.waitForFunction(()=>dbg.meter.report().tick.count>0 &&
+        document.querySelector('#fps').textContent.includes('P95'));
       const skill=mobile?'a_cs':'a_dmg';
       if(mobile)await press('#menu [data-open=tree]');else await page.keyboard.press('k');
       await page.waitForSelector('#p-tree:visible');
@@ -81,6 +84,9 @@ try {
       await press('#practice [data-seconds="15"]');
       assert.match(await page.locator('#practice [role=status]').innerText(),/DPS/);
       await press('#p-stat [data-tab=tree]');
+      const snapshot=await page.evaluate(()=>dbg.meter.report());
+      assert.ok(snapshot.frame.count>0 && snapshot.frame.p95>0);
+      console.log('Frame smoke (emulated, not device acceptance)',mobile,snapshot);
       const points=await page.evaluate(()=>game.P.pts);
       await press('[data-u='+skill+']');
       assert.equal(await page.evaluate(skill=>game.P.rank[skill],skill),1);
