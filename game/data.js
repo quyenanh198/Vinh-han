@@ -67,10 +67,11 @@ export function rollMods(it, R, keep = false) {
   for (let t = 0; t < 60 && it.mods.length < n; t++) { const a = R.pick(AFF), side = it.mods.filter(m => m[2] === a[1]).length; if (!a[5].includes(slotOf(it.slot)) || it.mods.some(m => m[0] === a[0]) || side >= (it.rar === 1 ? 1 : 3)) continue; const lv = it.ilvl * R.r(.55, 1), v = R.r(a[2], a[3]) + a[4] * (lv - 1); it.mods.push([a[0], a[0] === 'crit' || a[0] === 'lr' ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v)), a[1]]); }
   it.n = title(it); return it;
 }
-export function rollItem(R, ilvl, bonus = 0, force = -1) {
+// The class comes from the profile that receives the item, never from the class shown on screen.
+export function rollItem(R, ilvl, bonus = 0, force = -1, hero = champ) {
   const k = 1 + bonus / 100, q = R(); let rar = force >= 0 ? force : q < .010 * k ? 3 : q < .10 * k ? 2 : q < .42 * k ? 1 : 0;
-  if (rar === 3) { const u = R.pick(UNI); return { id: uid++, t: 'gear', slot: u.slot, rar, ilvl, n: u.n, base: GEAR[u.slot].n, imp: {}, mods: Object.entries(u.m).map(([a, b]) => [a, a.startsWith('u_') || a === 'proj' ? b : Math.round(b * (1 + ilvl * .018)), 1]), d: u.d }; }
-  const slot = R.pick(ALL), tier = Math.min(2, (ilvl / 7 | 0)), [base, im] = GEAR[slot].b[Math.max(0, tier - (R() < .35 ? 1 : 0))], imp = {}; for (const a in im) imp[a] = Math.round(im[a] * (1 + ilvl * .045));
+  if (rar === 3) { const u = R.pick(uniquesOf(hero)); return { id: uid++, t: 'gear', slot: u.slot, rar, ilvl, n: u.n, base: gearOf(hero)[u.slot].n, imp: {}, mods: Object.entries(u.m).map(([a, b]) => [a, a.startsWith('u_') || a === 'proj' ? b : Math.round(b * (1 + ilvl * .018)), 1]), d: u.d }; }
+  const slot = R.pick(ALL), tier = Math.min(2, (ilvl / 7 | 0)), [base, im] = gearOf(hero)[slot].b[Math.max(0, tier - (R() < .35 ? 1 : 0))], imp = {}; for (const a in im) imp[a] = Math.round(im[a] * (1 + ilvl * .045));
   return rollMods({ id: uid++, t: 'gear', slot, rar, ilvl, n: base, base, imp, mods: [], c: 1 }, R);
 }
 export const rollGem = R => { const k = R.pick(Object.keys(SUP)); return { id: uid++, t: 'gem', k, n: 'Ngọc ' + SUP[k].n, rar: 0, c: 1 }; };
@@ -229,6 +230,13 @@ const skillBooks=freezeRules(Object.fromEntries(Object.entries(CHAMPS).map(([id,
   ]);
   return [id,Object.fromEntries(entries)];
 })));
+// Weapon names and the class weapon with a name of its own, one frozen book per champion.
+const gearBooks=freezeRules(Object.fromEntries(Object.entries(CHAMPS).map(([id,{weapon:w}])=>[id,{
+  gear:{...structuredClone(GEAR),weapon:{n:w?w[0]:KEEP.W.n,b:KEEP.W.b.map(([n,m],i)=>[w?w[1][i]:n,{...m}])}},
+  uniques:UNI.map((u,i)=>({...u,m:{...u.m},...(i===0&&w?{n:w[2],d:w[3]}:{})}))
+}])));
+export const gearOf = id => (gearBooks[Object.hasOwn(gearBooks,id)?id:'ice']).gear;
+export const uniquesOf = id => (gearBooks[Object.hasOwn(gearBooks,id)?id:'ice']).uniques;
 export const skillsOf = id => Object.hasOwn(skillBooks,id)?skillBooks[id]:skillBooks.ice;
 export function use(id) {
   champ = Object.hasOwn(CHAMPS,id) ? id : 'ice'; CH = CHAMPS[champ]; const S = skillsOf(champ), ice = champ === 'ice'; for (const k in SKILLS) { for (const q in SKILLS[k]) delete SKILLS[k][q]; Object.assign(SKILLS[k], S[k]); } Object.assign(STAT, KEEP.STAT, CH.stat); BR.forEach((b, i) => { b.n = CH.br[i]?.[0] || KEEP.BR[i].n; b.d = CH.br[i]?.[1] || KEEP.BR[i].d; });
