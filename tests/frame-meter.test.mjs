@@ -25,3 +25,33 @@ test('pause skips the resume gap, reset drops old settings, windows evict stale 
   assert.equal(m.report().fps,null);
   assert.equal(m.report().tick.count,0);
 });
+test('capture pairs the last 600 ticks with populations and isolates crowded samples',()=>{
+  const m=frameMeter();
+  const context={champ:'ice',zone:'grave',preset:'low',width:390,height:844,ratio:1,zoom:23,P:{private:'secret'}};
+  assert.equal(m.capture(context),null);
+  m.frame(0);
+  for(let i=1;i<=601;i++){
+    m.frame(i*16);
+    m.tick(i,i===1?200:i===600?100:i===601?101:99);
+  }
+  m.tick(NaN,130);m.tick(1,-1);
+  const report=m.capture(context);
+  assert.equal(report.tickMs.length,600);
+  assert.equal(report.tickMs[0],2);
+  assert.deepEqual(report.liveMobs.slice(-3),[99,100,101]);
+  assert.equal(report.frameMs.length,600);
+  assert.equal(report.ticksWith100PlusMobs.count,2);
+  assert.equal(report.ticksWith100PlusMobs.p95,601);
+  assert.equal(JSON.stringify(report).includes('secret'),false);
+  m.reset();
+  assert.equal(m.capture(context),null);
+  assert.equal(report.tickMs[599],601);
+});
+test('empty crowded subset has no p95 even if frame and tick sample counts differ',()=>{
+  const m=frameMeter();
+  m.frame(100);m.frame(110);m.frame(120);m.tick(3,1);
+  const r=m.capture({});
+  assert.equal(r.ticksWith100PlusMobs.p95,null);
+  assert.equal(r.summary.frame.count,2);
+  assert.equal(r.summary.tick.count,1);
+});
