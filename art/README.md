@@ -69,3 +69,5 @@ PNG RGBA 1254×1254. Bảng nguồn 2×2, bước danh nghĩa 627 px. Quầng c�
 ## Giữ thành và hướng dẫn
 
 [A-07 · Đội và kết quả](A-07/v01/README.md) · [A-08 · Hướng dẫn và 6 lỗi cần kiểm lại](A-08/v01/README.md). Dùng khung đo riêng, không chia đều atlas.
+
+[A-01 · So cầu và phá băng](A-01/v04/README.md) · [Kiểm kê PNG và nguồn](SOURCES.md).

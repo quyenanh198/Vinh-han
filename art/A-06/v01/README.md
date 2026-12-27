@@ -1,6 +1,6 @@
 # A-06 · Địa hình và chuyển pha
 
-Ba bản thiết kế raster 1536×1024 do ChatGPT tạo cho Vĩnh Hàn. Xem cảnh ở trên và so mẫu vật liệu, vật cản, bóng đen và tư thế ở dải dưới. Tham chiếu [vùng](../../../game/data.js) và [ngưỡng máu](../../../game/encounter.js). Tỷ lệ nhân vật được phóng đại để duyệt hình. Dùng kích thước, góc nhìn, đường đi và vùng trúng thật khi ghép.
+Ba bản thiết kế raster 1536×1024 do ChatGPT tạo cho Vĩnh Hàn. Xem cảnh ở trên và so mẫu vật liệu, vật cản, bóng đen và tư thế ở dải dưới. Tham chiếu [vùng](https://github.com/quyenanh198/Vinh-han/blob/098ef72ba7a9bd5986d5dfb90e7cea3f22e31c7b/game/data.js) và [ngưỡng máu](https://github.com/quyenanh198/Vinh-han/blob/098ef72ba7a9bd5986d5dfb90e7cea3f22e31c7b/game/encounter.js). Tỷ lệ nhân vật được phóng đại để duyệt hình. Dùng kích thước, góc nhìn, đường đi và vùng trúng thật khi ghép.
 
 | Cảnh | Đường đi và vật cản | Nhận diện trùm khi bỏ màu | Tín hiệu chuyển pha đề xuất |
 |---|---|---|---|
