@@ -4,6 +4,10 @@
 
 [Bản 02 · PNG tách lớp và điểm neo](LAYERS.md)
 
+[Bản 03 · Lớp Băng bổ sung, hướng khiên và Brute](COMBAT.md)
+
+[A-04 · Tài nguyên và đòn đặc trưng](A-04/v01/README.md) · [Đối chiếu 126 ảnh C-08](C08_REVIEW.md)
+
 ## A-00 · Nhận diện
 
 ![Năm nhân vật và bóng](A-00/v01/heroes.png)
@@ -59,5 +63,11 @@ PNG RGBA 1254×1254. Bảng nguồn 2×2, bước danh nghĩa 627 px. Quầng c�
 ## Kiểm tra và việc còn mở
 
 - Đã kiểm tra trực quan hình, số nhân vật và định dạng PNG. Hình dọc đã sửa từ sáu xuống năm cầu. Chưa có số liệu máy thật hoặc phép đo camera trong game.
-- ChatGPT tiếp tục các lớp còn thiếu A-01/02, thử hình nhỏ, A-03 Brute và pose, A-04 class, A-05 túi đồ và các gói sau. Chờ ảnh runtime cho phần đối chiếu. Không dùng mockup thay ảnh trước/sau.
+- [Giao diện và so đồ](A-05/v02/README.md) · [Vùng và trùm](A-06/v01/README.md). Chờ tích hợp và kiểm tra lại trên máy.
 - Claude giữ nguyên logic, tài sản đang chạy và save. Khi có bản tách, kiểm tra alpha trên nền sáng và tối, texture bleed, HUD ở tỷ lệ thật, chi phí vẽ, điểm phát và trạng thái giảm chuyển động. Ghi SHA và ảnh vào biên bản.
+
+## Giữ thành và hướng dẫn
+
+[A-07 · Đội và kết quả](A-07/v01/README.md) · [A-08 · Hướng dẫn và 6 lỗi cần kiểm lại](A-08/v01/README.md). Dùng khung đo riêng, không chia đều atlas.
+
+[A-01 · So cầu và phá băng](A-01/v04/README.md) · [Kiểm kê PNG và nguồn](SOURCES.md).
