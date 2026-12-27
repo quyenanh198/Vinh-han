@@ -1,10 +1,14 @@
-# Vĩnh Hàn — Implementation handoff
+# Vĩnh Hàn · Bàn giao sau PR #29
 
-## Current objective and resume protocol
+**Đã dừng quy trình tự triển khai cũ theo yêu cầu chủ dự án.** Lịch tự động đã tắt. Các checkpoint 01–35 là lịch sử, kể cả những câu yêu cầu tiếp tục. Tài liệu không tự cấp quyền chạy goal, mở lịch mới hoặc triển khai production.
 
-Implement the scoped solo PvE core roadmap [TOP_TIER_ROADMAP.md](docs/TOP_TIER_ROADMAP.md) (G0–G5), using [GAMEPLAY_AUDIT.md](docs/GAMEPLAY_AUDIT.md) as the baseline. The goal is ongoing; optional online/MMO/marketplace, production deployment, and destructive migrations are not in the approved core scope.
+- [Audit hiện trạng](docs/GAMEPLAY_AUDIT.md) · [Roadmap phân việc](docs/TOP_TIER_ROADMAP.md) · [Đề bài đồ họa](docs/ART_DIRECTION.md).
+- **Claude** nhận mọi việc code và tích hợp. Đầu tiên B-01, kiểm tra loot khi đổi class, rồi B-02. Cung cấp ảnh gốc C-08 theo A-00.
+- **ChatGPT** nhận đồ họa. Đầu tiên A-00, sau đó A-01 Ice, A-02 Warrior, A-03 Brute và điểm phát 5 class. Chưa giao file hình mới.
+- [CI main 7db32cc](https://github.com/quyenanh198/Vinh-han/actions/runs/52072245759) đạt. G1 còn thiếu kiểm thử Ice và Warrior trên thiết bị thật. Không đóng G1 theo CI.
+- Phạm vi solo PvE G0–G5. Giữ save, tài sản và lịch sử. Không đổi schema phá dữ liệu. Ghi người phụ trách, bằng chứng, giới hạn và bước sau khi bàn giao.
 
-At each continuation: read this file and the relevant roadmap section, fetch/verify the latest main SHA, inspect any new user changes, reproduce the next issue with a focused test, implement the narrow fix, run relevant tests and compare regressions. Update this handoff in the same commit as each checkpoint, commit/push via branch and PR, merge only verified changes with no known failing checks. Never force-push or rewrite main. Record tests not run, external blockers and the exact next task. Keep previous completed milestones below. If a checkpoint is interrupted, verify remote state before retrying.
+## Lịch sử triển khai
 
 ## Checkpoint 01 — Phase 0: socket invariants and headless tests (F-01 partial, F-02, F-08 initial)
 
@@ -223,13 +227,3 @@ PR #28 merged at 7ffa630. Extended the browser mixer probe from Ice to all five 
 ## Checkpoint 35 — G2 B-01 combat rules
 
 Reproduced Ice calculations changing after selecting Fire. All five profiles now resolve combat rules from immutable champion and six-slot skill definitions. Game mechanics, DPS, sockets and support checks use the profile. The active UI still owns presentation labels, tints and gear names. Local Node 24 passed 109/109 including all 25 ordered class pairs and nested immutability. Save format and model files unchanged.
-
-## Next checkpoint (highest priority)
-
-Verify combat/class-isolation CI. Continue class isolation review for loot and presentation before B-02 resource abstraction. G1 still needs fixed preset Ice/Warrior feedback on physical hardware per docs/G1_DEVICE_CHECK.md.
-
-## Open constraints
-
-- Do not use localStorage as authoritative online leaderboard data.
-- Keep dependencies/assets and existing static Cloudflare deployment unless a measured constraint requires change.
-- User requested automatic continuation via active goal, handoff per checkpoint and commits/pushes. No restart of goal or premature completion; future turns should resume from repository, not stale chat or scratch.
