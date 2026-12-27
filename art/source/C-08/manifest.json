@@ -1,6 +1,6 @@
 {
  "ticket": "C-08",
- "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63",
+ "sha": "7b32321242232b088e6df6eae277786eca45dc93",
  "device": "giả lập: Chrome trên máy Mac, không phải điện thoại thật",
  "browser": "159.0.8154.113",
  "reducedMotion": false,
@@ -25,7 +25,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-phase-2-quake-x7-and-line--1440x900-high-hud.webp",
@@ -40,7 +40,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-phase-2-quake-x7-and-line--1440x900-low-clean.webp",
@@ -55,7 +55,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-phase-2-quake-x7-and-line--1440x900-low-hud.webp",
@@ -70,7 +70,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-phase-2-quake-x7-and-line--390x844-high-clean.webp",
@@ -85,7 +85,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-phase-2-quake-x7-and-line--390x844-high-hud.webp",
@@ -100,7 +100,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-phase-2-quake-x7-and-line--390x844-low-clean.webp",
@@ -115,7 +115,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-phase-2-quake-x7-and-line--390x844-low-hud.webp",
@@ -130,7 +130,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-phase-2-quake-x7-and-line--844x390-high-clean.webp",
@@ -145,7 +145,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-phase-2-quake-x7-and-line--844x390-high-hud.webp",
@@ -160,7 +160,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-phase-2-quake-x7-and-line--844x390-low-clean.webp",
@@ -175,7 +175,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-phase-2-quake-x7-and-line--844x390-low-hud.webp",
@@ -190,7 +190,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--1440x900-high-clean.webp",
@@ -205,7 +205,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--1440x900-high-hud.webp",
@@ -220,7 +220,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--1440x900-low-clean.webp",
@@ -235,7 +235,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--1440x900-low-hud.webp",
@@ -250,7 +250,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--390x844-high-clean.webp",
@@ -265,7 +265,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--390x844-high-hud.webp",
@@ -280,7 +280,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--390x844-low-clean.webp",
@@ -295,7 +295,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--390x844-low-hud.webp",
@@ -310,7 +310,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--844x390-high-clean.webp",
@@ -325,7 +325,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--844x390-high-hud.webp",
@@ -340,7 +340,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--844x390-low-clean.webp",
@@ -355,7 +355,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "brute-quake-x4--844x390-low-hud.webp",
@@ -370,7 +370,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-archer-recovery--1440x900-high-clean.webp",
@@ -385,7 +385,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-archer-release-42--1440x900-high-clean.webp",
@@ -400,7 +400,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-archer-start--1440x900-high-clean.webp",
@@ -415,7 +415,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-brawler-recovery--1440x900-high-clean.webp",
@@ -430,7 +430,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-brawler-release-42--1440x900-high-clean.webp",
@@ -445,7 +445,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-brawler-start--1440x900-high-clean.webp",
@@ -460,7 +460,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-fire-recovery--1440x900-high-clean.webp",
@@ -475,7 +475,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-fire-release-42--1440x900-high-clean.webp",
@@ -490,7 +490,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-fire-start--1440x900-high-clean.webp",
@@ -505,7 +505,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-ice-recovery--1440x900-high-clean.webp",
@@ -520,7 +520,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-ice-release-42--1440x900-high-clean.webp",
@@ -535,7 +535,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-ice-start--1440x900-high-clean.webp",
@@ -550,7 +550,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-warrior-recovery--1440x900-high-clean.webp",
@@ -565,7 +565,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-warrior-release-42--1440x900-high-clean.webp",
@@ -580,7 +580,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "cast-warrior-start--1440x900-high-clean.webp",
@@ -595,7 +595,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--1440x900-high-clean.webp",
@@ -610,7 +610,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--1440x900-high-hud.webp",
@@ -625,7 +625,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--1440x900-low-clean.webp",
@@ -640,7 +640,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--1440x900-low-hud.webp",
@@ -655,7 +655,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--390x844-high-clean.webp",
@@ -670,7 +670,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--390x844-high-hud.webp",
@@ -685,7 +685,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--390x844-low-clean.webp",
@@ -700,7 +700,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--390x844-low-hud.webp",
@@ -715,7 +715,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--844x390-high-clean.webp",
@@ -730,7 +730,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--844x390-high-hud.webp",
@@ -745,7 +745,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--844x390-low-clean.webp",
@@ -760,7 +760,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-1-orb--844x390-low-hud.webp",
@@ -775,7 +775,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--1440x900-high-clean.webp",
@@ -790,7 +790,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--1440x900-high-hud.webp",
@@ -805,7 +805,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--1440x900-low-clean.webp",
@@ -820,7 +820,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--1440x900-low-hud.webp",
@@ -835,7 +835,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--390x844-high-clean.webp",
@@ -850,7 +850,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--390x844-high-hud.webp",
@@ -865,7 +865,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--390x844-low-clean.webp",
@@ -880,7 +880,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--390x844-low-hud.webp",
@@ -895,7 +895,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--844x390-high-clean.webp",
@@ -910,7 +910,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--844x390-high-hud.webp",
@@ -925,7 +925,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--844x390-low-clean.webp",
@@ -940,7 +940,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-3-orbs--844x390-low-hud.webp",
@@ -955,7 +955,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--1440x900-high-clean.webp",
@@ -970,7 +970,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--1440x900-high-hud.webp",
@@ -985,7 +985,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--1440x900-low-clean.webp",
@@ -1000,7 +1000,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--1440x900-low-hud.webp",
@@ -1015,7 +1015,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--390x844-high-clean.webp",
@@ -1030,7 +1030,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--390x844-high-hud.webp",
@@ -1045,7 +1045,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--390x844-low-clean.webp",
@@ -1060,7 +1060,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--390x844-low-hud.webp",
@@ -1075,7 +1075,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--844x390-high-clean.webp",
@@ -1090,7 +1090,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--844x390-high-hud.webp",
@@ -1105,7 +1105,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--844x390-low-clean.webp",
@@ -1120,7 +1120,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-5-orbs--844x390-low-hud.webp",
@@ -1135,7 +1135,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-after--1440x900-high-clean.webp",
@@ -1150,7 +1150,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-before--1440x900-high-clean.webp",
@@ -1165,7 +1165,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--1440x900-high-clean.webp",
@@ -1180,7 +1180,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--1440x900-high-hud.webp",
@@ -1195,7 +1195,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--1440x900-low-clean.webp",
@@ -1210,7 +1210,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--1440x900-low-hud.webp",
@@ -1225,7 +1225,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--390x844-high-clean.webp",
@@ -1240,7 +1240,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--390x844-high-hud.webp",
@@ -1255,7 +1255,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--390x844-low-clean.webp",
@@ -1270,7 +1270,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--390x844-low-hud.webp",
@@ -1285,7 +1285,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--844x390-high-clean.webp",
@@ -1300,7 +1300,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--844x390-high-hud.webp",
@@ -1315,7 +1315,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--844x390-low-clean.webp",
@@ -1330,7 +1330,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "ice-shatter-with-boss-ring--844x390-low-hud.webp",
@@ -1345,11 +1345,11 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
-   "file": "silhouette-archer-dark--1440x900-high-clean.webp",
-   "scene": "silhouette-archer-dark",
+   "file": "silhouette-archer-sand--1440x900-high-clean.webp",
+   "scene": "silhouette-archer-sand",
    "champion": "archer",
    "moment": "đứng yên",
    "width": 1440,
@@ -1360,7 +1360,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "silhouette-archer-snow--1440x900-high-clean.webp",
@@ -1375,11 +1375,11 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
-   "file": "silhouette-brawler-dark--1440x900-high-clean.webp",
-   "scene": "silhouette-brawler-dark",
+   "file": "silhouette-brawler-sand--1440x900-high-clean.webp",
+   "scene": "silhouette-brawler-sand",
    "champion": "brawler",
    "moment": "đứng yên",
    "width": 1440,
@@ -1390,7 +1390,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "silhouette-brawler-snow--1440x900-high-clean.webp",
@@ -1405,11 +1405,11 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
-   "file": "silhouette-fire-dark--1440x900-high-clean.webp",
-   "scene": "silhouette-fire-dark",
+   "file": "silhouette-fire-sand--1440x900-high-clean.webp",
+   "scene": "silhouette-fire-sand",
    "champion": "fire",
    "moment": "đứng yên",
    "width": 1440,
@@ -1420,7 +1420,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "silhouette-fire-snow--1440x900-high-clean.webp",
@@ -1435,11 +1435,11 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
-   "file": "silhouette-ice-dark--1440x900-high-clean.webp",
-   "scene": "silhouette-ice-dark",
+   "file": "silhouette-ice-sand--1440x900-high-clean.webp",
+   "scene": "silhouette-ice-sand",
    "champion": "ice",
    "moment": "đứng yên",
    "width": 1440,
@@ -1450,7 +1450,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "silhouette-ice-snow--1440x900-high-clean.webp",
@@ -1465,11 +1465,11 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
-   "file": "silhouette-warrior-dark--1440x900-high-clean.webp",
-   "scene": "silhouette-warrior-dark",
+   "file": "silhouette-warrior-sand--1440x900-high-clean.webp",
+   "scene": "silhouette-warrior-sand",
    "champion": "warrior",
    "moment": "đứng yên",
    "width": 1440,
@@ -1480,7 +1480,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "silhouette-warrior-snow--1440x900-high-clean.webp",
@@ -1495,7 +1495,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--1440x900-high-clean.webp",
@@ -1510,7 +1510,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--1440x900-high-hud.webp",
@@ -1525,7 +1525,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--1440x900-low-clean.webp",
@@ -1540,7 +1540,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--1440x900-low-hud.webp",
@@ -1555,7 +1555,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--390x844-high-clean.webp",
@@ -1570,7 +1570,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--390x844-high-hud.webp",
@@ -1585,7 +1585,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--390x844-low-clean.webp",
@@ -1600,7 +1600,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--390x844-low-hud.webp",
@@ -1615,7 +1615,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--844x390-high-clean.webp",
@@ -1630,7 +1630,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--844x390-high-hud.webp",
@@ -1645,7 +1645,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--844x390-low-clean.webp",
@@ -1660,7 +1660,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-empty--844x390-low-hud.webp",
@@ -1675,7 +1675,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-normal--1440x900-high-clean.webp",
@@ -1690,7 +1690,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--1440x900-high-clean.webp",
@@ -1705,7 +1705,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--1440x900-high-hud.webp",
@@ -1720,7 +1720,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--1440x900-low-clean.webp",
@@ -1735,7 +1735,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--1440x900-low-hud.webp",
@@ -1750,7 +1750,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--390x844-high-clean.webp",
@@ -1765,7 +1765,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--390x844-high-hud.webp",
@@ -1780,7 +1780,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--390x844-low-clean.webp",
@@ -1795,7 +1795,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--390x844-low-hud.webp",
@@ -1810,7 +1810,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--844x390-high-clean.webp",
@@ -1825,7 +1825,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--844x390-high-hud.webp",
@@ -1840,7 +1840,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--844x390-low-clean.webp",
@@ -1855,7 +1855,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-guard-perfect--844x390-low-hud.webp",
@@ -1870,7 +1870,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-hit-from-the-side--1440x900-high-clean.webp",
@@ -1885,7 +1885,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   },
   {
    "file": "warrior-riposte-ready--1440x900-high-clean.webp",
@@ -1900,7 +1900,7 @@
    "zoom": 17,
    "pixelRatio": 1,
    "seed": 20,
-   "sha": "18626ffa4a93dba958b41629ce8bf34856cf9f63"
+   "sha": "7b32321242232b088e6df6eae277786eca45dc93"
   }
  ]
 }
