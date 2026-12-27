@@ -70,6 +70,10 @@ try {
         await page.keyboard.press('Escape');
         assert.equal(await page.isVisible('#p-bag'),false);
       }
+      await press('#menu [data-open=help]');
+      await page.selectOption('#quality','low');
+      assert.equal(await page.evaluate(()=>game.fx.quality.trails),false);
+      await press('#go');
       const skill=mobile?'a_cs':'a_dmg';
       if(mobile)await press('#menu [data-open=tree]');else await page.keyboard.press('k');
       await page.waitForSelector('#p-tree:visible');
@@ -89,6 +93,7 @@ try {
       await page.reload({timeout:120000});
       await choose();
       assert.equal(await page.evaluate(skill=>game.P.rank[skill],skill),1);
+      assert.equal(await page.evaluate(()=>game.fx.quality.mode),'low');
       // Isolated context: exercise a short active press after checking the real saved build.
       const prior=await page.evaluate(()=>{
         game.learn('nova');game.p.mana=game.s.maxMana;game.p.cd.nova=0;

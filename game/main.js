@@ -1,3 +1,4 @@
+import {quality} from './quality.js';
 import {makeClock} from './clock.js';
 const clock=makeClock();
 import * as T from 'three';
@@ -26,9 +27,24 @@ const comp = new EffectComposer(R, new T.WebGLRenderTarget(1, 1, { type: T.HalfF
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, hurt: { value: 0 }, low: { value: 0 }, dead: { value: 0 }, c: { value: new T.Vector2(.5, .5) }, asp: { value: 1.7 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 v;uniform sampler2D tDiffuse;uniform float hurt,low,dead,asp;uniform vec2 c;
   void main(){vec3 k=texture2D(tDiffuse,v).rgb;float g=dot(k,vec3(.3,.6,.1));k=mix(vec3(g),k,1.10-dead);k=mix(k,k*k*(3.-2.*k),.16);vec2 d=(v-c)*vec2(asp,1.);float r=length(d);k*=mix(vec3(1.),vec3(.80,.86,.94),smoothstep(.45,1.1,r));k=mix(k,k*vec3(1.05,.42,.38)+vec3(.10,0.,0.),smoothstep(.28,.95,r)*clamp(hurt+low,0.,1.));gl_FragColor=vec4(k*(1.-dead*.35),1.);}` });
 comp.addPass(new RenderPass(scene, cam)); comp.addPass(bloom); comp.addPass(new OutputPass()); comp.addPass(grade);
-const ov = $('over'), O = ov.getContext('2d'); let w = 1, h = 1, pr = 1, qual = +(localStorageGet('qual') || 0) || Math.min(devicePixelRatio, touch ? 1.25 : 1.6);
+const ov = $('over'), O = ov.getContext('2d'); let w = 1, h = 1, pr = 1, qual = 1;
 function localStorageGet(k) { try { return localStorage.getItem('vinhhan.' + k); } catch { return null; } } const put = (k, v) => { try { localStorage.setItem('vinhhan.' + k, v); return true; } catch { return false; } };
 const size = () => { w = innerWidth; h = innerHeight; R.setPixelRatio(qual); R.setSize(w, h, false); comp.setPixelRatio(qual); comp.setSize(w, h); pr = Math.min(2, devicePixelRatio); ov.width = w * pr; ov.height = h * pr; cam.aspect = w / h; cam.updateProjectionMatrix(); grade.uniforms.asp.value = w / h; fx.pm.uniforms.px.value = h * qual / (2 * Math.tan(cam.fov * Math.PI / 360)); }; addEventListener('resize', size);
+
+const qualitySelect=$('quality');
+function applyQuality(key) {
+  const settings=quality(key,touch,devicePixelRatio,localStorageGet('qual'),calm);
+  qualitySelect.value=settings.mode;
+  fx.quality=settings;
+  bloom.enabled=settings.bloom;
+  qual=settings.ratio;
+  size();
+}
+qualitySelect.onchange=()=>{
+  applyQuality(qualitySelect.value);
+  put('quality',qualitySelect.value);
+};
+applyQuality(localStorageGet('quality'));
 
 // ---- hero ----
 // one model for each champion; the same class moves the hero, the allies of the siege and the five in the choosing screen
@@ -235,7 +251,7 @@ function frame(t) {
     });
     fx.update(dt); draw(dt);
   } else { clock.reset(); if(ui.on)draw(0); } comp.render(); overlay(); ui.hud(G, dt);
-  if (raw < .25 && !paused) { if (raw > 1 / 45) slow++; else fast++; if (slow + fast > 150) { if (slow > 95 && qual > .75) { qual = Math.max(.7, qual - .2); size(); } slow = fast = 0; } } $('fps').textContent = ui.fps ? Math.round(1 / Math.max(.001, ema = ema * .95 + raw * .05)) + ' khung/giây' : '';
+  if (fx.quality.mode==='auto' && raw < .25 && !paused) { if (raw > 1 / 45) slow++; else fast++; if (slow + fast > 150) { if (slow > 95 && qual > .75) { qual = Math.max(.7, qual - .2); size(); } slow = fast = 0; } } $('fps').textContent = ui.fps ? Math.round(1 / Math.max(.001, ema = ema * .95 + raw * .05)) + ' khung/giây' : '';
 }
 let ema = .016;
 (async () => {

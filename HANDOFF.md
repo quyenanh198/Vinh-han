@@ -177,9 +177,14 @@ Boss freeze and stun now build stagger. Ice shatter adds 40%, Warrior riposte ad
 
 Show quake count on windup. At 50% HP there are four impacts, below 50% there are seven. New test checks the boundary, one second telegraph and cancellation of visible and scheduled attacks in both phases. Local syntax and 94/94 tests passed.
 
+## Checkpoint 25 — C-08 effect quality
+
+PR #21 merged at add80a0. Main CI 52015807549 passed both jobs. Checkpoints 19–24 all landed in #21. Continue on combat/visual-feedback, one PR at batch end.
+Help now offers auto, low, medium and high. Low skips bloom and orbit trails, caps pixel ratio at 1 and scales burst and shard counts to 35% rounded up. Reduced motion disables trails. Warnings and gameplay stay independent. Two local preset tests and syntax passed. Browser selection and reload checks pending CI. No physical hardware measurements.
+
 ## Next checkpoint (highest priority)
 
-Finish batch CI after #21. Keep branch pushes and handoffs ahead of CI. Check physical devices and tune before closing G1.
+Add class impact feedback and verify full batch before PR. C-09 needs device evidence and tuning. Resume from latest branch before main if PR pending.
 
 ## Open constraints
 

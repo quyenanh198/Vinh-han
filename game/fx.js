@@ -7,6 +7,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const BL = { blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
 export class Fx {
   constructor(scene) {
+    this.quality={density:1,trails:true};
     this.t = 0; const n = this.n = 3600; this.k = 0; this.P = new Float32Array(n * 3); this.V = new Float32Array(n * 3); this.C = new Float32Array(n * 4); this.L = new Float32Array(n * 4);   // life, full life, size, gravity
     const g = this.pg = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(this.P, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('col', new T.BufferAttribute(this.C, 4).setUsage(T.DynamicDrawUsage)); g.setAttribute('inf', new T.BufferAttribute(this.L, 4).setUsage(T.DynamicDrawUsage));
     this.pm = new T.ShaderMaterial({ transparent: true, depthWrite: false, ...BL, uniforms: { px: { value: 900 } }, vertexShader: 'attribute vec4 col,inf;varying vec4 c;varying float smoke;uniform float px;void main(){float k=clamp(inf.x/max(inf.y,.001),0.,1.);smoke=step(col.a,0.);c=vec4(col.rgb,abs(col.a)*(smoke>.5?sin(k*3.14):min(1.,k*1.6)));vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=inf.x<=0.?vec4(2.,2.,2.,1.):projectionMatrix*p;gl_PointSize=px*inf.z*(smoke>.5?1.6-.6*k:.35+.65*k)/-p.z;}',
@@ -49,8 +50,8 @@ export class Fx {
     this.shake = 0;
   }
   p(x, y, z, vx, vy, vz, l, s, r, g, b, a = 1, gr = 0) { const i = this.k = (this.k + 1) % this.n, j = i * 3, q = i * 4; this.P[j] = x; this.P[j + 1] = y; this.P[j + 2] = z; this.V[j] = vx; this.V[j + 1] = vy; this.V[j + 2] = vz; this.L[q] = this.L[q + 1] = l; this.L[q + 2] = s; this.L[q + 3] = gr; this.C[q] = r; this.C[q + 1] = g; this.C[q + 2] = b; this.C[q + 3] = a; }
-  burst(x, y, z, n, v, l, s, c, gr = 0) { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), u = rnd(-.3, 1), w = v * rnd(.3, 1); this.p(x, y, z, Math.cos(a) * w, u * w, Math.sin(a) * w, l * rnd(.5, 1), s * rnd(.5, 1), ...c, 1, gr); } }
-  shard(x, y, z, n, v, s = 1) { for (let i = 0; i < n && this.shards.length < 420; i++) { const a = rnd(0, 6.28), w = v * rnd(.3, 1); this.shards.push({ x, y, z, u: Math.cos(a) * w, v: rnd(1, 4.5), w: Math.sin(a) * w, l: rnd(.4, .9), s: s * rnd(.5, 1.2), r: rnd(0, 6) }); } }
+  burst(x, y, z, n, v, l, s, c, gr = 0) { n=Math.ceil(n*this.quality.density); for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), u = rnd(-.3, 1), w = v * rnd(.3, 1); this.p(x, y, z, Math.cos(a) * w, u * w, Math.sin(a) * w, l * rnd(.5, 1), s * rnd(.5, 1), ...c, 1, gr); } }
+  shard(x, y, z, n, v, s = 1) { n=Math.ceil(n*this.quality.density); for (let i = 0; i < n && this.shards.length < 420; i++) { const a = rnd(0, 6.28), w = v * rnd(.3, 1); this.shards.push({ x, y, z, u: Math.cos(a) * w, v: rnd(1, 4.5), w: Math.sin(a) * w, l: rnd(.4, .9), s: s * rnd(.5, 1.2), r: rnd(0, 6) }); } }
   slash(x, z, ang, r, c, l = .26, w = 1.2) { const o = this.cuts.find(q => q.l <= 0) || this.cuts[0]; o.l = o.f = l; o.m.visible = true; o.m.position.set(x, .85 + Math.random() * .1, z); o.m.rotation.y = ang; o.m.scale.setScalar(r); const u = o.m.material.uniforms; u.col.value.setRGB(...c); u.w.value = w; u.k.value = 0; }
   spike(x, z, h, tilt, dir, hold = .55, delay = 0, stone = 0) { if (this.spikes.length < 420) this.spikes.push({ stone, x, z, h, tilt, dir, t: -delay, hold, r: rnd(0, 6), w: rnd(.7, 1.15) }); }
   ring(x, z, r, l, c, kind = 0, y = .05) { const o = this.rings.find(q => q.l <= 0) || this.rings[0]; o.token=(o.token||0)+1; o.l = o.f = l; o.m.visible = true; o.m.position.set(x, y + Math.random() * .02, z); o.m.scale.setScalar(r); const u = o.m.material.uniforms; u.kind.value = kind; u.col.value.setRGB(...c); u.k.value = 0; return o; }
@@ -73,10 +74,11 @@ export class Fx {
     const charge=G.frostMarks()/5, p = G.p, n = p.dead || p.ox === undefined || DATA.CH.form !== 'orbs' ? 0 : Math.min(12, G.sk.basic.orbs), SG = this.SG, tp = this.tp.array, tq = this.tq.array; this.orbs.material.uniforms.t.value = this.t;
     for (let i = 0; i < n; i++) {
       const [x, y, z] = G.orbAt(i, n), k = Math.max(charge*.85, p.kick?.[i] || 0); M.compose(A.set(x, y, z), Q.identity(), S.setScalar(.62 * [1, .76, .88, .66, .80, .70][i % 6] * (1 + .35 * k))); this.orbs.setMatrixAt(i, M); this.orbK.setXY(i, i * .37, k);
+      if (!this.quality.trails) continue;
       let q = G.orbAt(i, n, -.045); for (let j = 0; j < SG; j++) { const w = G.orbAt(i, n, j * .075); for (let e = 0; e < 2; e++) { const o = ((i * SG + j) * 2 + e) * 3; tp[o] = w[0]; tp[o + 1] = w[1]; tp[o + 2] = w[2]; tq[o] = q[0]; tq[o + 1] = q[1]; tq[o + 2] = q[2]; } q = w; }
-      if (dt && Math.random() < dt * 9) this.p(x + rnd(-.3, .3), y + rnd(-.25, .25), z + rnd(-.3, .3), rnd(-.12, .12), rnd(-.05, .2), rnd(-.12, .12), rnd(.6, 1.1), .10, .6, 1.15, 1.5, 1);
+      if (dt && Math.random() < dt * 9 * this.quality.density) this.p(x + rnd(-.3, .3), y + rnd(-.25, .25), z + rnd(-.3, .3), rnd(-.12, .12), rnd(-.05, .2), rnd(-.12, .12), rnd(.6, 1.1), .10, .6, 1.15, 1.5, 1);
     }
-    this.orbs.count = n; this.orbs.instanceMatrix.needsUpdate = this.orbK.needsUpdate = this.tp.needsUpdate = this.tq.needsUpdate = true; this.arcs.geometry.setDrawRange(0, n * (SG - 1) * 6);
+    this.orbs.count = n; this.orbs.instanceMatrix.needsUpdate = this.orbK.needsUpdate = this.tp.needsUpdate = this.tq.needsUpdate = true; this.arcs.geometry.setDrawRange(0, this.quality.trails ? n * (SG - 1) * 6 : 0);
   }
   loot(list) { let k = 0; const c = new T.Color(); for (const l of list) if (l.beam && k < 60) { M.makeTranslation(l.x, 0, l.z); this.beams.setMatrixAt(k, M); this.beams.setColorAt(k++, c.set(l.beam).multiplyScalar(1.3)); } this.beams.count = k; this.beams.instanceMatrix.needsUpdate = true; this.beams.instanceColor.needsUpdate = true; }
   clear() { this.L.fill(0); this.shards = []; this.spikes = []; for (const c of this.cuts) { c.l = 0; c.m.visible = false; } for (const r of this.rings) { r.l = 0; r.m.visible = false; } }
