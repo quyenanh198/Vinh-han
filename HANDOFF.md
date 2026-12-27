@@ -190,9 +190,13 @@ Warrior displays a 120° arc using simulation facing. Color distinguishes perfec
 
 Branch combat/timing-drills builds on PR #22 at 12b0db4. See docs/G1_COMBAT_DRILL.md. Local 98/98 passed with 18 simulations across three seeds. In the controlled front-hit scenario, pressing 500/250/50 ms early results in 8.952/0/22.381 damage taken. No balance changes based on simulated timing alone.
 
+## Checkpoint 28 — C-05 five-orb spacing
+
+Reproduced projected overlap at zoom 11 frame 0. Five orbs now share a regular angular spacing with slight vertical motion. Trails, touch and projectile origins use the same revised path. Other orb counts unchanged. Local 99/99 passed, including projected core separation at four camera distances over 600 frames each. This is geometry only, not actual hardware FPS, hero occlusion or rendered accessibility. Browser probe checks five instances on low with no orbit trail indices.
+
 ## Next checkpoint (highest priority)
 
-Merge #22 after CI with a merge commit to preserve branch ancestry. Then verify the timing-drills batch and merge only after its CI passes. Continue C-05/C-08 readability tests and C-09 device evidence. Do not declare physical-device validation from emulation.
+Check #22 and combat/timing-drills (checkpoints 27–28). Merge each batch after its own CI passes, preserving ancestry. Next measure frame timing and test readability. Physical-device playtest and tuning remain open. No G1 signoff yet.
 
 ## Open constraints
 

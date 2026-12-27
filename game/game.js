@@ -278,6 +278,13 @@ export class Game {
   }
   // ---- the ice orbs that circle the player and throw the basic attack ----
   orbAt(i, n, back = 0) {
+    // Equal phase offsets keep five charged cores apart at the camera's elevation.
+    // Use the same path for trails, touch damage and projectile origins.
+    if (n===5) {
+      const p=this.p,a=(p.oa||0)*1.65+i*TAU/5-back;
+      const radius=1.55+.035*Math.sin(2*a);
+      return [p.ox+radius*Math.cos(a),1.30+.10*Math.sin(2*a),p.oz+radius*Math.sin(a)];
+    }
     const p = this.p, [h, r, t, v] = PATHS[i % 6], az = i * 2.4 + (i > 5 ? .8 : 0), a = (p.oa || 0) * v + i * 2.1 - back * Math.sign(v), c = Math.cos(a) * r, d = Math.sin(a) * r, e = d * Math.cos(t);
     return [p.ox + c * Math.cos(az) - e * Math.sin(az), h + d * Math.sin(t) + .06 * Math.sin(this.time * 2.1 + i * 1.9), p.oz + c * Math.sin(az) + e * Math.cos(az)];
   }
