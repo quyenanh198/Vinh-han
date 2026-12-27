@@ -194,9 +194,13 @@ Branch combat/timing-drills builds on PR #22 at 12b0db4. See docs/G1_COMBAT_DRIL
 
 Reproduced projected overlap at zoom 11 frame 0. Five orbs now share a regular angular spacing with slight vertical motion. Trails, touch and projectile origins use the same revised path. Other orb counts unchanged. Local 99/99 passed, including projected core separation at four camera distances over 600 frames each. This is geometry only, not actual hardware FPS, hero occlusion or rendered accessibility. Browser probe checks five instances on low with no orbit trail indices.
 
+## Checkpoint 29 — C-08/C-09 frame timing
+
+PRs #22 and #23 are merged. Main d7117c8 passed CI 52040063302. In Cách chơi → Hiện tốc độ khung, monitor uncapped RAF intervals, average FPS, p95 frame and simulation tick milliseconds, and intervals over 250 ms. Windows independently keep the last 600 frames and ticks. Pause gaps are excluded. Changing preset or zone resets samples. No network or save writes. Local syntax and 101/101 tests passed. Browser smoke checks meter output in low mode.
+
 ## Next checkpoint (highest priority)
 
-Check #22 and combat/timing-drills (checkpoints 27–28). Merge each batch after its own CI passes, preserving ancestry. Next measure frame timing and test readability. Physical-device playtest and tuning remain open. No G1 signoff yet.
+Verify combat/frame-timing PR status and CI before merging. Collect device traces at fixed presets for Ice five-orb and Warrior guard, including 100 live mobs. Compare p95 against audit targets (desktop 20 ms, mobile 40 ms, simulation 8 ms). Record readability and input feedback. Browser smoke alone cannot close G1. Continue independent checks if devices unavailable.
 
 ## Open constraints
 
