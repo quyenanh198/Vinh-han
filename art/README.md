@@ -4,6 +4,8 @@
 
 [Bản 02 · PNG tách lớp và điểm neo](LAYERS.md)
 
+[Bản 03 · Lớp Băng bổ sung, hướng khiên và Brute](COMBAT.md)
+
 ## A-00 · Nhận diện
 
 ![Năm nhân vật và bóng](A-00/v01/heroes.png)
