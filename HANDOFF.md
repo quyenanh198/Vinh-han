@@ -204,9 +204,13 @@ PR #24 merged at f553169, CI 52045206223 passed. The old 40-ring pool could over
 
 Local syntax and 102/102 passed. A failing regression before the fix now verifies sync and release ordering. Browser smoke exercises 45 simultaneous warnings plus 60 cosmetic requests, stale tokens, slot reuse and cleanup. This checks renderer state, not pixel visibility on hardware.
 
+## Checkpoint 31 — C-09 local performance capture
+
+PR #25 merged at d86eb4e, main CI 52051652098 passed. Cách chơi now exports a local JSON trace and can clear meter samples independently of saves. Frame and tick histories have separate 600-sample windows. Tick cost is paired with live mob count after the step, including offscreen mobs. Crowded p95 is null without qualifying samples. See docs/G1_DEVICE_CHECK.md. Local syntax and 104/104 tests passed. Browser controls smoke exercises download, JSON parsing and reset on desktop and emulated mobile. No physical device evidence yet.
+
 ## Next checkpoint (highest priority)
 
-Verify combat/protect-warnings PR status. Continue with independent combat and frame-time checks. Collect device traces at fixed presets for Ice and Warrior with 100 live mobs and test readability during boss patterns. Physical validation and tuning remain open. G1 is not signed off.
+Verify PR for combat/device-traces, then gather fixed preset traces and readability feedback. Continue independent combat work such as cast animation release alignment and input latency checks. Do not infer G1 signoff from simulated play.
 
 ## Open constraints
 

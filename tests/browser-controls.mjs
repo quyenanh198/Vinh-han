@@ -1,4 +1,5 @@
 // Bounded desktop and emulated mobile integration checks, using actual game assets.
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { chromium, serve } from '../gshot.mjs';
 const server=await serve(); let browser;
@@ -77,6 +78,19 @@ try {
       await press('#go');
       await page.waitForFunction(()=>dbg.meter.report().tick.count>0 &&
         document.querySelector('#fps').textContent.includes('P95'));
+      await press('#menu [data-open=help]');
+      const [file]=await Promise.all([page.waitForEvent('download'),press('#perf-export')]);
+      assert.equal(file.suggestedFilename(),'vinh-han-ice-performance.json');
+      const report=JSON.parse(await readFile(await file.path(),'utf8'));
+      assert.equal(report.scenario.preset,'low');
+      assert.equal(report.scenario.champ,'ice');
+      assert.ok(report.frameMs.length && report.tickMs.length);
+      assert.equal(report.liveMobs.length,report.tickMs.length);
+      assert.equal(report.ticksWith100PlusMobs.count,0);
+      await press('#perf-reset');
+      assert.equal(await page.evaluate(()=>dbg.meter.report().tick.count),0);
+      await press('#go');
+      await page.waitForFunction(()=>dbg.meter.report().frame.count>0);
       const skill=mobile?'a_cs':'a_dmg';
       if(mobile)await press('#menu [data-open=tree]');else await page.keyboard.press('k');
       await page.waitForSelector('#p-tree:visible');

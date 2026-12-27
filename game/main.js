@@ -31,7 +31,7 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, hurt: { va
 comp.addPass(new RenderPass(scene, cam)); comp.addPass(bloom); comp.addPass(new OutputPass()); comp.addPass(grade);
 const ov = $('over'), O = ov.getContext('2d'); let w = 1, h = 1, pr = 1, qual = 1;
 function localStorageGet(k) { try { return localStorage.getItem('vinhhan.' + k); } catch { return null; } } const put = (k, v) => { try { localStorage.setItem('vinhhan.' + k, v); return true; } catch { return false; } };
-const size = () => { w = innerWidth; h = innerHeight; R.setPixelRatio(qual); R.setSize(w, h, false); comp.setPixelRatio(qual); comp.setSize(w, h); pr = Math.min(2, devicePixelRatio); ov.width = w * pr; ov.height = h * pr; cam.aspect = w / h; cam.updateProjectionMatrix(); grade.uniforms.asp.value = w / h; fx.pm.uniforms.px.value = h * qual / (2 * Math.tan(cam.fov * Math.PI / 360)); }; addEventListener('resize', size);
+const size = () => { meter.reset(); w = innerWidth; h = innerHeight; R.setPixelRatio(qual); R.setSize(w, h, false); comp.setPixelRatio(qual); comp.setSize(w, h); pr = Math.min(2, devicePixelRatio); ov.width = w * pr; ov.height = h * pr; cam.aspect = w / h; cam.updateProjectionMatrix(); grade.uniforms.asp.value = w / h; fx.pm.uniforms.px.value = h * qual / (2 * Math.tan(cam.fov * Math.PI / 360)); }; addEventListener('resize', size);
 
 const qualitySelect=$('quality');
 function applyQuality(key) {
@@ -88,7 +88,7 @@ const down = e => {
 const stand = t => { const [x, z] = G.g.near(t.x, t.z); return Math.hypot(x - t.x, z - t.z) < t.r ? [x, z] : (() => { for (let r = 1; r < 4; r += .3) for (let a = 0; a < 6.28; a += .4) { const X = t.x + Math.cos(a) * r, Z = t.z + Math.sin(a) * r; if (G.g.free(X, Z)) return [X, Z]; } return [t.x, t.z]; })(); };
 let ord = 0; const order = f => { if (!f && (ord -= 1) > 0) return; ord = 9; const [x, z] = G.g.near(aim.x, aim.z); G.input.go = { x, z }; if (f) fx.ring(x, z, .5, .35, [.4, .7, 1], 3); };
 addEventListener('pointerdown', down); addEventListener('pointerup', e => { if (e.button === 2) mouse.Rb = false; else { mouse.L = false; mouse.mode = ''; } }); addEventListener('pointercancel', () => { mouse.L = mouse.Rb = false; mouse.mode = ''; }); addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = e.target === $('view') || e.target === ov; }); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', clearControls);
-const setZoom = z => { zoom = Math.max(11, Math.min(36, z)); put('zoom', zoom.toFixed(1)); }; addEventListener('wheel', e => { if (e.target === $('view') || e.target === ov) setZoom(zoom + Math.sign(e.deltaY) * 1.4); }, { passive: true }); $('zin').onclick = e => { setZoom(zoom - 3); e.currentTarget.blur(); }; $('zout').onclick = e => { setZoom(zoom + 3); e.currentTarget.blur(); };
+const setZoom = z => { meter.reset(); zoom = Math.max(11, Math.min(36, z)); put('zoom', zoom.toFixed(1)); }; addEventListener('wheel', e => { if (e.target === $('view') || e.target === ov) setZoom(zoom + Math.sign(e.deltaY) * 1.4); }, { passive: true }); $('zin').onclick = e => { setZoom(zoom - 3); e.currentTarget.blur(); }; $('zout').onclick = e => { setZoom(zoom + 3); e.currentTarget.blur(); };
 const pts = new Map(); let gap = 0; const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };      // two fingers on the ground: pinch to zoom
 addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || e.target !== $('view')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { gap = spread(); mouse.L = false; mouse.mode = ''; G.input.go = G.input.want = null; } }); addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2 && gap) { const q = spread(); setZoom(zoom * gap / Math.max(20, q)); gap = q; } }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { pts.delete(e.pointerId); gap = 0; });
 const KM = { q: 'q', e: 'e', r: 'r', ' ': 'space' }; addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); if (lobby) { const i = ui.ids.indexOf(ui.pk); if (k === 'arrowright' || k === 'arrowleft') ui.pick(ui.ids[(i + (k === 'arrowright' ? 1 : 4)) % 5]); if (k === 'enter' && !e.target.closest?.('button')) $('play').click(); return; } if (e.target.closest?.('button,[tabindex]') && (k === ' ' || k === 'enter') && ui.on) return; wake(); if (k === ' ') e.preventDefault(); if (e.repeat) return; keys[k] = true; if (Object.hasOwn(KM,k) && !ui.on) { pick(); use(KM[k]); } if (k === '1') G.flask(0); if (k === '2') G.flask(1); if (k === 't') ui.autoT(); if (k === 'g') G.rush(); if (k === '-') setZoom(zoom + 3); if (k === '=' || k === '+') setZoom(zoom - 3); if (k === 'f') { const l = G.loot.filter(q => Math.hypot(q.x - G.p.x, q.z - G.p.z) < 9).sort((a, b) => Math.hypot(a.x - G.p.x, a.z - G.p.z) - Math.hypot(b.x - G.p.x, b.z - G.p.z))[0]; if (l) goTo(l.x, l.z, 1.1, () => G.take(l)); } const pn = { i: 'bag', k: 'tree', p: 'tree', c: 'stat', m: 'map', h: 'help' }[k]; if (pn) ui.toggle(pn); if (k === 'escape') ui.on ? ui.closeAll() : ui.open('help'); });
@@ -185,6 +185,23 @@ function replaceSave(id,raw,original) {
   if(result.status!=='ok') $('save-info').textContent='Không thay thế được save ('+(result.reason||result.status)+'). Dữ liệu gốc được giữ nguyên.';
   else $('save-info').textContent='Đã phục hồi/nhập save. '+summary(saves.read(id));
 }
+$('perf-export').onclick=()=>{
+  const report=ui.fps && measuredInstance===G.instance && meter.capture({
+    champ:G.P.champ,zone:G.z.id,preset:fx.quality.mode,width:w,height:h,ratio:qual,zoom
+  });
+  if(!report){
+    $('perf-note').textContent='Bật tốc độ khung rồi quay lại chơi trước khi xuất.';
+    return;
+  }
+  downloadSave(JSON.stringify(report),G.P.champ,'performance');
+  $('perf-note').textContent='Đã tạo báo cáo '+report.summary.frame.count+' khung hình.';
+};
+$('perf-reset').onclick=()=>{
+  meter.reset();
+  nextReport=0;
+  $('fps').textContent='';
+  $('perf-note').textContent='Đã xóa mẫu đo. Dữ liệu nhân vật được giữ nguyên.';
+};
 function bindSaveUI() {
   const selected=()=>saves.read(ui.pk);
   $('save-export').onclick=()=>{const q=selected();downloadSave(q.snapshot?.primary??q.snapshot?.legacy,ui.pk,'current');};
@@ -293,7 +310,12 @@ function frame(t) {
       control();
       const start=ui.fps?performance.now():0;
       G.tick(step);
-      if(ui.fps)meter.tick(performance.now()-start);
+      if(ui.fps){
+        const elapsed=performance.now()-start;
+        let live=0;
+        for(const m of G.mobs)if(!m.dead)live++;
+        meter.tick(elapsed,live);
+      }
       return G.instance===instance&&!ui.on&&!lobby&&travelTimer===null;
     });
     fx.update(dt); draw(dt);
