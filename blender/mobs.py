@@ -135,6 +135,7 @@ def king():
     for i in range(n):
         for q in range(m): t = q/(m-1); x = (i/(n-1)-.5); P[i, q] = V(x*(.42+.42*t), .13+.16*t+.02*math.sin(i*2.1), .90-(.84-.18*rs.rand()*(q == m-1))*t)
     k.grid(P, 'cloth', lambda p, ij: {'chest': 1-ij[1]/(m-1), 'cape': ij[1]/(m-1)+1e-4}, center=V(0, 0, .5), thick=.014); sword(k, j['hR'], .98, .075, glow=True); return k, j
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bosses.py')).read())
 # ---- movement ----
 sn, cs = math.sin, math.cos
 def key(t, *ks):
@@ -142,7 +143,7 @@ def key(t, *ks):
         if t <= b: return x+(y-x)*float(smooth(t, a, b))
     return ks[-1][1]
 def clips(kind, j):
-    fl = kind == 'wraith'; gh = kind == 'ghoul'; br = kind == 'brute'; leg = j['hips'][2]
+    fl = kind in ('wraith', 'queen'); gh = kind == 'ghoul'; br = kind in ('brute', 'digger'); leg = j['hips'][2]
     def idle(t):
         w = 2*pi*t; R = dict(chest=rot(('X', 3+2*sn(w)), ('Z', 2*sn(w))), head=rot(('X', -3*sn(w-.6)), ('Z', 5*sn(w))), armL=rot(('Y', -8-3*sn(w)), ('X', -6)), armR=rot(('Y', 8+3*sn(w)), ('X', -6)), foreL=rot(('X', -28-4*sn(w))), foreR=rot(('X', -28-4*sn(w-.5))), cape=rot(('X', 6*sn(w))))
         if gh: R['armL'] = rot(('X', -10*sn(w))); R['armR'] = rot(('X', 10*sn(w)))
@@ -159,7 +160,7 @@ def clips(kind, j):
         g = key(t, (0, 0), (.30, 1), (.38, 1), (.47, 0)); f = key(t, (.36, 0), (.47, 1.1), (.55, 1), (.70, .85), (1, 0))
         R = dict(hips=rot(('Z', 16*g-14*f), ('X', -4*g+10*f)), chest=rot(('X', -14*g+22*f), ('Z', 22*g-26*f)), head=rot(('X', 6*g-14*f), ('Z', -30*g+30*f)), legL=rot(('X', -24*f)), shinL=rot(('X', 22*f+8*g)), legR=rot(('X', 20*f)), shinR=rot(('X', 10*f)), cape=rot(('X', 20*f-10*g)))
         if kind in ('archer',): R.update(hips=rot(('Z', -50*max(g, f))), chest=rot(('Z', -20*max(g, f))), head=rot(('Z', 66*max(g, f))), armL=rot(('X', -30), ('Y', -84*max(g, f))), foreL=rot(('X', -14)), armR=rot(('Y', 70*max(g, f*.6)), ('Z', 60*g)), foreR=rot(('Z', -100*g))); return R, V(0, 0, -.01)
-        if fl: q = max(g, f*.9); R = dict(chest=rot(('X', -16*g+16*f)), head=rot(('X', 10*g-10*f)), armL=rot(('X', -120*q), ('Y', -20)), armR=rot(('X', -120*q), ('Y', 20)), foreL=rot(('X', -30*g)), foreR=rot(('X', -30*g)), cape=rot(('X', 20*f))); return R, V(0, 0, .12+.10*g)
+        if fl: q = max(g, f*.9); R = dict(chest=rot(('X', -16*g+16*f)), head=rot(('X', 10*g-10*f)), armL=rot(('X', -120*q), ('Y', -20)), armR=rot(('X', -120*q), ('Y', 20)), foreL=rot(('X', -30*g)), foreR=rot(('X', -30*g)), cape=rot(('X', 20*f))); R.update({'armR': rot(('Y', 58*q), ('X', -34*q)), 'foreR': rot(('Y', -34*q), ('X', -8*g+26*f))} if kind == 'queen' else {}); return R, V(0, 0, .12+.10*g)
         R['armR'] = rot(('X', -165*g-52*f), ('Y', 24*g-8*f)); R['foreR'] = rot(('X', -60*g-8*f)); R['armL'] = rot(('X', (-150 if br or gh else 24)*g-(50 if br or gh else 10)*f), ('Y', -18*g)); R['foreL'] = rot(('X', -44*g-20*f))
         return R, V(0, -.14*f+.05*g, -.05*f*leg/.46)
     def die(t):
@@ -181,7 +182,7 @@ def bake(cl, j):
                 M[b] = (M[PAR[b]]@q) if b in PAR else q
             rows.append(np.stack([(C@M[b]@C.T)[:3] for b in B]).reshape(-1))
     return base64.b64encode(np.array(rows, np.float32).tobytes()).decode(), info, len(rows)
-ALL = dict(warrior=warrior, archer=archer, ghoul=ghoul, wraith=wraith, brute=brute, king=king); out = {}
+ALL = dict(warrior=warrior, archer=archer, ghoul=ghoul, wraith=wraith, brute=brute, king=king, digger=digger, queen=queen); out = {}
 for n, fn in ALL.items():
     k, j = fn(); m = finish(k, MT, B, sharp=50, ground=False, dist=.35); m['a'], m['clips'], m['rows'] = bake(clips(n, j), j); m['bones'] = len(B); m['h'] = max(v[2] for v in k.v); out[n] = m; print('MOB', n, m['t'], 'tris', m['n'], 'verts', round(m['h'], 2))
 json.dump(out, open(OUT, 'w')); print('JSON', os.path.getsize(OUT)//1024, 'KB')

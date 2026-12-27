@@ -56,8 +56,9 @@ export async function checkAssets(root=new URL('../game/',import.meta.url)){
   const champions=Object.values(CHAMPS);
   for(const c of champions)validateGLB(await file(c.file),c.file);
   const mobs=await json('mobs.json'),props=await json('props.json'),keys=requiredProps();
-  validatePacked(mobs,Object.keys(MOBS),'mobs.json');
+  validatePacked(mobs,[...Object.keys(MOBS),...ZONES.map(z=>z.boss?.body).filter(Boolean)],'mobs.json');
   validatePacked(props,keys,'props.json');
+  for(const name of ['art/fx.webp','art/ui.webp']){const b=await file(name);assert.ok(b.toString('latin1',0,4)==='RIFF'&&b.toString('latin1',8,12)==='WEBP'&&b.length<256*1024,name+': webp under 256 KB');}
   return {championModels:champions.length,mobTypes:Object.keys(MOBS).length,requiredProps:keys.length,vendorFiles:await checkVendor()};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)

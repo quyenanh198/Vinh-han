@@ -67,7 +67,7 @@ export const rarityOf = (q, n) => share(q, Math.min(.12, .018 + n * .004), Math.
 export function endlessWave(n, pool, R, PRE, shuffle) {
   const q = [], kinds = pool.filter(k => (k !== 'wraith' || n > 2) && (k !== 'brute' || n > 3));
   for (let i = 0, c = Math.min(110, 8 + n * 4); i < c; i++) { const rar = rarityOf(R(), n), k = R.pick(kinds) === 'brute' && R() < .6 ? 'ghoul' : R.pick(kinds); q.push({ k, rar, role: pickRole(k, rar, R, n / 4), pre: rar ? fairAffixes(shuffle(PRE, R), rar) : [] }); }
-  if (n % 5 === 0) q.push(n % 10 ? { k: 'brute', rar: 3, boss: 1, hp: 4.5, dmg: 1, s: 1.5, name: 'Kẻ Săn Đuổi' } : { k: 'king', rar: 3, boss: 1, hp: 1.1, dmg: 1, s: 1, name: 'Vua Hài Cốt' });
+  if (n % 5 === 0) q.push(n % 10 ? { k: 'brute', body: 'digger', rar: 3, boss: 1, hp: 4.5, dmg: 1, s: 1.5, name: 'Kẻ Săn Đuổi' } : { k: 'king', rar: 3, boss: 1, hp: 1.1, dmg: 1, s: 1, name: 'Vua Hài Cốt' });
   return { n, q };
 }
 export const siegeHp = n => (1 + .09 * (Math.min(n, GOAL) - 1)) * 1.05 ** Math.max(0, n - GOAL);
@@ -78,7 +78,7 @@ export function siegeWave(n, pool, R, PRE, shuffle) {
     const gate = i % open, lean = LEAN[(gate + Math.floor((n - 1) / 5)) % 3].filter(k => kinds.includes(k)), k = lean.length && R() < .55 ? R.pick(lean) : R.pick(kinds), rar = rarityOf(R(), n - 1);
     q.push({ k, rar, hk, gate, role: pickRole(k, rar, R, n / 4), pre: rar ? fairAffixes(shuffle(PRE, R), rar) : [] });
   }
-  if (n % 5 === 0) q.push(n % 10 ? { k: 'brute', rar: 3, boss: 1, hk, gate: n / 5 | 0, hp: 5, dmg: 1, s: 1.5, name: 'Kẻ Phá Thành' } : { k: 'king', rar: 3, boss: 1, hk, gate: n / 5 | 0, hp: 1.3, dmg: 1, s: 1, name: 'Vua Hài Cốt' });
+  if (n % 5 === 0) q.push(n % 10 ? { k: 'brute', body: 'digger', rar: 3, boss: 1, hk, gate: n / 5 | 0, hp: 5, dmg: 1, s: 1.5, name: 'Kẻ Phá Thành' } : { k: 'king', rar: 3, boss: 1, hk, gate: n / 5 | 0, hp: 1.3, dmg: 1, s: 1, name: 'Vua Hài Cốt' });
   return { n, q, open };
 }
 export function forecast(plan, gates = 3) {      // what the player may know before the wave starts

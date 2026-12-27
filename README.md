@@ -24,7 +24,8 @@ Then open http://localhost:8080. three.js 0.188.0 is part of the repository (`ga
 | `game/world.js` | Zone generation, ground, mist |
 | `game/fx.js`, `mesh.js`, `main.js` | Effects, instanced crowds, camera, lights, input |
 | `game/ui.js`, `index.html` | Panels, maps, HUD |
-| `blender/`, `build.sh` | Scripts that build the models |
+| `blender/`, `build.sh` | Scripts that build the models: `hero.py` champions, `mobs.py` and `bosses.py` monsters, `props.py` scenery, `sdf.py` soft shapes, `show.py` preview sheet |
+| `art/`, `game/art/`, `tools/pack-art.py` | Delivered pictures, the two sheets the game loads, and the script that makes them |
 | `web/`, `shot.mjs` | Viewer for the mage model on its own |
 
 ## Champions

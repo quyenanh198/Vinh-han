@@ -89,6 +89,6 @@ export function resourceView(G) {
   const v = d.id === 'frost' ? G.frostMarks() : d.id === 'guard' ? p.guardMeter ?? 100 : r.v;
   const ready = d.id === 'heat' ? v >= d.hot : d.id === 'guard' ? v >= 25 : v >= d.max;
   const state = d.id === 'heat' && r.lock ? 'locked' : v <= 0 ? 'empty' : ready ? 'ready' : 'part';
-  const word = { frost: { ready: 'dùng Vòng Sương' }, heat: { ready: 'chiêu mạnh thêm', locked: 'quá nhiệt, chờ nguội' }, focus: { ready: 'dùng Tên Xuyên Phá' }, guard: { empty: 'cạn', part: 'yếu', ready: '' }, combo: { ready: 'dùng Đấm Đất' } }[d.id][state] || '';
+  const word = { frost: { ready: 'dùng Vòng Sương' }, heat: { ready: 'Nóng, chiêu mạnh thêm', locked: 'quá nhiệt, chờ nguội' }, focus: { ready: 'dùng Tên Xuyên Phá' }, guard: { empty: 'cạn', part: 'yếu', ready: '' }, combo: { ready: 'dùng Đấm Đất' } }[d.id][state] || '';
   return { id: d.id, n: d.n, v, max: d.max, pips: d.max <= 5, state, word };
 }

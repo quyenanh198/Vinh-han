@@ -8,6 +8,8 @@ import { SLOTS as LOADS } from './loadout.js';
 import { t, terms } from './text.js';
 import { play } from './sfx.js';
 const $ = i => document.getElementById(i), pct = v => Math.round(v * 100) + '%';
+// cells of art/ui.webp: resources empty 0-4, part 5-9, full 10-14 (heat: locked), coach 16-23, portraits 24-28, roles 29-33
+const CH5 = ['ice', 'fire', 'archer', 'warrior', 'brawler'], cell = i => `--x:${i % 8};--y:${i >> 3}`, art = (i, c = '') => `<span class="ai ${c}" style="${cell(i)}" aria-hidden="true"></span>`;
 const ROAD = ['Tây', 'Tây bắc', 'Bắc'];
 const COACH = [
   ['coach.move', (G, u) => (u.walked = (u.walked || 0) + (G.p.move > .5 ? 1 : 0)) > 60],
@@ -53,7 +55,7 @@ export const panelMethods = {
   // ---- the siege: orders, fortifying, what comes next ----
   siegeInit(G) {
     const on = !!G.core; this.place = null; this.draft(null); $('won').hidden = true; document.body.classList.toggle('sg', on); $('siege').hidden = !on; if (!on) return;
-    $('siege').innerHTML = `<div class="top"><strong></strong><button id="team" aria-expanded="true">Đội hình</button><button id="rush" class="pri">Gọi sớm</button></div><div class="rows"><div class="cr"><b>Ngọn lửa</b><button data-up="core"></button><button id="fort"></button><i></i></div>${G.team.map((a, i) => `<div style="--c:${a.C.col}"><button class="who" data-at="${i}">${this.ico(D.skillsOf(a.champ).basic.i)}<b></b></button><button data-up="${i}"></button><i></i></div>`).join('')}</div><div class="orders" hidden></div><div class="fc"></div>`;
+    $('siege').innerHTML = `<div class="top"><strong></strong><button id="team" aria-expanded="true">Đội hình</button><button id="rush" class="pri">Gọi sớm</button></div><div class="rows"><div class="cr"><b>Ngọn lửa</b><button data-up="core"></button><button id="fort"></button><i></i></div>${G.team.map((a, i) => `<div style="--c:${a.C.col}"><button class="who" data-at="${i}">${art(24 + CH5.indexOf(a.champ))}<b></b>${art(29 + CH5.indexOf(a.champ), 'role')}</button><button data-up="${i}"></button><i></i></div>`).join('')}</div><div class="orders" hidden></div><div class="fc"></div>`;
     this.sr = [...$('siege').querySelector('.rows').children]; this.fcw = null; this.ordK = ''; this.fold(innerHeight < 560 || innerWidth < 820);
   },
   fold(v) { this.folded = v; $('siege').classList.toggle('min', v); $('team').setAttribute('aria-expanded', !v); if (v && this.place) this.placing(null); },
@@ -71,8 +73,8 @@ export const panelMethods = {
   },
   // ---- the class resource above the deck ----
   gauge(G) {
-    const v = resourceView(G), e = $('res'), txt = v.pips ? '' : Math.floor(v.v) + '', parry = G.p.riposteUntil > G.time ? 'phản công ngay' : v.word, key = [v.id, v.pips ? v.v : Math.round(v.v), v.state, parry].join(); if (this.gk === key) return; this.gk = key;
-    e.className = v.id + ' ' + v.state; e.style.setProperty('--v', v.v / v.max); $('combat-cue').textContent = `${v.n}${txt ? ' ' + txt : ` ${v.v}/${v.max}`}${parry ? ', ' + parry : ''}`; e.lastElementChild.innerHTML = v.pips ? Array.from({ length: v.max }, (_, i) => `<u class="${i < v.v ? 'on' : ''}"></u>`).join('') : '<s></s>';
+    const v = resourceView(G), e = $('res'), txt = v.pips ? '' : Math.floor(v.v) + '', parry = G.p.riposteUntil > G.time ? 'phản công ngay' : v.id === 'guard' && G.p.shield > 0 && G.p.parryUntil > G.time && v.v >= 15 ? 'đỡ chuẩn' : v.word, key = [v.id, v.pips ? v.v : Math.round(v.v), v.state, parry].join(); if (this.gk === key) return; this.gk = key;
+    e.className = v.id + ' ' + v.state; e.firstElementChild.style.cssText = cell(CH5.indexOf(G.P.champ) + (v.state === 'empty' ? 0 : v.state === 'locked' || v.state === 'ready' && v.id !== 'heat' ? 10 : 5)); e.style.setProperty('--v', v.v / v.max); $('combat-cue').textContent = `${v.n}${txt ? ' ' + txt : ` ${v.v}/${v.max}`}${parry ? ', ' + parry : ''}`; e.lastElementChild.innerHTML = v.pips ? Array.from({ length: v.max }, (_, i) => `<u class="${i < v.v ? 'on' : ''}"></u>`).join('') : '<s></s>';
   },
   bossBar(G, B) {
     if (this.bph !== B) { this.bph = B; const cuts = En.PHASES[B.k] || []; $('boss').querySelector('i').innerHTML = cuts.map(q => `<u style="left:${q * 100}%"></u>`).join(''); }
@@ -82,7 +84,7 @@ export const panelMethods = {
   coach(G) {
     const n = this.prefs.coach, e = $('coach'); if (n >= COACH.length || this.on || G.p.dead) { if (!e.hidden) e.hidden = true; return; } if ((this.ct = (this.ct || 0) + 1) % 6) return;
     if (COACH[n][1](G, this.cs ||= {})) { this.setPref('coach', n + 1); this.cn = -1; if (n + 1 >= COACH.length) this.note('Xong hướng dẫn. Xem lại trong Cách chơi.'); return; }
-    e.hidden = false; if (this.cn !== n) { this.cn = n; e.firstElementChild.textContent = t(COACH[n][0], { res: resourceOf(G.P.champ).n }); e.querySelector('small').textContent = `${n + 1}/${COACH.length}`; }
+    e.hidden = false; if (this.cn !== n) { this.cn = n; const me = CH5.indexOf(G.P.champ); e.style.cssText = cell(n === 5 && me ? me === 1 ? 6 : 10 + me : 16 + n); e.firstElementChild.textContent = t(COACH[n][0], { res: resourceOf(G.P.champ).n }); e.querySelector('small').textContent = `${n + 1}/${COACH.length}`; }
   },
   // ---- settings and the short glossary ----
   help() {
