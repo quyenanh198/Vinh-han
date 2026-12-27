@@ -4,7 +4,7 @@
 
 - [Audit hiện trạng](docs/GAMEPLAY_AUDIT.md) · [Roadmap phân việc](docs/TOP_TIER_ROADMAP.md) · [Đề bài đồ họa](docs/ART_DIRECTION.md).
 - **Claude** đã làm xong phần code B-01 đến B-11, E-01 đến E-10, U-01 đến U-10 (trừ bộ trộn âm của U-06), T-03 đến T-10 (trừ T-08 tuỳ chọn), ảnh gốc C-08, và đã ghép đồ họa. Xem Checkpoint 36 đến 42.
-- **ChatGPT** đã giao đồ họa A-00 đến A-08: [bản 01](art/README.md), [bản 02](art/LAYERS.md), [bản 03](art/COMBAT.md), [A-04](art/A-04/v01/README.md), [A-05](art/A-05/v02/README.md), [A-06](art/A-06/v01/README.md), [A-07](art/A-07/v01/README.md), [A-08](art/A-08/v01/README.md), [A-01 v04](art/A-01/v04/README.md), [kiểm kê](art/SOURCES.md), [đối chiếu C-08](art/C08_REVIEW.md). Còn lại: đối chiếu ảnh sau ghép, A-09. Chưa có ảnh máy thật.
+- **ChatGPT** đã giao đồ họa A-00 đến A-08: [bản 01](art/README.md), [bản 02](art/LAYERS.md), [bản 03](art/COMBAT.md), [A-04](art/A-04/v01/README.md), [A-05](art/A-05/v02/README.md), [A-06](art/A-06/v01/README.md), [A-07](art/A-07/v01/README.md), [A-08](art/A-08/v01/README.md), [A-01 v04](art/A-01/v04/README.md), [kiểm kê](art/SOURCES.md), [đối chiếu C-08](art/C08_REVIEW.md). Đã chỉnh lại model và HUD sau #39. Xem bản so sánh ở cuối tài liệu. Còn đối chiếu hình sau sửa và A-09. Chưa có ảnh máy thật.
 - [CI main 7db32cc](https://github.com/quyenanh198/Vinh-han/actions/runs/52072245759) đạt. G1 còn thiếu kiểm thử Ice và Warrior trên thiết bị thật. Không đóng G1 theo CI.
 - Phạm vi solo PvE G0–G5. Giữ save, tài sản và lịch sử. Không đổi schema phá dữ liệu. Ghi người phụ trách, bằng chứng, giới hạn và bước sau khi bàn giao.
 
@@ -269,3 +269,12 @@ Vùng an toàn cho tai thỏ, nút cảm ứng tối thiểu 44 px ở nút chí
 **Phiếu sửa C-08:** V01, V02, V03, V04, V05, V06 đã sửa, ảnh ở [art/after](art/after), bảng ở [C08_REVIEW](art/C08_REVIEW.md).
 
 **Chưa làm:** giao diện nền xanh đậm của A-04, A-05, A-08 (mới là mẫu phẳng, chưa có lớp rời), A-09, thử trên điện thoại thật. `blender/mage.py`, `champ.py`, `finish.py`, `ref.py`, `textures.py`, `vfx.py` là bộ dựng nhân vật cũ, không còn dùng và thiếu ảnh tham chiếu `out/ref.webp` nên không chạy được; chưa xóa.
+
+## Mỹ thuật sau #39 · Kiểm tra lại trước phát hành
+
+[So sánh model](art/redesign/lineup.png) · Hàng trên từ 791607f, hàng dưới là bản mới. Ảnh dựng trực giao từ vị trí và màu đỉnh của GLB, ánh sáng kiểm tra chung, chưa phải ảnh game. Đây là bản chỉnh từ chính tài sản của dự án.
+
+- Năm GLB dùng bộ xương và clip gốc. Thêm mặt cắt tinh thể và huy hiệu vào nhóm kim loại sẵn có. Bốn lớp đội mũ chuyển sang khuôn mặt tối, mắt màu. Đấu sĩ giữ nét mặt và có giáp tay viền vàng. Không thay tầm đánh, va chạm hay dữ liệu nhân vật.
+- Chỉ đổi phần CSS trong game/index.html. Sảnh dùng hàng chân dung trong ui.webp. HUD, thanh tài nguyên, viền kỹ năng, bình và tiêu đề dùng men lam. Phần đọc thông số giữ nền sáng theo màu độ hiếm. Khung cao tối đa 520 px đưa thông báo về cạnh màn hình và hiện hai dòng sự kiện gần nhất.
+- Đã chạy 145 test, kiểm tra tài sản, nạp 5 GLB bằng Three.js đi kèm. Đối chiếu 24 xương gồm handR và ba clip. Kiểm tra chỉ số đỉnh và tọa độ sau biến dạng tại 0%, 9%, 42%, 82% từng clip. Không thêm vật liệu hay texture tải ngoài.
+- Chờ đối chiếu hình thật từ trình duyệt sau ghép. Kiểm tra vai Băng khi chạy, mũ Lửa khi cúi, tầm nhìn quanh nút di chuyển, chữ dài, mất màu khi hồi chiêu và năm cầu dưới HUD. Máy soạn không có Chromium chạy được. CI điều khiển không xác nhận thẩm mỹ hay hiệu năng điện thoại. Không deploy. Có thể khôi phục 5 GLB và phần style từ 791607f mà không cần đổi save.
