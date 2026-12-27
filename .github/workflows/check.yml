@@ -49,4 +49,4 @@ jobs:
       - name: Desktop and emulated mobile controls smoke
         run: node tests/browser-controls.mjs
       - name: Zone changes and long siege do not leak
-        run: node tests/browser-soak.mjs 0.5
+        run: node tests/browser-soak.mjs 12
