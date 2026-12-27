@@ -6,6 +6,8 @@
 
 [Bản 03 · Lớp Băng bổ sung, hướng khiên và Brute](COMBAT.md)
 
+[A-04 · Tài nguyên và đòn đặc trưng](A-04/v01/README.md) · [Đối chiếu 126 ảnh C-08](C08_REVIEW.md)
+
 ## A-00 · Nhận diện
 
 ![Năm nhân vật và bóng](A-00/v01/heroes.png)

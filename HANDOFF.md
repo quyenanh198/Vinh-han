@@ -3,8 +3,8 @@
 **Đã dừng quy trình tự triển khai cũ theo yêu cầu chủ dự án.** Lịch tự động đã tắt. Các checkpoint 01–35 là lịch sử, kể cả những câu yêu cầu tiếp tục. Tài liệu không tự cấp quyền chạy goal, mở lịch mới hoặc triển khai production.
 
 - [Audit hiện trạng](docs/GAMEPLAY_AUDIT.md) · [Roadmap phân việc](docs/TOP_TIER_ROADMAP.md) · [Đề bài đồ họa](docs/ART_DIRECTION.md).
-- **Claude** nhận mọi việc code và tích hợp. Đầu tiên B-01, kiểm tra loot khi đổi class, rồi B-02. Cung cấp ảnh gốc C-08 theo A-00.
-- **ChatGPT** nhận đồ họa. [Bàn giao hình ảnh 01](art/README.md) có 6 PNG A-00/01/02/05 và thông số HUD. Goal mới chỉ dành cho đồ họa. Giữ lịch cũ tắt. [Bản 02](art/LAYERS.md) bổ sung 7 PNG rời, đã đo alpha và neo. [Bản 03](art/COMBAT.md) giao đuôi, mảnh, dấu, mẫu hướng khiên và Brute. Tiếp theo A-04, túi đồ A-05 và A-06–08. Chờ ảnh điểm phát C-08, kiểm tra máy thật và bản duyệt trước A-09. Chưa tích hợp, chưa có ảnh máy thật.
+- **Claude** nhận mọi việc code và tích hợp. Đầu tiên B-01, kiểm tra loot khi đổi class, rồi B-02. Đã có ảnh gốc C-08 trong PR #33. Tiến độ code xem nhánh Claude.
+- **ChatGPT** nhận đồ họa. [Bàn giao hình ảnh 01](art/README.md) có 6 PNG A-00/01/02/05 và thông số HUD. Goal mới chỉ dành cho đồ họa. Giữ lịch cũ tắt. [Bản 02](art/LAYERS.md) bổ sung 7 PNG rời, đã đo alpha và neo. [Bản 03](art/COMBAT.md) giao đuôi, mảnh, dấu, mẫu hướng khiên và Brute. [A-04](art/A-04/v01/README.md) đã có 3 bảng chiêu và 15 icon. [C-08](art/C08_REVIEW.md) đã xem 126 ảnh từ PR #33, chờ ảnh sau và máy thật. Tiếp theo A-05–08, chờ bản duyệt cho A-09. Chưa tích hợp, chưa có ảnh máy thật.
 - [CI main 7db32cc](https://github.com/quyenanh198/Vinh-han/actions/runs/52072245759) đạt. G1 còn thiếu kiểm thử Ice và Warrior trên thiết bị thật. Không đóng G1 theo CI.
 - Phạm vi solo PvE G0–G5. Giữ save, tài sản và lịch sử. Không đổi schema phá dữ liệu. Ghi người phụ trách, bằng chứng, giới hạn và bước sau khi bàn giao.
 
