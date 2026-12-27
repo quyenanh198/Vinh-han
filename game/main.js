@@ -1,3 +1,4 @@
+import {sampleCast} from './cast-timing.js';
 import {quality} from './quality.js';
 import {makeClock} from './clock.js';
 import {frameMeter} from './frame-meter.js';
@@ -57,7 +58,28 @@ class Actor {
   strike(d) { const { act } = this; act.Cast.stop(); if (this.cur === act.Cast) this.cur = null; act.Cast.timeScale = act.Cast.getClip().duration / Math.max(.25, d); this.fade(act.Cast, .06); }
   pose(o, dt) {
     const { act, root } = this; root.visible = !o.dead; root.position.set(o.x, 0, o.z); const a = ((o.ang - root.rotation.y + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI; root.rotation.y += a * Math.min(1, dt * 16);
-    const c = o.cast || (o.sw > 0 && o.move < .5 ? { t: o.swd - o.sw, d: o.swd * 1.3 } : null); if (c && o.castN !== this.n) { this.n = o.castN; this.strike(c.d * 1.15); } if (!c || c.t > c.d * .96) { if (o.move > .5) { act.Run.timeScale = o.move / 3.7; this.fade(act.Run, .12); } else if (!c) this.fade(act.Idle, .2); } this.mix.update(dt); }
+    if (o.cast) {
+      if (this.activeCast!==o.cast) {
+        this.activeCast=o.cast;
+        this.n=o.castN;
+        this.strike(o.cast.d);
+      }
+      sampleCast(act.Cast,o.cast);
+    } else {
+      this.activeCast=null;
+      const swinging=o.sw>0 && o.move<.5;
+      if (swinging && o.castN!==this.n) {
+        this.n=o.castN;
+        this.strike(o.swd*1.3*1.15);
+      } else if (!swinging) {
+        if (o.move>.5) {
+          act.Run.timeScale=o.move/3.7;
+          this.fade(act.Run,.12);
+        } else this.fade(act.Idle,.2);
+      }
+    }
+    this.mix.update(dt);
+  }
 }
 const actors = {}, models = {}, model = id => models[id] ??= new GLTFLoader().loadAsync(D.CHAMPS[id].file).then(gl => actors[id] = new Actor(id, gl)); const only = ids => { for (const k in actors) if (!ids.includes(k)) actors[k].root.visible = false; };
 const bubble = new T.Mesh(new T.IcosahedronGeometry(1.15, 3), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, a: { value: 0 }, c: { value: new T.Color(.18, .65, 1.1) } }, vertexShader: 'varying vec3 n,p,q;void main(){n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);p=normalize(-m.xyz);q=position;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 n,p,q;uniform float t,a;uniform vec3 c;void main(){float f=pow(1.-abs(dot(n,p)),2.2);float k=f+.12*smoothstep(.9,1.,sin(q.x*9.+t)*sin(q.y*9.-t)*sin(q.z*9.)+.6);gl_FragColor=vec4(c*k*a,k*a);}' })); scene.add(bubble);
@@ -127,7 +149,12 @@ function draw(dt) {
     guardArc.scale.setScalar(perfect && !calm?1.12:1);
   }
   bubble.position.set(p.x, .95, p.z); bubble.material.uniforms.t.value = t * 2; const ba = bubble.material.uniforms.a; ba.value += ((p.shield > 0 ? 1.1 : 0) - ba.value) * Math.min(1, dt * 8); bubble.visible = ba.value > .02; circle.position.x = p.x; circle.position.z = p.z; circle.visible = !p.dead && !lobby; mark.visible = !!hover && !hover.dead; if (mark.visible) { mark.position.set(hover.x, .05, hover.z); mark.scale.setScalar(hover.r * 1.5); }
-  if (p.cast && !p.cast.fired && bones.handR) { const v = bones.handR.getWorldPosition(proj); fx.p(v.x, v.y, v.z, 0, .4, 0, .25, .5, ...D.CH.c); }
+  if (!lobby && p.cast && !p.cast.fired && dt>0 && bones.handR) { const v = bones.handR.getWorldPosition(proj); fx.p(v.x, v.y, v.z, 0, .4, 0, .25, .5, ...D.CH.c); }
+  if (!lobby && dt>0 && p.cast?.fired && me && me.lastRelease!==p.cast.castId) {
+    me.lastRelease=p.cast.castId;
+    const v=bones.handR?.getWorldPosition(proj) ?? proj.set(p.x,1,p.z);
+    fx.burst(v.x,v.y,v.z,8,2,.18,.2,D.CH.c);
+  }
   for (const k in crowds) crowds[k].begin(); for (const m of G.mobs) { if (m.gone || Math.abs(m.x - p.x) + Math.abs(m.z - p.z) > 46 * wide()) continue; const c = crowds[m.k], die = m.dead ? Math.min(1, m.dead / .7) : 0, fl = m.flash > 0 ? -1 : m.col[0], sink = m.dead > 7 ? (m.dead - 7) * .35 : 0, jit = m.frz > 0 && m.frz < .4 ? Math.sin(t * 90) * .03 : 0; const g = m.dead ? .15 : 1, x = m.k === 'wraith' ? .16 * (1 - die) : 0; c.push(m.x + jit, (m.y || 0) + x - sink, m.z, m.ang, m.s, c.row(m.clip, m.dead ? die : m.ct), c.row(m.pc, m.pt), m.mix, fl < 0 ? fl : m.col[0] * g, m.col[1] * g, m.col[2] * g, m.frz > 0 ? 1 : m.chill > 0 && !m.dead ? .38 : 0); } for (const k in crowds) crowds[k].end();
   fx.shots(G.shots); fx.orbit(G, dt); fx.loot(G.loot); World.sway(t); 
   if (W.sw) W.sw.visible = !!G.out; for (const s of swirls) s.material.uniforms.t.value = t;

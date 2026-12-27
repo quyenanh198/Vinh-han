@@ -1,5 +1,6 @@
 // The rules running: player, monsters, skills, loot, waves. Drawing reads the state after each step.
 import * as D from './data.js';
+import {CAST_RELEASE} from './cast-timing.js';
 import { play } from './sfx.js';
 import * as World from './world.js';
 import {circleTime,wallTime, impacts, movementEnd} from './collision.js';
@@ -230,7 +231,7 @@ export class Game {
     if (this.p.dead || !aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.z) || (aim.m && !this.liveTarget(aim.m))) return false;
     if (id === 'basic') { this.hand = aim; return true; }
     const p = this.p, o = this.sk[id], k = SKILLS[id], s = this.s; if (!o || p.dead || p.cast || (p.cd[id] || 0) > 0) return false; if (s.k_blood ? p.life <= o.cost * .8 : p.mana < o.cost) { if (!(p.noT > 0)) { p.noT = .8; play('no'); this.ui?.warn(s.k_blood ? 'Không đủ máu' : 'Không đủ năng lượng'); } return false; }
-    if (s.k_blood) p.life -= o.cost * .8; else p.mana -= o.cost; const a = { x: aim.x, z: aim.z }; p.cd[id] = o.cd; p.cast = { id, t: 0, d: o.cast, a, fired: false, castId:++this.actionSerial, instance:this.instance, startedAt:this.time };
+    if (s.k_blood) p.life -= o.cost * .8; else p.mana -= o.cost; const a = { x: aim.x, z: aim.z }; p.cd[id] = o.cd; p.sw=0; p.cast = { id, t: 0, d: o.cast, a, fired: false, castId:++this.actionSerial, instance:this.instance, startedAt:this.time };
     this.castPhase(p.cast,'windup'); if (hyp(a.x - p.x, a.z - p.z) > .1) p.ang = Math.atan2(a.x - p.x, a.z - p.z); p.castN = (p.castN || 0) + 1; return true;
   }
   shoot(x, z, a, sp, o) { this.shots.push({ x, z, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, l: 1.5, r: .35, seen: new Set(), ...o }); }
@@ -325,7 +326,7 @@ export class Game {
     if (p.cast) {
       const c=p.cast;
       c.t+=dt;
-      if(!c.fired && c.t>=c.d*.42){
+      if(!c.fired && c.t>=c.d*CAST_RELEASE){
         c.fired=true;
         this.castPhase(c,'active');
         this.fire(c.id,c.a,c.castId);

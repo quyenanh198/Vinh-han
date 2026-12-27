@@ -208,9 +208,13 @@ Local syntax and 102/102 passed. A failing regression before the fix now verifie
 
 PR #25 merged at d86eb4e, main CI 52051652098 passed. Cách chơi now exports a local JSON trace and can clear meter samples independently of saves. Frame and tick histories have separate 600-sample windows. Tick cost is paired with live mob count after the step, including offscreen mobs. Crowded p95 is null without qualifying samples. See docs/G1_DEVICE_CHECK.md. Local syntax and 104/104 tests passed. Browser controls smoke exercises download, JSON parsing and reset on desktop and emulated mobile. No physical device evidence yet.
 
+## Checkpoint 32 — C-08 active spell animation
+
+PR #26 merged at a724823. Active Cast now samples elapsed simulation time instead of advancing a second clock. The existing 42% gameplay release triggers a single hand cue on the first rendered live frame in recovery. Successful casts clear any preceding basic swing. Damage timing, saves and assets unchanged. Local syntax and 105/105 tests passed including 30/60/120 Hz simulation. Browser controls checks repeated poses, a skipped interval and return to basic playback on the ice model. Clip timing alone does not validate authored hand contact or device readability.
+
 ## Next checkpoint (highest priority)
 
-Verify PR for combat/device-traces, then gather fixed preset traces and readability feedback. Continue independent combat work such as cast animation release alignment and input latency checks. Do not infer G1 signoff from simulated play.
+Check combat/cast-timeline CI and merge state. Measure input latency and review class poses at release. Collect fixed preset traces and readability feedback per docs/G1_DEVICE_CHECK.md. G1 signoff still needs physical device evidence.
 
 ## Open constraints
 

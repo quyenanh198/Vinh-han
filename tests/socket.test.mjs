@@ -1094,3 +1094,30 @@ test('telegraph follows simulation time and releases its visual before impact ex
   G.ground(.125);G.ground(.375);G.ground(.5);
   assert.deepEqual(events,[[visual,31,.375],[visual,31,'release'],'impact']);
 });
+
+test('active clip follows simulation through repeated and skipped renders',async()=>{
+  const {sampleCast}=await import('../game/cast-timing.js');
+  const {makeClock}=await import('../game/clock.js');
+  for(const fps of [30,60,120]){
+    const G=game(fresh('ice'));G.fx=silentFx();G.enter('camp');G.learn('nova');G.P.auto=false;
+    const clock=makeClock(), action={getClip:()=>({duration:1.75})};
+    G.p.sw=.2;G.p.cd.nova=1;
+    assert.equal(G.cast('nova',{x:2,z:3}),false);
+    assert.equal(G.p.sw,.2);
+    G.p.cd.nova=0;
+    assert.ok(G.cast('nova',{x:2,z:3}));
+    assert.equal(G.p.sw,0);
+    let seen=false;
+    for(let i=0;i<fps && G.p.cast;i++){
+      clock.advance(1/fps,dt=>G.tick(dt));
+      const c=G.p.cast;
+      if(!c)break;
+      sampleCast(action,c);
+      assert.equal(action.paused,true);
+      assert.ok(Math.abs(action.time/1.75-c.t/c.d)<1e-8);
+      assert.equal(c.fired,c.t>=.42*c.d);
+      seen ||= c.fired;
+    }
+    assert.ok(seen);
+  }
+});
