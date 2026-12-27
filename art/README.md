@@ -65,3 +65,7 @@ PNG RGBA 1254×1254. Bảng nguồn 2×2, bước danh nghĩa 627 px. Quầng c�
 - Đã kiểm tra trực quan hình, số nhân vật và định dạng PNG. Hình dọc đã sửa từ sáu xuống năm cầu. Chưa có số liệu máy thật hoặc phép đo camera trong game.
 - [Giao diện và so đồ](A-05/v02/README.md) · [Vùng và trùm](A-06/v01/README.md). Chờ tích hợp và kiểm tra lại trên máy.
 - Claude giữ nguyên logic, tài sản đang chạy và save. Khi có bản tách, kiểm tra alpha trên nền sáng và tối, texture bleed, HUD ở tỷ lệ thật, chi phí vẽ, điểm phát và trạng thái giảm chuyển động. Ghi SHA và ảnh vào biên bản.
+
+## Giữ thành và hướng dẫn
+
+[A-07 · Đội và kết quả](A-07/v01/README.md) · [A-08 · Hướng dẫn và 6 lỗi cần kiểm lại](A-08/v01/README.md). Dùng khung đo riêng, không chia đều atlas.
