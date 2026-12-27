@@ -1,6 +1,6 @@
 # A-07 · Giữ thành
 
-[Chân dung và vai trò](team.png) · [Bốn trạng thái](siege.png) · [Dữ liệu đội](../../../game/siege.js) · [Đợt và phước lành](../../../game/encounter.js)
+[Chân dung và vai trò](team.png) · [Bốn trạng thái](siege.png) · [Dữ liệu đội](https://github.com/quyenanh198/Vinh-han/blob/098ef72ba7a9bd5986d5dfb90e7cea3f22e31c7b/game/siege.js) · [Đợt và phước lành](https://github.com/quyenanh198/Vinh-han/blob/098ef72ba7a9bd5986d5dfb90e7cea3f22e31c7b/game/encounter.js)
 
 ChatGPT tạo hai PNG cho Vĩnh Hàn. Bảng giao diện là mẫu duyệt, dùng chân dung mũ kín của atlas thay mặt hở trên bảng. Hình không xác nhận model hay camera trong game.
 

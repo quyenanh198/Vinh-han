@@ -1,6 +1,6 @@
 # A-08 · Hướng dẫn và kiểm tra sau ghép
 
-[Atlas hướng dẫn](coach.png) do ChatGPT tạo cho Vĩnh Hàn. PNG RGBA 1774×887. Khung tính từ trái trên theo x y rộng cao, trục y xuống. Đã đo alpha >10%, gồm cả hai dấu chân và nét rời trên mũi tên. Giữ tỷ lệ, neo tâm, trộn alpha thường, chừa 2 px biên khi đóng gói. So với [các bước hướng dẫn](../../../game/panels.js) của nhánh 098ef72. Chỉ dùng gợi ý cho bước tương ứng có trong bản dựng.
+[Atlas hướng dẫn](coach.png) do ChatGPT tạo cho Vĩnh Hàn. PNG RGBA 1774×887. Khung tính từ trái trên theo x y rộng cao, trục y xuống. Đã đo alpha >10%, gồm cả hai dấu chân và nét rời trên mũi tên. Giữ tỷ lệ, neo tâm, trộn alpha thường, chừa 2 px biên khi đóng gói. So với [các bước hướng dẫn](https://github.com/quyenanh198/Vinh-han/blob/098ef72ba7a9bd5986d5dfb90e7cea3f22e31c7b/game/panels.js) của nhánh 098ef72. Chỉ dùng gợi ý cho bước tương ứng có trong bản dựng.
 
 | Bước | Khung | Lời nhắc đề xuất |
 |---|---|---|
