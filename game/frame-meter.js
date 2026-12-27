@@ -28,11 +28,22 @@ function samples() {
 
 export function frameMeter(){
   const frames=samples(),ticks=samples(),population=samples();
-  let last=null;
-  function pause(){last=null;}
+  const queueToCast=samples();
+  let last=null,pending=null,queuedAt=0;
+  function pause(){last=null;pending=null;}
   return {
     pause,
-    reset(){pause();frames.reset();ticks.reset();population.reset();},
+    reset(){pause();frames.reset();ticks.reset();population.reset();queueToCast.reset();},
+    // Match by identity. A replacement in the same slot is still a new press.
+    queued(request,now){
+      pending=request;
+      queuedAt=now;
+    },
+    started(request,now){
+      if(!pending || request!==pending)return;
+      pending=null;
+      queueToCast.push(now-queuedAt);
+    },
     frame(t){
       if(!Number.isFinite(t)){pause();return;}
       if(last!==null && t>last)frames.push(t-last);
@@ -53,12 +64,12 @@ export function frameMeter(){
         format:'vinh-han-performance-v1',
         scenario:{champ,zone,preset,width,height,ratio,zoom},
         summary:this.report(),ticksWith100PlusMobs:crowded.read(),
-        frameMs,tickMs,liveMobs
+        frameMs,tickMs,liveMobs,queueToCastMs:queueToCast.ordered()
       };
     },
     report(){
       const frame=frames.read(),tick=ticks.read();
-      return {frame,tick,fps:frame.total?1000*frame.count/frame.total:null};
+      return {frame,tick,queueToCast:queueToCast.read(),fps:frame.total?1000*frame.count/frame.total:null};
     }
   };
 }

@@ -212,9 +212,13 @@ PR #25 merged at d86eb4e, main CI 52051652098 passed. Cách chơi now exports a 
 
 PR #26 merged at a724823. Active Cast now samples elapsed simulation time instead of advancing a second clock. The existing 42% gameplay release triggers a single hand cue on the first rendered live frame in recovery. Successful casts clear any preceding basic swing. Damage timing, saves and assets unchanged. Local syntax and 105/105 tests passed including 30/60/120 Hz simulation. Browser controls checks repeated poses, a skipped interval and return to basic playback on the ice model. Clip timing alone does not validate authored hand contact or device readability.
 
+## Checkpoint 33 — C-09 queued skill timing
+
+PR #27 merged at f5b5040. The optional local FPS trace now includes queueToCastMs and summary.queueToCast. Measures accepted manual active skills from queue to start, including cooldown wait. Identity matching ignores replacements, rejects and pauses. No timestamps or request fields are exported. No gameplay timing, save or asset changes. Node 24 syntax and 107/107 tests passed locally. Chromium controls test checks one measurement per keyboard press or emulated tap.
+
 ## Next checkpoint (highest priority)
 
-Check combat/cast-timeline CI and merge state. Measure input latency and review class poses at release. Collect fixed preset traces and readability feedback per docs/G1_DEVICE_CHECK.md. G1 signoff still needs physical device evidence.
+Verify combat/queue-delay CI and merge. Review class poses at release and compare Ice and Warrior with fixed quality presets per docs/G1_DEVICE_CHECK.md. No physical device evidence yet. Queue delay alone cannot establish end-to-end input latency or G1 signoff. Continue independent G2 work while waiting for device feedback.
 
 ## Open constraints
 

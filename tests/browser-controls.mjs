@@ -115,6 +115,8 @@ try {
       assert.equal(await page.evaluate(skill=>game.P.rank[skill],skill),1);
       assert.equal(await page.evaluate(()=>game.fx.quality.mode),'low');
       // Isolated context: exercise a short active press after checking the real saved build.
+      await page.evaluate(()=>{dbg.ui.fps=true;dbg.meter.reset();});
+      await page.waitForFunction(()=>dbg.meter.report().frame.count>0);
       const prior=await page.evaluate(()=>{
         game.learn('nova');game.p.mana=game.s.maxMana;game.p.cd.nova=0;
         return game.p.castN||0;
@@ -124,6 +126,9 @@ try {
       await page.waitForFunction(n=>game.p.castN===n+1,prior);
       await page.waitForFunction(()=>!game.p.cast);
       assert.equal(await page.evaluate(()=>game.p.castN),prior+1);
+      const delay=await page.evaluate(()=>dbg.meter.report().queueToCast);
+      assert.equal(delay.count,1);
+      assert.ok(Number.isFinite(delay.p95) && delay.p95>=0);
       const samples=await page.evaluate(()=>{
         const actor=dbg.actors.ice,clip=actor.act.Cast;
         const fake={...game.p,castN:-99,cast:{t:.42,d:1}};

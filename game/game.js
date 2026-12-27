@@ -225,7 +225,7 @@ export class Game {
     }
     if(this.p.cast||this.p.cd[q.id]>0)return;
     this.input.pending=null;
-    this.cast(q.id,{x:q.x,z:q.z});
+    if(this.cast(q.id,{x:q.x,z:q.z}))this.onQueuedCast?.(q);
   }
   cast(id, aim) {
     if (this.p.dead || !aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.z) || (aim.m && !this.liveTarget(aim.m))) return false;

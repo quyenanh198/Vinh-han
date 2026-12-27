@@ -1121,3 +1121,20 @@ test('active clip follows simulation through repeated and skipped renders',async
     assert.ok(seen);
   }
 });
+
+test('queued cast observer records only a successful buffered start',()=>{
+  const G=game(fresh('ice'));G.fx=silentFx();G.enter('camp');G.learn('nova');G.P.auto=false;
+  const starts=[],aim={x:3,z:2};
+  G.onQueuedCast=q=>starts.push(q);
+  G.p.mana=0;
+  assert.ok(G.queueSkill('q',aim));G.resolveSkill();
+  assert.equal(starts.length,0);
+  G.p.mana=G.s.maxMana;G.p.cd.nova=.04;
+  G.queueSkill('q',aim);
+  const request=G.input.pending;
+  G.tick(1/60);
+  assert.equal(starts.length,0);
+  for(let i=0;i<5;i++)G.tick(1/60);
+  assert.equal(starts.length,1);
+  assert.equal(starts[0],request);
+});
