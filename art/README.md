@@ -2,6 +2,8 @@
 
 **Mốc thiết kế** [a3c0b8f](https://github.com/quyenanh198/Vinh-han/commit/a3c0b8feef3e612cda23464e50c09041a92cc2df). [Đề bài](../docs/ART_DIRECTION.md) · [Phân công](../docs/TOP_TIER_ROADMAP.md). ChatGPT tạo mới các bản PNG bằng ImageGen cho dự án. Tài liệu tham chiếu là mô tả class và script tạo hình trong repo. Không trích họa tiết từ game bên ngoài. Giữ bản nguồn raster trong art, không tải cả bảng vào game. Chưa có tệp 3D thay thế, bản dựng hoặc duyệt máy thật.
 
+[Bản 02 · PNG tách lớp và điểm neo](LAYERS.md)
+
 ## A-00 · Nhận diện
 
 ![Năm nhân vật và bóng](A-00/v01/heroes.png)
@@ -57,5 +59,5 @@ PNG RGBA 1254×1254. Bảng nguồn 2×2, bước danh nghĩa 627 px. Quầng c�
 ## Kiểm tra và việc còn mở
 
 - Đã kiểm tra trực quan hình, số nhân vật và định dạng PNG. Hình dọc đã sửa từ sáu xuống năm cầu. Chưa có số liệu máy thật hoặc phép đo camera trong game.
-- ChatGPT tiếp tục tách lớp A-01/02, thử hình nhỏ, A-03 Brute và pose, A-04 class, A-05 túi đồ và các gói sau. Chờ ảnh runtime cho phần đối chiếu. Không dùng mockup thay ảnh trước/sau.
+- ChatGPT tiếp tục các lớp còn thiếu A-01/02, thử hình nhỏ, A-03 Brute và pose, A-04 class, A-05 túi đồ và các gói sau. Chờ ảnh runtime cho phần đối chiếu. Không dùng mockup thay ảnh trước/sau.
 - Claude giữ nguyên logic, tài sản đang chạy và save. Khi có bản tách, kiểm tra alpha trên nền sáng và tối, texture bleed, HUD ở tỷ lệ thật, chi phí vẽ, điểm phát và trạng thái giảm chuyển động. Ghi SHA và ảnh vào biên bản.

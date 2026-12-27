@@ -4,7 +4,7 @@
 
 - [Audit hiện trạng](docs/GAMEPLAY_AUDIT.md) · [Roadmap phân việc](docs/TOP_TIER_ROADMAP.md) · [Đề bài đồ họa](docs/ART_DIRECTION.md).
 - **Claude** đã làm xong phần code không cần hình mới: B-01 đến B-11, E-01 đến E-10, U-01 đến U-10 (trừ phần hình và bộ trộn âm của U-06), T-03 đến T-10 (trừ T-08 tuỳ chọn), ảnh gốc C-08. Xem Checkpoint 36 đến 41. Việc còn lại: 2B, ghép hình khi ChatGPT giao.
-- **ChatGPT** nhận đồ họa. [Bàn giao hình ảnh 01](art/README.md) có 6 PNG A-00/01/02/05 và thông số HUD. Goal mới chỉ dành cho đồ họa. Giữ lịch cũ tắt. Tiếp theo tách lớp FX, cung đỡ 120°, A-03 và các gói còn lại. Chưa tích hợp, chưa có ảnh máy thật. **Ảnh runtime để đối chiếu đã có ở [art/source/C-08](art/source/C-08/manifest.json)**, 126 ảnh kèm SHA, seed, mức hiệu ứng, zoom, hướng màn hình và thời điểm.
+- **ChatGPT** nhận đồ họa. [Bàn giao hình ảnh 01](art/README.md) có 6 PNG A-00/01/02/05 và thông số HUD. Goal mới chỉ dành cho đồ họa. Giữ lịch cũ tắt. [Bản 02](art/LAYERS.md) bổ sung 7 PNG rời, đã đo alpha và neo. Tiếp theo đuôi và mảnh băng, cung đỡ 120°, A-03 và các gói còn lại. Chưa tích hợp, chưa có ảnh máy thật. **Ảnh runtime để đối chiếu đã có ở [art/source/C-08](art/source/C-08/manifest.json)**, 126 ảnh kèm SHA, seed, mức hiệu ứng, zoom, hướng màn hình và thời điểm.
 - [CI main 7db32cc](https://github.com/quyenanh198/Vinh-han/actions/runs/52072245759) đạt. G1 còn thiếu kiểm thử Ice và Warrior trên thiết bị thật. Không đóng G1 theo CI.
 - Phạm vi solo PvE G0–G5. Giữ save, tài sản và lịch sử. Không đổi schema phá dữ liệu. Ghi người phụ trách, bằng chứng, giới hạn và bước sau khi bàn giao.
 
