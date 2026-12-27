@@ -4,7 +4,7 @@
 
 - [Audit hiện trạng](docs/GAMEPLAY_AUDIT.md) · [Roadmap phân việc](docs/TOP_TIER_ROADMAP.md) · [Đề bài đồ họa](docs/ART_DIRECTION.md).
 - **Claude** nhận mọi việc code và tích hợp. Đầu tiên B-01, kiểm tra loot khi đổi class, rồi B-02. Cung cấp ảnh gốc C-08 theo A-00.
-- **ChatGPT** nhận đồ họa. Đầu tiên A-00, sau đó A-01 Ice, A-02 Warrior, A-03 Brute và điểm phát 5 class. Chưa giao file hình mới.
+- **ChatGPT** nhận đồ họa. [Bàn giao hình ảnh 01](art/README.md) có 6 PNG A-00/01/02/05 và thông số HUD. Goal mới chỉ dành cho đồ họa. Giữ lịch cũ tắt. Tiếp theo tách lớp FX, cung đỡ 120°, A-03 và các gói còn lại. Chưa tích hợp, chưa có ảnh máy thật.
 - [CI main 7db32cc](https://github.com/quyenanh198/Vinh-han/actions/runs/52072245759) đạt. G1 còn thiếu kiểm thử Ice và Warrior trên thiết bị thật. Không đóng G1 theo CI.
 - Phạm vi solo PvE G0–G5. Giữ save, tài sản và lịch sử. Không đổi schema phá dữ liệu. Ghi người phụ trách, bằng chứng, giới hạn và bước sau khi bàn giao.
 
