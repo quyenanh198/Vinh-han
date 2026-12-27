@@ -198,9 +198,15 @@ Reproduced projected overlap at zoom 11 frame 0. Five orbs now share a regular a
 
 PRs #22 and #23 are merged. Main d7117c8 passed CI 52040063302. In Cách chơi → Hiện tốc độ khung, monitor uncapped RAF intervals, average FPS, p95 frame and simulation tick milliseconds, and intervals over 250 ms. Windows independently keep the last 600 frames and ticks. Pause gaps are excluded. Changing preset or zone resets samples. No network or save writes. Local syntax and 101/101 tests passed. Browser smoke checks meter output in low mode.
 
+## Checkpoint 30 — C-08/C-09 danger zone visibility
+
+PR #24 merged at f553169, CI 52045206223 passed. The old 40-ring pool could overwrite a live warning. Render dt also diverged from simulation during stalls. Warnings now own their slots, render above decorative rings, follow simulation time and release before impact. Temporary overflow meshes are disposed on scene clear. If all slots are warnings, skip decorative rings. No damage or save changes.
+
+Local syntax and 102/102 passed. A failing regression before the fix now verifies sync and release ordering. Browser smoke exercises 45 simultaneous warnings plus 60 cosmetic requests, stale tokens, slot reuse and cleanup. This checks renderer state, not pixel visibility on hardware.
+
 ## Next checkpoint (highest priority)
 
-Verify combat/frame-timing PR status and CI before merging. Collect device traces at fixed presets for Ice five-orb and Warrior guard, including 100 live mobs. Compare p95 against audit targets (desktop 20 ms, mobile 40 ms, simulation 8 ms). Record readability and input feedback. Browser smoke alone cannot close G1. Continue independent checks if devices unavailable.
+Verify combat/protect-warnings PR status. Continue with independent combat and frame-time checks. Collect device traces at fixed presets for Ice and Warrior with 100 live mobs and test readability during boss patterns. Physical validation and tuning remain open. G1 is not signed off.
 
 ## Open constraints
 

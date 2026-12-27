@@ -416,7 +416,17 @@ export class Game {
     } this.shots = this.shots.filter(s => s.l > 0);
   }
   ground(dt) {
-    const p = this.p, fx = this.fx; for (const a of this.areas) { if(a.cancelled || !this.actionValid(a.action)) { this.cancelTele(a); continue; } a.l -= dt; if (a.k === 'tele') { if (a.l <= 0) { if(a.dmg>0)this.blast(a.x, a.z, a.r, a.dmg, a.elem); fx.ring(a.x, a.z, a.r * 1.1, .3, RED, 3); a.then?.(); } continue; }
+    const p = this.p, fx = this.fx; for (const a of this.areas) { if(a.cancelled || !this.actionValid(a.action)) { this.cancelTele(a); continue; } a.l -= dt; if (a.k === 'tele') {
+        if (a.l>0) {
+          if (a.visual) fx.syncRing?.(a.visual,a.visualToken,a.l);
+          continue;
+        }
+        if (a.visual) fx.cancelRing?.(a.visual,a.visualToken);
+        if (a.dmg>0) this.blast(a.x,a.z,a.r,a.dmg,a.elem);
+        fx.ring(a.x,a.z,a.r*1.1,.3,RED,3);
+        a.then?.();
+        continue;
+      }
       a.t += dt; const F = D.CH.form, c = GLOW; if (a.fo) { if (p.dead) {a.l=0;continue;} a.x = p.x; a.z = p.z; if ((a.v = (a.v || 0) - dt) <= 0) { a.v = F === 'slash' ? .13 : .06; if (F === 'slash') fx.slash(a.x, a.z, this.random.cosmetic.r(0, TAU), a.r * this.random.cosmetic.r(.85, 1.1), c, .28, 2.2); else { const q = this.random.cosmetic.r(0, TAU), r = a.r * Math.sqrt(this.random.cosmetic()); fx.ring(a.x + Math.cos(q) * r, a.z + Math.sin(q) * r, .8, .2, c, 0, .8); fx.burst(a.x + Math.cos(q) * r, .8, a.z + Math.sin(q) * r, 5, 3, .25, .4, c); } } }
       else if (this.random.cosmetic() < dt * (F === 'fire' ? 13 : 34)) { const q = this.random.cosmetic.r(0, TAU), r = Math.sqrt(this.random.cosmetic()) * a.r, x = a.x + Math.cos(q) * r, z = a.z + Math.sin(q) * r; if (F === 'orbs') { fx.p(x + 1, 6, z, -2.2, -13, 0, .42, .5, .3, .9, 1.5, .9); this.afterFx(.42, () => { fx.shard(x, .1, z, 2, 2, .6); fx.ring(x, z, .9, .22, ICE, 3); }); } else if (F === 'fire') { for (let i = 0; i < 9; i++) fx.p(x + 2 + i * .22, 6.4 + i * .55, z, -4.6, -14, 0, .43 + i * .035, 1.1 - i * .09, 1.5, .65 - i * .04, .14, .9); this.afterFx(.43, () => { fx.ring(x, z, 1.5, .35, c); fx.burst(x, .2, z, 16, 5, .5, .6, c); fx.burst(x, .1, z, 6, 4, .6, .4, [.35, .26, .2], 7); fx.quake(.1); }); } else { for (let i = 0; i < 4; i++) fx.p(x + .8, 6 + i * .28, z, -2, -15, 0, .39 + i * .02, .22, ...c, .9); this.afterFx(.4, () => fx.ring(x, z, .6, .2, c, 3)); } }
       if (a.t > D.STORM_TICK) { a.t -= D.STORM_TICK; for (const m of [...this.mobs]) if (!m.dead && hyp(m.x - a.x, m.z - a.z) < a.r + m.r && this.clearHit(a.x,a.z,m)) this.hit(m, a.id); } } this.areas = this.areas.filter(a => a.l > 0);

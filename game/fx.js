@@ -38,14 +38,15 @@ export class Fx {
     const SG = this.SG = 34, vn = 12 * SG * 2, tg = new T.BufferGeometry(), ix = []; for (let o = 0; o < 12; o++) for (let i = 0; i < SG - 1; i++) { const a = (o * SG + i) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     this.tp = new T.BufferAttribute(new Float32Array(vn * 3), 3); this.tq = new T.BufferAttribute(new Float32Array(vn * 3), 3); const tk = new Float32Array(vn * 2); for (let i = 0; i < vn; i++) { tk[i * 2] = (i >> 1) % SG / (SG - 1); tk[i * 2 + 1] = i % 2 ? 1 : -1; } tg.setAttribute('position', this.tp); tg.setAttribute('nxt', this.tq); tg.setAttribute('k', new T.BufferAttribute(tk, 2)); tg.setIndex(ix);
     this.arcs = new T.Mesh(tg, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, ...BL, vertexShader: 'attribute vec3 nxt;attribute vec2 k;varying vec2 v;void main(){v=k;vec4 a=modelViewMatrix*vec4(position,1.),b=modelViewMatrix*vec4(nxt,1.);vec2 d=b.xy-a.xy;d/=max(length(d),1e-4);a.xy+=vec2(-d.y,d.x)*k.y*.085*(1.-.6*k.x);gl_Position=projectionMatrix*a;}', fragmentShader: 'varying vec2 v;void main(){float w=1.-abs(v.y),a=pow(clamp(1.-v.x,0.,1.),1.5)*(smoothstep(.45,1.,w)+.35*w);gl_FragColor=vec4(vec3(.22,.78,1.35)*a,a*.75);}' })); this.arcs.frustumCulled = false; this.arcs.renderOrder = 2; tg.setDrawRange(0, 0); scene.add(this.arcs);
-    this.rings = Array.from({ length: 40 }, () => { const m = new T.Mesh(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, ...BL, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { k: { value: 0 }, kind: { value: 0 }, col: { value: new T.Color() }, t: { value: 0 }, w: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    this.makeRing = () => { const m = new T.Mesh(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, ...BL, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { k: { value: 0 }, kind: { value: 0 }, col: { value: new T.Color() }, t: { value: 0 }, w: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec2 v;uniform float k,kind,t,w;uniform vec3 col;void main(){float r=length(v),an=atan(v.y,v.x),a=0.;
         if(kind<.5){a=smoothstep(.20,0.,abs(r-k))*(1.-k)*1.6+smoothstep(k,k-.5,r)*(1.-k)*.35;a*=.75+.25*sin(an*23.+r*9.);}
         else if(kind<1.5){float e=smoothstep(.035,0.,abs(r-.95));a=e*.9+step(r,k)*.20+smoothstep(.06,0.,abs(r-k))*.7;a*=step(r,1.);}
         else if(kind<2.5){float f=sin(k*3.14159);a=(smoothstep(.05,0.,abs(r-.93))*.7+smoothstep(.03,0.,abs(r-.62+.03*sin(an*6.+t*2.)))*.5+.10*smoothstep(1.,.2,r)*(1.+.5*sin(an*5.+r*12.-t*4.)))*step(r,1.)*min(1.,f*3.);}
         else if(kind<3.5){a=(smoothstep(.10,0.,abs(r-.82))*.9+.25*smoothstep(.82,.3,r))*(1.-k);}
         else {a=exp(-r*3.)*(1.-r)*step(r,1.)*.55;}
-        gl_FragColor=vec4(col*a,min(1.,a*.8));}` })); m.visible = false; m.renderOrder = 1; scene.add(m); return { m, l: 0 }; });
+        gl_FragColor=vec4(col*a,min(1.,a*.8));}` })); m.visible = false; m.renderOrder = 1; scene.add(m); return { m, l: 0 }; };
+    this.rings=Array.from({length:40},this.makeRing);
     this.beams = im(new T.CylinderGeometry(.05, .16, 5, 8, 1, true).translate(0, 2.5, 0), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, ...BL, vertexShader: 'varying float y;varying vec3 c;void main(){y=uv.y;c=instanceColor;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying float y;varying vec3 c;void main(){float a=pow(1.-y,1.6)*.7;gl_FragColor=vec4(c*a,a*.8);}' }), 60); this.beams.setColorAt(0, new T.Color());
     this.shake = 0;
   }
@@ -54,7 +55,18 @@ export class Fx {
   shard(x, y, z, n, v, s = 1) { n=Math.ceil(n*this.quality.density); for (let i = 0; i < n && this.shards.length < 420; i++) { const a = rnd(0, 6.28), w = v * rnd(.3, 1); this.shards.push({ x, y, z, u: Math.cos(a) * w, v: rnd(1, 4.5), w: Math.sin(a) * w, l: rnd(.4, .9), s: s * rnd(.5, 1.2), r: rnd(0, 6) }); } }
   slash(x, z, ang, r, c, l = .26, w = 1.2) { const o = this.cuts.find(q => q.l <= 0) || this.cuts[0]; o.l = o.f = l; o.m.visible = true; o.m.position.set(x, .85 + Math.random() * .1, z); o.m.rotation.y = ang; o.m.scale.setScalar(r); const u = o.m.material.uniforms; u.col.value.setRGB(...c); u.w.value = w; u.k.value = 0; }
   spike(x, z, h, tilt, dir, hold = .55, delay = 0, stone = 0) { if (this.spikes.length < 420) this.spikes.push({ stone, x, z, h, tilt, dir, t: -delay, hold, r: rnd(0, 6), w: rnd(.7, 1.15) }); }
-  ring(x, z, r, l, c, kind = 0, y = .05) { const o = this.rings.find(q => q.l <= 0) || this.rings[0]; o.token=(o.token||0)+1; o.l = o.f = l; o.m.visible = true; o.m.position.set(x, y + Math.random() * .02, z); o.m.scale.setScalar(r); const u = o.m.material.uniforms; u.kind.value = kind; u.col.value.setRGB(...c); u.k.value = 0; return o; }
+  ring(x, z, r, l, c, kind = 0, y = .05) {
+    // Active danger zones own their slots until the simulation explicitly releases them.
+    const warning=kind===1;
+    let o=this.rings.find(q=>q.l<=0) || this.rings.find(q=>!q.warning);
+    if (!o) {
+      if (!warning) return;
+      o=this.makeRing();
+      this.rings.push(o);
+    }
+    o.warning=warning;
+    o.m.renderOrder=warning?5:1;
+    o.token=(o.token||0)+1; o.l = o.f = l; o.m.visible = true; o.m.position.set(x, y + Math.random() * .02, z); o.m.scale.setScalar(r); const u = o.m.material.uniforms; u.kind.value = kind; u.col.value.setRGB(...c); u.k.value = 0; return o; }
   impact(kind,x,z,angle) {
     if (kind==='shatter') {
       this.shard(x,1,z,18,5,.85);
@@ -71,6 +83,12 @@ export class Fx {
   }
   quake(k) { this.shake = Math.max(this.shake, k); }
   flame(x, y, z, dt, big, c) { const n = dt * (26 + big * 22); for (let i = Math.floor(n + Math.random()); i > 0; i--) { const q = .06 + big * .20; this.p(x + rnd(-q, q), y + rnd(0, .1), z + rnd(-q, q), rnd(-.12, .12), rnd(.7, 1.5) * (1 + big * .5), rnd(-.12, .12), rnd(.25, .6) * (1 + big * .5), .34 + big * .45, c[0], c[1], c[2], .55); } if (Math.random() < dt * 2.5) this.p(x, y + .3, z, rnd(-.4, .4), rnd(1, 2.4), rnd(-.4, .4), rnd(.8, 1.8), .07, 1.6, .7, .2, 1, -.2); }
+  syncRing(o,token,remaining) {
+    if(o?.warning && o.token===token && o.l>0) {
+      o.l=remaining;
+      o.m.material.uniforms.k.value=1-remaining/o.f;
+    }
+  }
   cancelRing(o,token) { if(o && o.token===token){o.l=0;o.m.visible=false;} }
   update(dt) {
     this.t += dt; const { P, V, L, n } = this; for (let i = 0; i < n; i++) { const q = i * 4; if (L[q] <= 0) continue; L[q] -= dt; const j = i * 3; V[j + 1] -= L[q + 3] * dt; P[j] += V[j] * dt; P[j + 1] += V[j + 1] * dt; P[j + 2] += V[j + 2] * dt; if (L[q + 3] > 0 && P[j + 1] < .03) { P[j + 1] = .03; V[j + 1] *= -.3; V[j] *= .6; V[j + 2] *= .6; } }
@@ -78,7 +96,7 @@ export class Fx {
     let k = 0; this.shards = this.shards.filter(s => (s.l -= dt) > 0); for (const s of this.shards) { s.v -= 13 * dt; s.x += s.u * dt; s.y += s.v * dt; s.z += s.w * dt; if (s.y < .05) { s.y = .05; s.v *= -.35; s.u *= .6; s.w *= .6; } M.compose(A.set(s.x, s.y, s.z), Q.setFromEuler(E.set(s.r + s.l * 8, s.r, s.l * 6)), S.setScalar(s.s * Math.min(1, s.l * 4))); this.sh.setMatrixAt(k++, M); } this.sh.count = k; this.sh.instanceMatrix.needsUpdate = true;
     for (const c of this.cuts) if (c.l > 0) { c.l -= dt; c.m.material.uniforms.k.value = Math.min(1, 1 - c.l / c.f); if (c.l <= 0) c.m.visible = false; }
     k = 0; let k2 = 0; this.spikes = this.spikes.filter(s => (s.t += dt) < s.hold + .35); for (const s of this.spikes) { if (s.t < 0) continue; const g = Math.min(1, s.t / .09), o = Math.max(0, 1 - Math.max(0, s.t - s.hold) / .35), h = s.h * g * (1 + .25 * Math.sin(g * 3.14)) * o; M.compose(A.set(s.x, 0, s.z), Q.setFromEuler(E.set(Math.cos(s.dir) * s.tilt, s.r, Math.sin(s.dir) * -s.tilt)), S.set(s.w * (.6 + s.h * .4) * o, h + .001, s.w * (.6 + s.h * .4) * o)); if (!s.stone) this.sp.setMatrixAt(k++, M); else if (k2 < 120) this.st.setMatrixAt(k2++, M); } this.sp.count = k; this.st.count = k2; this.sp.instanceMatrix.needsUpdate = this.st.instanceMatrix.needsUpdate = true;
-    for (const r of this.rings) { if (r.l <= 0) continue; r.l -= dt; const u = r.m.material.uniforms; u.k.value = Math.min(1, 1 - r.l / r.f); u.t.value = this.t; if (r.l <= 0) r.m.visible = false; } this.shake = Math.max(0, this.shake - dt * 2.2);
+    for (const r of this.rings) { if (r.l <= 0 || r.warning) continue; r.l -= dt; const u = r.m.material.uniforms; u.k.value = Math.min(1, 1 - r.l / r.f); u.t.value = this.t; if (r.l <= 0) r.m.visible = false; } this.shake = Math.max(0, this.shake - dt * 2.2);
   }
   shots(list) {      // draw the live projectiles
     let a = 0, b = 0, c = 0, d = 0, e = 0; const mine = DATA.CH.c, col = new T.Color(); for (const s of list) { Q.setFromUnitVectors(Z, D.set(s.vx, 0, s.vz).normalize()); M.compose(A.set(s.x, s.y ?? .95, s.z), Q, S.setScalar(s.s || 1)); if (!s.foe && s.kind === 'dart') { if (d < 260) { this.darts.setMatrixAt(d, M); this.darts.setColorAt(d++, col.setRGB(...(s.c || mine)).multiplyScalar(1.1)); } } else if (!s.foe && s.kind === 'wave') { if (e < 200) { this.waves.setMatrixAt(e, M); this.waves.setColorAt(e++, col.setRGB(...(s.c || mine))); } } else if (!s.foe && s.kind !== 'ice') { if (b < 200) { this.evil.setMatrixAt(b, M); const q = s.c || mine; this.evil.setColorAt(b++, col.setRGB(q[0] * 1.2 + .3, q[1] * 1.2 + .2, q[2] * 1.2 + .1)); } } else if (!s.foe) { if (a < 260) this.bolts.setMatrixAt(a++, M); } else if (s.kind === 'arrow') this.arrows.setMatrixAt(c++, M); else if (b < 200) { this.evil.setMatrixAt(b, M); this.evil.setColorAt(b++, col.setRGB(...(s.col || [.25, .9, 1.5]))); } }
@@ -95,5 +113,11 @@ export class Fx {
     this.orbs.count = n; this.orbs.instanceMatrix.needsUpdate = this.orbK.needsUpdate = this.tp.needsUpdate = this.tq.needsUpdate = true; this.arcs.geometry.setDrawRange(0, this.quality.trails ? n * (SG - 1) * 6 : 0);
   }
   loot(list) { let k = 0; const c = new T.Color(); for (const l of list) if (l.beam && k < 60) { M.makeTranslation(l.x, 0, l.z); this.beams.setMatrixAt(k, M); this.beams.setColorAt(k++, c.set(l.beam).multiplyScalar(1.3)); } this.beams.count = k; this.beams.instanceMatrix.needsUpdate = true; this.beams.instanceColor.needsUpdate = true; }
-  clear() { this.L.fill(0); this.shards = []; this.spikes = []; for (const c of this.cuts) { c.l = 0; c.m.visible = false; } for (const r of this.rings) { r.l = 0; r.m.visible = false; } }
+  clear() {
+    for(const {m} of this.rings.splice(40)){
+      m.removeFromParent();
+      m.geometry.dispose();
+      m.material.dispose();
+    }
+    this.L.fill(0); this.shards = []; this.spikes = []; for (const c of this.cuts) { c.l = 0; c.m.visible = false; } for (const r of this.rings) { r.l = 0; r.m.visible = false; } }
 }
