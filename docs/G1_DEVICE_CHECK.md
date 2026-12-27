@@ -15,3 +15,10 @@
 - `summary.frame.p95` đối chiếu mốc 20 ms trên desktop và 40 ms trên điện thoại tầm trung. Báo cả FPS, số mẫu và số khoảng dừng trên 250 ms. Mẫu ngắn không chứng minh độ ổn định dài hạn.
 - `ticksWith100PlusMobs` lọc các bước có ít nhất 100 quái sống, mốc p95 là 8 ms. Khi count bằng 0, p95 bằng null nghĩa là chưa có bằng chứng. Không tính là đạt.
 - Mẫu chưa đủ để kết luận nếu thiếu thông tin thiết bị, nhận xét về thao tác hoặc độ rõ cảnh báo. Đo lại nếu đổi cấu hình giữa trận.
+
+## Độ trễ kỹ năng chủ động
+
+Bật đo FPS, xóa mẫu rồi dùng riêng một kiểu điều khiển mỗi lượt. Thử khi chiêu đã sẵn sàng và khi bấm sớm trước lúc hết hồi chiêu ở hai lượt riêng. Ghi số lần bấm và đối chiếu với `summary.queueToCast.count`. Nếu số mẫu ít hơn, kiểm tra chiêu bị từ chối, thay thế, hết hạn hoặc tạm dừng.
+
+- `queueToCastMs` giữ tối đa 600 lần gần nhất từ lúc lệnh vào hàng đợi đến khi game bắt đầu chiêu thành công, gồm cả thời gian chờ hồi chiêu. Không đo đòn đánh thường. Mẫu độc lập với chỉ số khung hình.
+- `summary.queueToCast.p95` tính theo mili giây. Giá trị null nghĩa là chưa có mẫu. Phép đo không bao gồm thời gian trước khi game nhận lệnh, hoạt ảnh ra đòn hay độ trễ màn hình. Vẫn cần nhận xét trên máy thật.

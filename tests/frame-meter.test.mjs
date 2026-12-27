@@ -55,3 +55,17 @@ test('empty crowded subset has no p95 even if frame and tick sample counts diffe
   assert.equal(r.summary.frame.count,2);
   assert.equal(r.summary.tick.count,1);
 });
+
+test('queue delay follows one accepted request and excludes replaced or paused presses',()=>{
+  const m=frameMeter(),a={slot:'q'},b={slot:'q'};
+  m.queued(a,0);m.queued(b,30);m.started(a,32);
+  m.started(b,42);m.started(b,45);
+  m.queued(a,50);m.pause();m.started(a,5000);
+  m.queued(b,60);m.started(b,59);
+  m.frame(0);m.frame(16);m.tick(2);
+  const trace=m.capture({});
+  assert.deepEqual(trace.queueToCastMs,[12]);
+  assert.equal(trace.summary.queueToCast.p95,12);
+  m.queued(b,70);m.reset();m.started(b,100);
+  assert.equal(m.report().queueToCast.p95,null);
+});
