@@ -130,6 +130,8 @@ try {
       assert.equal(delay.count,1);
       assert.ok(Number.isFinite(delay.p95) && delay.p95>=0);
       const heroes=['ice','warrior','archer','fire','brawler'];
+      // Only the models that were shown are loaded by now.
+      await page.evaluate(async ids=>{await Promise.all(ids.map(id=>dbg.model(id)));},heroes);
       await page.waitForFunction(ids=>ids.every(id=>dbg.actors[id]),heroes);
       const results=await page.evaluate(ids=>ids.map(id=>{
         const actor=dbg.actors[id],clip=actor.act.Cast;

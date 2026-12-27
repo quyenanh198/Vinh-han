@@ -1,5 +1,6 @@
 // Rules as data: stats, skills, support gems, items, monsters, zones, passive tree.
 import { CHAMPS } from './champs.js';
+import { mastStats } from './mastery.js';
 export { CHAMPS };
 export const rng = seed => { let s = (seed >>> 0) || 1; const f = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.r = (a, b) => a + (b - a) * f(); f.i = (a, b) => Math.floor(a + (b - a + 1) * f()); f.pick = a => a[f() * a.length | 0]; f.state = () => s >>> 0; return f; };
 // id: [label, unit]. Labels take the number at "#".
@@ -7,7 +8,7 @@ export const STAT = {
   life: '+# máu tối đa', lifeP: '+#% máu tối đa', mana: '+# năng lượng tối đa', manaP: '+#% năng lượng tối đa', es: '+# khiên phép', esP: '+#% khiên phép', armour: '+# giáp', armourP: '+#% giáp', res: '+#% kháng phép',
   dmg: '+#% sát thương', flat: '+# sát thương băng cộng thêm', cs: '+#% tốc độ ra chiêu', crit: '+#% tỉ lệ chí mạng', cm: '+#% hệ số chí mạng', aoe: '+#% vùng ảnh hưởng', ms: '+#% tốc độ chạy', lr: 'Hồi # máu mỗi giây', mr: '+#% tốc độ hồi năng lượng',
   chill: '+#% hiệu lực làm chậm', frz: '+#% khả năng đóng băng', proj: '+# mũi bắn thêm', pierce: 'Mũi bắn xuyên thêm # mục tiêu', cdr: '+#% tốc độ hồi chiêu', mf: '+#% độ hiếm của đồ rơi', lok: 'Hồi # máu khi hạ quái', mok: 'Hồi # năng lượng khi hạ quái', dur: '+#% thời gian hiệu lực', gem: '+# cấp cho mọi kỹ năng', dr: 'Giảm #% sát thương phải chịu',
-  bproj: 'Tia Sương bắn thêm # mũi', bchain: 'Tia Sương nảy thêm # lần', soul: '+#% chỉ số nhận từ quái',
+  bproj: 'Tia Sương bắn thêm # mũi', bchain: 'Tia Sương nảy thêm # lần', soul: '+#% chỉ số nhận từ quái', sig: '+#% sức mạnh đòn đặc trưng',
   k_cold: 'Quái đang bị làm chậm chịu thêm 35% sát thương', k_shell: 'Khiên phép gấp đôi, máu tối đa giảm một nửa', k_blood: 'Kỹ năng tốn máu thay năng lượng, gây thêm 25% sát thương', k_burst: 'Quái chết khi đóng băng nổ tung, gây 12% máu tối đa của nó', k_calm: 'Không thể chí mạng, gây thêm 45% sát thương', k_many: 'Bắn thêm 2 mũi, sát thương mỗi mũi giảm 15%',
   orb: 'Thêm # cầu băng bay quanh người', touch: 'Cầu băng chạm quái gây #% sát thương của tia', u_orb: 'Thêm một cầu băng bay quanh người', u_step: 'Dịch Chuyển để lại một Vòng Sương', u_echo: '20% khả năng kỹ năng gây sát thương tự lặp lại (trừ đánh thường)', k_exec: 'Kết liễu ngay quái còn dưới 15% máu, trùm dưới 4%', k_zero: 'Quái cách bạn 5 mét luôn bị làm chậm', k_undying: 'Thoát chết một lần mỗi 60 giây và hồi 40% máu', u_thorn: 'Bị đánh sẽ làm chậm kẻ tấn công',
 };
@@ -67,12 +68,30 @@ export function rollMods(it, R, keep = false) {
   for (let t = 0; t < 60 && it.mods.length < n; t++) { const a = R.pick(AFF), side = it.mods.filter(m => m[2] === a[1]).length; if (!a[5].includes(slotOf(it.slot)) || it.mods.some(m => m[0] === a[0]) || side >= (it.rar === 1 ? 1 : 3)) continue; const lv = it.ilvl * R.r(.55, 1), v = R.r(a[2], a[3]) + a[4] * (lv - 1); it.mods.push([a[0], a[0] === 'crit' || a[0] === 'lr' ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v)), a[1]]); }
   it.n = title(it); return it;
 }
-export function rollItem(R, ilvl, bonus = 0, force = -1) {
-  const k = 1 + bonus / 100, q = R(); let rar = force >= 0 ? force : q < .010 * k ? 3 : q < .10 * k ? 2 : q < .42 * k ? 1 : 0;
-  if (rar === 3) { const u = R.pick(UNI); return { id: uid++, t: 'gear', slot: u.slot, rar, ilvl, n: u.n, base: GEAR[u.slot].n, imp: {}, mods: Object.entries(u.m).map(([a, b]) => [a, a.startsWith('u_') || a === 'proj' ? b : Math.round(b * (1 + ilvl * .018)), 1]), d: u.d }; }
-  const slot = R.pick(ALL), tier = Math.min(2, (ilvl / 7 | 0)), [base, im] = GEAR[slot].b[Math.max(0, tier - (R() < .35 ? 1 : 0))], imp = {}; for (const a in im) imp[a] = Math.round(im[a] * (1 + ilvl * .045));
+// The class comes from the profile that receives the item, never from the class shown on screen.
+// Chances of normal, magic, rare and unique; they always add up to 1. More rarity shifts weight upwards but never removes the lower kinds.
+export function rarityOdds(bonus = 0) {
+  const k = 1 + Math.max(0, bonus) / 100, w = [.58, .32 * Math.sqrt(k), .09 * k, .01 * k], sum = w[0] + w[1] + w[2] + w[3];
+  return w.map(v => v / sum);
+}
+export function rollItem(R, ilvl, bonus = 0, force = -1, hero = champ, only = null) {
+  const o = rarityOdds(bonus), q = R(); let rar = force >= 0 ? force : q < o[3] ? 3 : q < o[3] + o[2] ? 2 : q < 1 - o[0] ? 1 : 0;
+  if (rar === 3) { const picked = R.pick(uniquesOf(hero)), u = only || picked; return { id: uid++, t: 'gear', slot: u.slot, rar, ilvl, n: u.n, base: gearOf(hero)[u.slot].n, imp: {}, mods: Object.entries(u.m).map(([a, b]) => [a, a.startsWith('u_') || a === 'proj' ? b : Math.round(b * (1 + ilvl * .018)), 1]), d: u.d }; }
+  const slot = R.pick(ALL), tier = Math.min(2, (ilvl / 7 | 0)), [base, im] = gearOf(hero)[slot].b[Math.max(0, tier - (R() < .35 ? 1 : 0))], imp = {}; for (const a in im) imp[a] = Math.round(im[a] * (1 + ilvl * .045));
   return rollMods({ id: uid++, t: 'gear', slot, rar, ilvl, n: base, base, imp, mods: [], c: 1 }, R);
 }
+// Where a line stands between the worst and the best roll its item level allows, from 0 to 1.
+export function rollShare(it, m) {
+  const a = AFF.find(q => q[0] === m[0]); if (!a || it.rar === 3) return null;
+  const lo = a[2] + a[4] * (it.ilvl * .55 - 1), hi = a[3] + a[4] * (it.ilvl - 1); return Math.max(0, Math.min(1, (m[1] - Math.max(0, lo)) / Math.max(.001, hi - Math.max(0, lo))));
+}
+// Reforging swaps one line of a rare item for another of the same side. The rest is untouched.
+export const reforgeCost = it => ({ chaos: 1, ess: Math.round(40 * (1 + it.ilvl / 10) ** 1.5) });
+export function reforge(it, i, R) {
+  const old = it.mods[i], pool = AFF.filter(a => a[1] === old[2] && a[5].includes(slotOf(it.slot)) && !it.mods.some(m => m[0] === a[0])); if (!pool.length) return null;
+  const a = R.pick(pool), v = R.r(a[2], a[3]) + a[4] * (it.ilvl * R.r(.55, 1) - 1); it.mods[i] = [a[0], a[0] === 'crit' || a[0] === 'lr' ? Math.max(.1, Math.round(v * 10) / 10) : Math.max(1, Math.round(v)), a[1]]; return it.mods[i];
+}
+export const PITY = 5;      // the sixth boss of a zone in a row without a unique drops one the profile does not own yet
 export const rollGem = R => { const k = R.pick(Object.keys(SUP)); return { id: uid++, t: 'gem', k, n: 'Ngọc ' + SUP[k].n, rar: 0, c: 1 }; };
 
 export const MOBS = {
@@ -83,12 +102,14 @@ export const MOBS = {
 export const RANK = { hp: [1, 2, 4.4, 1], dmg: [1, 1.18, 1.42, 1], xp: [1, 2.5, 7, 16] };
 // PoE 2 rule: armour stops small hits well and big ones badly
 export const armCut = (arm, hit) => Math.min(.8, arm / (arm + 12 * hit));
+// How much raw damage of one hit size a character can take from full: big hits get past armour, magic only meets resistance.
+export function ehp(s, hit, elem = false) { const cut = (1 - s.dr / 100) * (elem ? 1 - s.res / 100 : 1 - armCut(s.arm, hit * (1 - s.dr / 100))); return (s.maxLife + s.maxEs) / cut; }
 export const PRE = [{ n: 'Nhanh Nhẹn', c: [.5, 1, .25], f: m => { m.sp *= 1.45; m.atk *= .7; } }, { n: 'Khổng Lồ', c: [1, .35, .1], f: m => { m.hp *= 1.8; m.s *= 1.25; m.r *= 1.2; } }, { n: 'Hung Bạo', c: [1, .1, .08], f: m => { m.dmg *= 1.5; } }, { n: 'Bọc Thép', c: [.7, .7, .8], f: m => { m.def = .4; } }, { n: 'Nổ Xác', c: [1, .6, .05], f: m => { m.boom = 1; } }, { n: 'Hồi Sinh', c: [.6, .2, 1], f: m => { m.regen = .025; } }];
 export const ZONES = [
   { id: 'camp', n: 'Trại Tro Tàn', lv: 0, kind: 'camp', d: 'Chỗ nghỉ cuối cùng còn lửa.' },
-  { id: 'grave', n: 'Nghĩa Địa Sương', lv: 1, kind: 'open', d: 'Mộ đã mở từ bên trong.', mobs: ['warrior', 'warrior', 'ghoul', 'archer'], boss: { k: 'brute', n: 'Kẻ Đào Mộ', hp: 5.5, dmg: 1.1, s: 1.55 }, look: { fog: 0xcfe6ee, hemi: [0xdcefff, 0x9fb07a, 1.5], moon: [0xfff0cf, 2.7], ground: 0 } },
+  { id: 'grave', n: 'Nghĩa Địa Sương', lv: 1, kind: 'open', d: 'Mộ đã mở từ bên trong.', mobs: ['warrior', 'warrior', 'ghoul', 'archer'], boss: { k: 'brute', body: 'digger', n: 'Kẻ Đào Mộ', hp: 5.5, dmg: 1.1, s: 1.55 }, look: { fog: 0xcfe6ee, hemi: [0xdcefff, 0x9fb07a, 1.5], moon: [0xfff0cf, 2.7], ground: 0 } },
   { id: 'crypt', n: 'Hầm Mộ Vua Cốt', lv: 5, kind: 'dungeon', d: 'Vua vẫn ngồi đợi trong căn phòng cuối.', mobs: ['warrior', 'archer', 'wraith', 'warrior', 'brute'], boss: { k: 'king', n: 'Vua Hài Cốt', hp: 1.5, dmg: 1, s: 1 }, look: { fog: 0xe8dcc4, hemi: [0xfff3dc, 0xc9ad86, 1.7], moon: [0xffe9c4, 2.0], ground: 1 } },
-  { id: 'frost', n: 'Đồng Băng Nứt', lv: 10, kind: 'open', d: 'Nơi sương sinh ra.', mobs: ['ghoul', 'wraith', 'brute', 'archer', 'ghoul'], boss: { k: 'wraith', n: 'Bà Chúa Sương', hp: 26, dmg: 1.25, s: 2.1, boss: 1 }, look: { fog: 0xe3f1fb, hemi: [0xe2f1ff, 0xa9c4dc, 1.35], moon: [0xfff4e2, 2.1], ground: 2 } },
+  { id: 'frost', n: 'Đồng Băng Nứt', lv: 10, kind: 'open', d: 'Nơi sương sinh ra.', mobs: ['ghoul', 'wraith', 'brute', 'archer', 'ghoul'], boss: { k: 'wraith', body: 'queen', n: 'Bà Chúa Sương', hp: 26, dmg: 1.25, s: 2.1, boss: 1 }, look: { fog: 0xe3f1fb, hemi: [0xe2f1ff, 0xa9c4dc, 1.35], moon: [0xfff4e2, 2.1], ground: 2 } },
   { id: 'endless', n: 'Đồng Vô Tận', lv: 2, kind: 'endless', d: 'Quái đuổi theo bạn từ mọi phía.', mobs: ['warrior', 'ghoul', 'archer', 'warrior', 'wraith', 'brute'], look: { fog: 0xf6dfc0, hemi: [0xffeed8, 0xa9a070, 1.35], moon: [0xffdca6, 2.9], ground: 0 } },
   { id: 'defend', n: 'Thành Tro Tàn', lv: 1, kind: 'defend', d: 'Năm người đứng chung một bức tường.', mobs: ['warrior', 'ghoul', 'warrior', 'archer', 'wraith', 'brute'], look: { fog: 0xdfe8c8, hemi: [0xf4f6dc, 0x9fae72, 1.4], moon: [0xffe9bc, 2.8], ground: 0 } },
 ];
@@ -229,6 +250,13 @@ const skillBooks=freezeRules(Object.fromEntries(Object.entries(CHAMPS).map(([id,
   ]);
   return [id,Object.fromEntries(entries)];
 })));
+// Weapon names and the class weapon with a name of its own, one frozen book per champion.
+const gearBooks=freezeRules(Object.fromEntries(Object.entries(CHAMPS).map(([id,{weapon:w}])=>[id,{
+  gear:{...structuredClone(GEAR),weapon:{n:w?w[0]:KEEP.W.n,b:KEEP.W.b.map(([n,m],i)=>[w?w[1][i]:n,{...m}])}},
+  uniques:UNI.map((u,i)=>({...u,m:{...u.m},...(i===0&&w?{n:w[2],d:w[3]}:{})}))
+}])));
+export const gearOf = id => (gearBooks[Object.hasOwn(gearBooks,id)?id:'ice']).gear;
+export const uniquesOf = id => (gearBooks[Object.hasOwn(gearBooks,id)?id:'ice']).uniques;
 export const skillsOf = id => Object.hasOwn(skillBooks,id)?skillBooks[id]:skillBooks.ice;
 export function use(id) {
   champ = Object.hasOwn(CHAMPS,id) ? id : 'ice'; CH = CHAMPS[champ]; const S = skillsOf(champ), ice = champ === 'ice'; for (const k in SKILLS) { for (const q in SKILLS[k]) delete SKILLS[k][q]; Object.assign(SKILLS[k], S[k]); } Object.assign(STAT, KEEP.STAT, CH.stat); BR.forEach((b, i) => { b.n = CH.br[i]?.[0] || KEEP.BR[i].n; b.d = CH.br[i]?.[1] || KEEP.BR[i].d; });
@@ -240,10 +268,10 @@ export function block(P, id) {       // why this node cannot be raised now, or '
   const t = TREE[id], r = P.rank[id] || 0; if (r >= t.max) return 'Đã đạt bậc cao nhất'; if (t.p && !P.rank[t.p]) return 'Cần ' + TREE[t.p].n + ' trước'; const need = TIER[t.y] - spent(P, t.b); if (need > 0) return `Cần thêm ${need} điểm trong nhánh ${BR[t.b].n}`; if (P.lv < lvFor(t, r + 1)) return `Bậc ${r + 1} cần nhân vật cấp ${lvFor(t, r + 1)}`; const c = costOf(id, r); return P.pts >= c ? '' : P.pts ? `Cần ${c} điểm, còn ${P.pts}` : 'Hết điểm kỹ năng'; }
 export const raise = (P, id, n = 1) => ({ ...P, rank: { ...P.rank, [id]: (P.rank[id] || 0) + n } });
 const soft = (v, knee, cap) => v <= knee ? v : cap - (cap - knee) * Math.exp((knee - v) / (cap - knee)), CAP = { cs: [120, 320], crit: [55, 95], aoe: [60, 180], cdr: [50, 200], ms: [40, 80], res: [50, 75], dr: [20, 45], mf: [200, 600], cm: [150, 450], proj: [3, 6] };      // past the knee a rate bends towards its limit
-export function stats(P) {        // everything is recomputed from the level, the gear and the tree
+export function stats(P, extra = null) {        // everything is recomputed from the level, the gear and the tree
   const s = {}; for (const k in STAT) s[k] = 0; const add = m => { for (const k in m) s[k] += m[k]; };
-  for (const sl in P.eq) { const it = P.eq[sl]; if (!it) continue; for (const k in it.imp) s[k] += val(P, it, k, it.imp[k]); for (const [k, v] of it.mods) s[k] += val(P, it, k, v); } for (const id in P.rank) { const m = TREE[id].m; if (m) for (const k in m) s[k] += amt(TREE[id], m[k], P.rank[id]); } const C = CHAMPS[P.champ] || CHAMPS.ice; add(C.base); for (const a in ATTR) { const m = ATTR[a].f(P.soul[a] || 0), w = a === C.main ? 1.35 : 1; for (const k in m) s[k] += m[k] * w; } for (const id in P.st) for (const k in BOARD[id].m) s[k] += BOARD[id].m[k](P.st[id]);
-  for (const k in CAP) s[k] = soft(s[k], ...CAP[k]);
+  for (const sl in P.eq) { const it = P.eq[sl]; if (!it) continue; for (const k in it.imp) s[k] += val(P, it, k, it.imp[k]); for (const [k, v] of it.mods) s[k] += val(P, it, k, v); } for (const id in P.rank) { const m = TREE[id].m; if (m) for (const k in m) s[k] += amt(TREE[id], m[k], P.rank[id]); } const C = CHAMPS[P.champ] || CHAMPS.ice; add(C.base); for (const a in ATTR) { const m = ATTR[a].f(P.soul[a] || 0), w = a === C.main ? 1.35 : 1; for (const k in m) s[k] += m[k] * w; } for (const id in P.st) for (const k in BOARD[id].m) s[k] += BOARD[id].m[k](P.st[id]); mastStats(P, add); if (extra) add(extra);
+  for (const k in CAP) s[k] = soft(s[k], ...CAP[k]); s.mr = Math.max(-80, s.mr);
   const L = P.lv; s.maxLife = (C.life[0] + C.life[1] * (L - 1) + s.life) * (1 + s.lifeP / 100) * (s.k_shell ? .5 : 1); s.maxMana = (C.mana[0] + C.mana[1] * (L - 1) + s.mana) * (1 + s.manaP / 100); s.maxEs = (s.es) * (1 + s.esP / 100) * (s.k_shell ? 2 : 1); s.arm = s.armour * (1 + s.armourP / 100); 
   s.manaR = (3.6 + s.maxMana * .035) * (1 + s.mr / 100); s.lifeR = .8 + s.lr + s.maxLife * .004; s.speed = C.speed * (1 + s.ms / 100); return s;
 }

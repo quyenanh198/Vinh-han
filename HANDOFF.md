@@ -3,8 +3,8 @@
 **Đã dừng quy trình tự triển khai cũ theo yêu cầu chủ dự án.** Lịch tự động đã tắt. Các checkpoint 01–35 là lịch sử, kể cả những câu yêu cầu tiếp tục. Tài liệu không tự cấp quyền chạy goal, mở lịch mới hoặc triển khai production.
 
 - [Audit hiện trạng](docs/GAMEPLAY_AUDIT.md) · [Roadmap phân việc](docs/TOP_TIER_ROADMAP.md) · [Đề bài đồ họa](docs/ART_DIRECTION.md).
-- **Claude** nhận mọi việc code và tích hợp. Đầu tiên B-01, kiểm tra loot khi đổi class, rồi B-02. Đã có ảnh gốc C-08 trong PR #33. Tiến độ code xem nhánh Claude.
-- **ChatGPT** nhận đồ họa. [Bàn giao hình ảnh 01](art/README.md) có 6 PNG A-00/01/02/05 và thông số HUD. Goal mới chỉ dành cho đồ họa. Giữ lịch cũ tắt. [Bản 02](art/LAYERS.md) bổ sung 7 PNG rời, đã đo alpha và neo. [Bản 03](art/COMBAT.md) giao đuôi, mảnh, dấu, mẫu hướng khiên và Brute. [A-04](art/A-04/v01/README.md) đã có 3 bảng chiêu và 15 icon. [C-08](art/C08_REVIEW.md) đã xem 126 ảnh từ PR #33, chờ ảnh sau và máy thật. [A-05](art/A-05/v02/README.md) thêm 3 mẫu bảng và [A-06](art/A-06/v01/README.md) thêm 3 vùng. [A-07](art/A-07/v01/README.md) và [A-08](art/A-08/v01/README.md) giao 18 hình trong hai atlas cùng mẫu Giữ thành. [A-01 v04](art/A-01/v04/README.md) bổ sung 1/3/5 cầu và phá băng. [Kiểm kê](art/SOURCES.md) ghi mã nguồn ảnh. Claude ghép và chụp lại V01–06. ChatGPT đối chiếu sau ghép, chờ bản và kênh phát hành được duyệt cho A-09. Chưa tích hợp, chưa có ảnh máy thật.
+- **Claude** đã làm xong phần code B-01 đến B-11, E-01 đến E-10, U-01 đến U-10 (trừ bộ trộn âm của U-06), T-03 đến T-10 (trừ T-08 tuỳ chọn), ảnh gốc C-08, và đã ghép đồ họa. Xem Checkpoint 36 đến 42.
+- **ChatGPT** đã giao đồ họa A-00 đến A-08: [bản 01](art/README.md), [bản 02](art/LAYERS.md), [bản 03](art/COMBAT.md), [A-04](art/A-04/v01/README.md), [A-05](art/A-05/v02/README.md), [A-06](art/A-06/v01/README.md), [A-07](art/A-07/v01/README.md), [A-08](art/A-08/v01/README.md), [A-01 v04](art/A-01/v04/README.md), [kiểm kê](art/SOURCES.md), [đối chiếu C-08](art/C08_REVIEW.md). Còn lại: đối chiếu ảnh sau ghép, A-09. Chưa có ảnh máy thật.
 - [CI main 7db32cc](https://github.com/quyenanh198/Vinh-han/actions/runs/52072245759) đạt. G1 còn thiếu kiểm thử Ice và Warrior trên thiết bị thật. Không đóng G1 theo CI.
 - Phạm vi solo PvE G0–G5. Giữ save, tài sản và lịch sử. Không đổi schema phá dữ liệu. Ghi người phụ trách, bằng chứng, giới hạn và bước sau khi bàn giao.
 
@@ -227,3 +227,45 @@ PR #28 merged at 7ffa630. Extended the browser mixer probe from Ice to all five 
 ## Checkpoint 35 — G2 B-01 combat rules
 
 Reproduced Ice calculations changing after selecting Fire. All five profiles now resolve combat rules from immutable champion and six-slot skill definitions. Game mechanics, DPS, sockets and support checks use the profile. The active UI still owns presentation labels, tints and gear names. Local Node 24 passed 109/109 including all 25 ordered class pairs and nested immutability. Save format and model files unchanged.
+
+## Checkpoint 36 — B-01 đồ rơi theo nhân vật
+
+Nhánh `g2/claude-engineering`, từ main a3c0b8f. Tái hiện: save Chiến Sĩ nhận Trượng Than khi màn hình đang chọn Pháp Sư Lửa. Giờ quái, trùm, rương, Đồng Vô Tận và Thủ thành đều lấy nhân vật của save. Kiểm 25 cặp, seed cố định: nội dung, chỉ số và số lần rút ngẫu nhiên giống nhau, chỉ tên vũ khí khác. Đồ đã lưu không đổi tên.
+
+## Checkpoint 37 — B-02 đến B-08
+
+Tài nguyên cho Lửa, Cung, Đấu Sĩ, mười chuyên môn, ba bộ lưu cho mỗi nhân vật, xác suất đồ hiếm luôn cộng đủ 1, chỉ số chịu đòn, đúc lại một dòng, giữ đồ, dọn túi. Trùm vùng thứ sáu liên tiếp không ra đồ độc nhất thì chắc chắn ra một món chưa có. Bảng luật: [CLASS_RESOURCES](docs/CLASS_RESOURCES.md). Trường mới trong save (`mast`, `loads`, `mods`, `runs`, `pity`, `filt`, `fav`) đều tuỳ chọn, số schema giữ 7. Đã thử bản main mở save mới, chơi rồi trả lại, không mất gì (`npm run rollback`).
+
+## Checkpoint 38 — E-01 đến E-10
+
+Kiểm 12 seed mỗi vùng: trùm, cổng, rương, bầy quái và ba đường thủ thành đều tới được. Tối đa 6 quái cận chiến và 4 quái tầm xa thường cùng ra đòn một lúc. Ba vai trò quái mới dùng model cũ. Trùm đổi giai đoạn và có lúc hở. Gục trước trùm thì đứng dậy gần đó. Thử thách bản đồ, ơn sau đợt 5, 10, 15, thắng ở đợt 20 rồi đi tiếp nếu muốn. Bot tìm ra lỗi cung thủ quái đứng xa bắn mãi làm trận kẹt vô hạn; giờ sau 30 giây quái sót đi thẳng tới lửa. Số đo: [BALANCE](docs/BALANCE.md).
+
+**Thay đổi cân bằng cần chủ dự án biết:** đồng đội thủ thành không còn mạnh theo đồ của người chơi, vàng rơi ít hơn, đồ hiếm trở lên rơi ít hơn ở giai đoạn đầu (bậc 3 hạ quái chậm hơn khoảng 60% trong `sim.mjs`, từ bậc 40 gần như cũ).
+
+## Checkpoint 39 — U-01 đến U-10
+
+Vùng an toàn cho tai thỏ, nút cảm ứng tối thiểu 44 px ở nút chính, đã soát tự động chồng nút và ra ngoài màn ở 360×800, 390×844, 844×390, 820×1180, 1440×900. Có giảm chuyển động, viền cảnh báo đậm, chữ thay âm thanh, chữ lớn, âm lượng, hướng dẫn 8 bước, thuật ngữ. Chuỗi mới nằm trong `text.js`; chuỗi cũ chưa chuyển, chưa có tiếng Anh. Chưa có bộ trộn âm riêng từng nhóm.
+
+## Checkpoint 40 — T-03 đến T-10
+
+Đo trước: bước luật p95 1,1 ms với 220 quái, nên không thêm chỉ mục hay kho đối tượng. three.js nằm trong repo, đúng bản 0.188.0 trang đang dùng, `check:assets` so mã băm. Tải dọc 21,1 xuống 8,4 MB. Bài ngâm 20 lần đổi vùng và 45 phút thủ thành không tăng tài nguyên. Chưa làm: T-08 offline (tuỳ chọn), quay lui trên Cloudflare thật, máy thật.
+
+## Checkpoint 41 — C-08 ảnh gốc
+
+`node tools/art-source.mjs` chụp lại được toàn bộ. Cả năm model có xương `handR` thật, không model nào dùng điểm dự phòng. Game không có nền tối; bộ bóng dáng dùng tuyết và cát, nền tối ChatGPT tự đặt. Ảnh từ Chrome trên Mac, không phải điện thoại.
+
+**Bước sau:** ChatGPT giao A-00 đến A-03. Claude ghép ở nhánh riêng rồi thử lại toàn bộ. Chủ dự án yêu cầu **chưa merge PR này trước khi có hình và thử xong**. G1 vẫn mở: thiếu máy.
+
+## Checkpoint 42 — Ghép đồ họa và dựng lại model
+
+**Đã kiểm hàng giao:** 33/33 PNG khớp mã trong `art/SOURCES.md`.
+
+**Model mới, dựng bằng Blender theo tranh:** năm nhân vật theo A-00 (`blender/hero.py`, `champions.py`), ba trùm theo A-06 (`blender/bosses.py`), 14 cảnh vật theo A-06 (`blender/props.py`). `blender/sdf.py` tạo khối bằng hàm khoảng cách rồi trộn mềm, nên vai, khuỷu, gối liền mặt và trọng số xương đổi dần, không còn ống xuyên nhau. Màu nằm ở đỉnh, nhân vật không còn dùng ảnh. Bộ xương, ba clip và `handR` giữ nguyên. Năm file nhân vật từ 14,6 xuống khoảng 6,1 MB.
+
+**Trùm có hình riêng:** trường `body` của quái chỉ chọn hình vẽ. `k` vẫn quyết định luật, nên sát thương, tầm, thời gian báo đòn và tốc độ không đổi. Trùm Kẻ Săn Đuổi và Kẻ Phá Thành dùng hình Kẻ Đào Mộ.
+
+**Hình từ ChatGPT:** `tools/pack-art.py` cắt 13 lớp A-01, A-02 và 33 hình A-04, A-07, A-08 thành hai tấm WebP, tổng khoảng 300 KB. Cầu, quầng, đuôi, dấu, vết nứt, mảnh băng, bốn trạng thái khiên, icon tài nguyên, chân dung và vai trò trong Giữ thành, icon hướng dẫn. Mức Thấp và giảm chuyển động chỉ giữ lõi, dấu và vết nứt.
+
+**Phiếu sửa C-08:** V01, V02, V03, V04, V05, V06 đã sửa, ảnh ở [art/after](art/after), bảng ở [C08_REVIEW](art/C08_REVIEW.md).
+
+**Chưa làm:** giao diện nền xanh đậm của A-04, A-05, A-08 (mới là mẫu phẳng, chưa có lớp rời), A-09, thử trên điện thoại thật. `blender/mage.py`, `champ.py`, `finish.py`, `ref.py`, `textures.py`, `vfx.py` là bộ dựng nhân vật cũ, không còn dùng và thiếu ảnh tham chiếu `out/ref.webp` nên không chạy được; chưa xóa.

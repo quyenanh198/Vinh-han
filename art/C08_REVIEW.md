@@ -25,4 +25,17 @@ Các cột lần lượt là 9%, 42% và 82% của **Nova** theo manifest. High,
 | V05 | [Băng trên tuyết](https://github.com/quyenanh198/Vinh-han/blob/098ef72ba7a9bd5986d5dfb90e7cea3f22e31c7b/art/source/C-08/silhouette-ice-snow--1440x900-high-clean.webp) · [Cung trên cát](https://github.com/quyenanh198/Vinh-han/blob/098ef72ba7a9bd5986d5dfb90e7cea3f22e31c7b/art/source/C-08/silhouette-archer-sand--1440x900-high-clean.webp) · [Lửa trên tuyết](https://github.com/quyenanh198/Vinh-han/blob/098ef72ba7a9bd5986d5dfb90e7cea3f22e31c7b/art/source/C-08/silhouette-fire-snow--1440x900-high-clean.webp). Ba nhân vật cùng dáng áo choàng. Gương mặt trong game nằm trong bóng mũ. | Giữ rig và khuôn mặt hiện tại khi ghép FX. Tách vai trò bằng mũ tròn, chóp gập và cung. Mở mặt như concept A-00 cần duyệt riêng. |
 | V06 | [Phá băng](https://github.com/quyenanh198/Vinh-han/blob/098ef72ba7a9bd5986d5dfb90e7cea3f22e31c7b/art/source/C-08/ice-shatter-with-boss-ring--844x390-high-hud.webp). Chữ nổi, sát thương và quái tập trung gần thanh tài nguyên. | Ưu tiên ranh nguy hiểm. Dời số trang trí, giữ chữ ngoài hàng menu. Thử giảm chuyển động và không âm thanh. |
 
-Các hàng đều **chờ ảnh sau**. Cần đúng preset, cùng cảnh, zoom, seed, SHA sau ghép, một đoạn video qua mốc phát và thử máy thật. Không yêu cầu merge nhánh code để xem trước hình.
+**Sau khi ghép** (cùng cảnh, seed 20, zoom 17, Chromium giả lập, không phải máy thật):
+
+| Mã | Đã sửa | Ảnh sau |
+|---|---|---|
+| V01 | Màn ngang thấp gom năm nút vào một nút Menu, có chấm vàng khi có việc mới | [Năm cầu](after/ice-5-orbs--844x390-low-hud.webp) |
+| V02 | Gộp thành “5 kỹ năng mới, xem trong bảng Kỹ năng” | [Đỡ chuẩn](after/warrior-guard-perfect--844x390-high-hud.webp) |
+| V03 | Chữ nổi luôn nằm trong màn. Vòng nguy hiểm thêm viền tối và răng hướng vào, bán kính và thời gian giữ nguyên | [Địa chấn](after/brute-quake-x4--844x390-low-hud.webp) · [Đợt sau](after/brute-phase-2-quake-x7-and-line--390x844-high-hud.webp) |
+| V04 | 0 là “cạn”, dưới 25 là “yếu” kèm viền đỏ đứt và khiên nứt, từ 25 là khiên thường, đỡ chuẩn có chữ; sao chỉ hiện khi đỡ trúng | [Yếu](after/warrior-guard-empty--844x390-high-hud.webp) · [Phản công](after/warrior-riposte-ready--844x390-high-hud.webp) |
+| V05 | Năm model mới theo bóng A-00 | [Băng trên tuyết](after/silhouette-ice-snow--1440x900-high-clean.webp) · [Cung trên cát](after/silhouette-archer-sand--1440x900-high-clean.webp) |
+| V06 | Chữ nổi tránh thanh dưới, cụm nút phải và thanh máu trùm | [Phá băng](after/ice-shatter-with-boss-ring--844x390-low-hud.webp) |
+
+ChatGPT đối chiếu lại; vẫn cần thử máy thật.
+
+Cần đúng preset, cùng cảnh, zoom, seed, SHA sau ghép, một đoạn video qua mốc phát và thử máy thật. Không yêu cầu merge nhánh code để xem trước hình.

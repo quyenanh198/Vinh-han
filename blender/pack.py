@@ -34,8 +34,7 @@ def rock(k, c, r, mat, seed=0, w='root', sub=2, amp=.35):
     k.add(P+np.array(c, float), [[v.index for v in f.verts] for f in bm.faces], [(0, 0)]*len(P), mat, w); bm.free()
 def finish(k, MT, bones=None, sharp=38, ao=1.0, rays=20, dist=.9, ground=True):
     """returns dict of base64 arrays, y up, facing +z"""
-    me = bpy.data.meshes.new('m'); me.from_pydata(k.v, [], k.f); me.validate(); me.update()
-    if len(me.polygons) != len(k.f): print('WARN faces dropped', len(k.f)-len(me.polygons))
+    me = bpy.data.meshes.new('m'); me.from_pydata(k.v, [], k.f); at = me.attributes.new('kind', 'INT', 'FACE'); at.data.foreach_set('value', k.m); me.validate(); me.update()
     me.polygons.foreach_set('use_smooth', [True]*len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(sharp)); me.calc_loop_triangles()
     cn = np.zeros(len(me.loops)*3, np.float32); me.corner_normals.foreach_get('vector', cn); cn = cn.reshape(-1, 3)
     co = np.array([v.co[:] for v in me.vertices]); bvh = BVHTree.FromPolygons(k.v, k.f)
@@ -49,7 +48,7 @@ def finish(k, MT, bones=None, sharp=38, ao=1.0, rays=20, dist=.9, ground=True):
             elif ground and q[2] < 0 and p[2]+q[2]*dist < 0: h += .55
         A[i] = 1-h/rays
     A = np.clip(A, .12, 1)**(1.25*ao)
-    names = [m for m in k.mats]; keys = {}; out = []; idx = []; pm = k.m
+    names = [m for m in k.mats]; keys = {}; out = []; idx = []; pm = [a.value for a in me.attributes['kind'].data]      # validate() may drop an empty face, so the kinds travel with the faces
     BN = {b: i for i, b in enumerate(bones or ['root'])}
     for t in me.loop_triangles:
         m = pm[t.polygon_index]
@@ -57,6 +56,7 @@ def finish(k, MT, bones=None, sharp=38, ao=1.0, rays=20, dist=.9, ground=True):
             vi = me.loops[li].vertex_index; n = cn[li]; ky = (vi, m, tuple(np.round(n, 2)))
             if ky not in keys:
                 col, glow = MT[names[m]][:2]; p = co[vi]; amt = MT[names[m]][2] if len(MT[names[m]]) > 2 else .16
+                if callable(col): col = col(p)          # a colour that changes along the part
                 g = 1+amt*(n3(p, 2.2, 3)+.7*n3(p, 7, 8)); c = np.clip(np.array(col)*g, 0, 1)
                 c = c if glow > .5 else c*A[vi]
                 ws = sorted(k.w[vi].items(), key=lambda x: -x[1])[:2]; s = sum(x[1] for x in ws); ws = [(BN[b], x/s) for b, x in ws]+[(0, 0.)]
