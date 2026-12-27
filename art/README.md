@@ -63,5 +63,5 @@ PNG RGBA 1254×1254. Bảng nguồn 2×2, bước danh nghĩa 627 px. Quầng c�
 ## Kiểm tra và việc còn mở
 
 - Đã kiểm tra trực quan hình, số nhân vật và định dạng PNG. Hình dọc đã sửa từ sáu xuống năm cầu. Chưa có số liệu máy thật hoặc phép đo camera trong game.
-- ChatGPT tiếp tục các lớp còn thiếu A-01/02, thử hình nhỏ, A-03 Brute và pose, A-04 class, A-05 túi đồ và các gói sau. Chờ ảnh runtime cho phần đối chiếu. Không dùng mockup thay ảnh trước/sau.
+- [Giao diện và so đồ](A-05/v02/README.md) · [Vùng và trùm](A-06/v01/README.md). Chờ tích hợp và kiểm tra lại trên máy.
 - Claude giữ nguyên logic, tài sản đang chạy và save. Khi có bản tách, kiểm tra alpha trên nền sáng và tối, texture bleed, HUD ở tỷ lệ thật, chi phí vẽ, điểm phát và trạng thái giảm chuyển động. Ghi SHA và ảnh vào biên bản.
