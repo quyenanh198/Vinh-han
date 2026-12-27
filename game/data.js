@@ -29,7 +29,10 @@ export const SUP = {
   wide: { n: 'Lan Rộng', tag: 'area', d: 'Vùng ảnh hưởng rộng thêm 35%', f: s => { s.aoe *= 1.35; } }, dense: { n: 'Cô Đọng', tag: 'area', d: 'Vùng nhỏ đi 25%, tăng 45% sát thương', f: s => { s.aoe *= .75; s.more *= 1.45; } }, haste: { n: 'Thần Tốc', d: 'Ra chiêu nhanh hơn 28%', f: s => { s.cs *= 1.28; } },
   deadly: { n: 'Chí Tử', d: 'Thêm 12% chí mạng, 40% hệ số chí mạng', f: s => { s.crit += 12; s.cm += 40; } }, deep: { n: 'Giá Buốt', d: 'Đóng băng dễ gấp đôi, tăng 10% sát thương', f: s => { s.frz *= 2; s.more *= 1.1; } }, echo: { n: 'Vọng Âm', d: 'Chiêu lặp lại một lần, giảm 30% sát thương', f: s => { s.echo += 1; s.more *= .7; } }, siphon: { n: 'Hút Năng', d: 'Trúng quái hồi năng lượng, tốn ít hơn 25%', f: s => { s.siphon += 1.2; s.cost *= .75; } },
 };
-export const fits = (sup, sk) => SKILLS[sk].dmg > 0 && (!SUP[sup].tag || SKILLS[sk].tags.includes(SUP[sup].tag));
+export const fits = (sup, sk, hero=champ) => {
+  const skill=skillsOf(hero)[sk];
+  return skill.dmg>0 && (!SUP[sup].tag || skill.tags.includes(SUP[sup].tag));
+};
 
 export const GEAR = {
   weapon: { n: 'Gậy phép', b: [['Gậy Sồi', { dmg: 12 }], ['Trượng Xương', { dmg: 24 }], ['Trượng Băng Cổ', { dmg: 38 }]] }, head: { n: 'Mũ', b: [['Mũ Vải', { es: 6 }], ['Mũ Sắt Rỉ', { armour: 28 }], ['Vương Miện Tro', { es: 26, armour: 34 }]] }, body: { n: 'Áo', b: [['Áo Choàng Rách', { es: 12 }], ['Giáp Xích', { armour: 62 }], ['Áo Tế Lễ', { es: 48, armour: 52 }]] },
@@ -200,8 +203,8 @@ export const lvFor = (t, r) => t.sk ? r > 10 ? 2 * r - 10 : 1 : r > 5 ? 2 * r - 
 export let CH = CHAMPS.ice, champ = 'ice'; const deep = o => JSON.parse(JSON.stringify(o, (k, v) => v === Infinity ? 'inf' : v)), KEEP = { SKILLS: deep(SKILLS), STAT: { ...STAT }, BR: deep(BR), W: deep(GEAR.weapon), U: { ...UNI[0] }, N: Object.fromEntries(Object.values(TREE).map(t => [t.id, t.n])), PB: Object.fromEntries(Object.entries(PERK.basic).map(([k, v]) => [k, v[0]])), DEEP: SUP.deep.d };
 // Use the save's champion rather than the mutable active class when repairing a save.
 export function socketCount(P, id) {
-  const rank = P.rank?.[id], skill = KEEP.SKILLS[id], C = CHAMPS[P.champ] || CHAMPS.ice;
-  return rank > 0 && skill && (C.skills[id]?.dmg ?? skill.dmg) > 0 ? (rank >= 5 ? 3 : 2) : 0;
+  const rank = P.rank?.[id], skill = skillsOf(P.champ)[id];
+  return rank > 0 && skill?.dmg > 0 ? (rank >= 5 ? 3 : 2) : 0;
 }
 export function returnLockedGems(P) {
   for (const [id, g] of Object.entries(P.gems || {})) {
@@ -211,9 +214,24 @@ export function returnLockedGems(P) {
     for (const u of g.sup.splice(n)) if (u) put(P, u);
   }
 }
-export const skillsOf = id => Object.fromEntries(Object.keys(SKILLS).map(k => [k, { ...KEEP.SKILLS[k], i: k, ...CHAMPS[id].skills[k], ...(CHAMPS[id].icon[k] ? { i: CHAMPS[id].icon[k] } : {}) }]));
+// A shared six-slot schema with immutable overrides. UI selection never writes these rules.
+function freezeRules(value) {
+  if(value && typeof value==='object' && !Object.isFrozen(value)){
+    for(const child of Object.values(value))freezeRules(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+freezeRules(CHAMPS);
+const skillBooks=freezeRules(Object.fromEntries(Object.entries(CHAMPS).map(([id,hero])=>{
+  const entries=Object.entries(KEEP.SKILLS).map(([slot,base])=>[
+    slot,{...base,...hero.skills[slot],i:hero.icon[slot] || slot}
+  ]);
+  return [id,Object.fromEntries(entries)];
+})));
+export const skillsOf = id => Object.hasOwn(skillBooks,id)?skillBooks[id]:skillBooks.ice;
 export function use(id) {
-  champ = CHAMPS[id] ? id : 'ice'; CH = CHAMPS[champ]; const S = skillsOf(champ), ice = champ === 'ice'; for (const k in SKILLS) { for (const q in SKILLS[k]) delete SKILLS[k][q]; Object.assign(SKILLS[k], S[k]); } Object.assign(STAT, KEEP.STAT, CH.stat); BR.forEach((b, i) => { b.n = CH.br[i]?.[0] || KEEP.BR[i].n; b.d = CH.br[i]?.[1] || KEEP.BR[i].d; });
+  champ = Object.hasOwn(CHAMPS,id) ? id : 'ice'; CH = CHAMPS[champ]; const S = skillsOf(champ), ice = champ === 'ice'; for (const k in SKILLS) { for (const q in SKILLS[k]) delete SKILLS[k][q]; Object.assign(SKILLS[k], S[k]); } Object.assign(STAT, KEEP.STAT, CH.stat); BR.forEach((b, i) => { b.n = CH.br[i]?.[0] || KEEP.BR[i].n; b.d = CH.br[i]?.[1] || KEEP.BR[i].d; });
   for (const t of Object.values(TREE)) { t.n = t.sk ? SKILLS[t.id].n : CH.names[t.id] || KEEP.N[t.id]; if (t.sk) t.i = SKILLS[t.id].i; } const w = CH.weapon; GEAR.weapon.n = w ? w[0] : KEEP.W.n; GEAR.weapon.b = KEEP.W.b.map(([n, m], i) => [w ? w[1][i] : n, m]); UNI[0].n = w ? w[2] : KEEP.U.n; UNI[0].d = w ? w[3] : KEEP.U.d;
   const c = CH.count.toLowerCase(); for (const r in PERK.basic) PERK.basic[r][0] = ice ? KEEP.PB[r] : { 5: `có 2 ${c}, ${S3}`, 10: `có 3 ${c}`, 15: `có 4 ${c}`, 20: `có 5 ${c}, xuyên thêm 2 quái` }[r]; PERK.nova[15][0] = `dễ ${ice ? 'đóng băng' : CH.hold} gấp rưỡi`; SUP.deep.d = ice ? KEEP.DEEP : `Dễ ${CH.hold} gấp đôi, tăng 10% sát thương`;
 }
@@ -230,21 +248,21 @@ export function stats(P) {        // everything is recomputed from the level, th
   s.manaR = (3.6 + s.maxMana * .035) * (1 + s.mr / 100); s.lifeR = .8 + s.lr + s.maxLife * .004; s.speed = C.speed * (1 + s.ms / 100); return s;
 }
 export function skillStats(P, s, id) {
-  const k = SKILLS[id], g = P.gems[id], rank = P.rank[id] || 1, lv = Math.max(1, Math.round(P.lv * .75) + rank - 1 + s.gem), o = { id, lv, rank, orbs: id === 'basic' ? 1 + Math.min(4, Math.floor(rank / 5)) + s.orb + s.u_orb : 0, proj: 0, pierce: (k.pierce || 0) + s.pierce, chain: id === 'basic' ? s.bchain : 0, more: 1 + .06 * (rank - 1), aoe: 1 + s.aoe / 100, cs: 1 + s.cs / 100, crit: 5 + s.crit, cm: 150 + s.cm, frz: (k.frz || 1) * (1 + s.frz / 100), echo: 0, siphon: 0, cdx: 1, durx: 1, rx: 1, cost: k.cost * (1 + (lv - 1) * .045) };
-  if (id === 'basic') o.proj = o.orbs + Math.round(s.proj) + s.bproj + (s.k_many ? 2 : 0); for (const r in PERK[id]) if (rank >= r) PERK[id][r][1](o); if (s.k_calm) o.more *= 1.45; if (s.k_blood) o.more *= 1.25; if (s.k_many && k.tags.includes('proj')) o.more *= .85; for (const u of (g?.sup || []).slice(0, socketCount(P, id))) if (u && fits(u.k, id)) { SUP[u.k].f(o); o.more *= 1 + .05 * upOf(P, u); } if (s.k_calm) o.crit = 0;
-  o.dmg = (k.dmg * gemPow(lv) + (k.dmg ? s.flat * (id === 'storm' || k.hits ? .5 : 1) * (id === 'basic' ? k.cast / .62 : 1) : 0)) * (1 + s.dmg / 100) * o.more; o.cast = k.cast / o.cs; o.cd = (k.cd || 0) * o.cdx / (1 + s.cdr / 100); o.r = (k.r || 0) * (id === 'blink' || id === 'basic' ? o.rx : Math.sqrt(o.aoe)); o.dur = (k.dur || 0) * o.durx * (1 + s.dur / 100); o.sum = id === 'basic' ? 1 + (o.proj - 1) * CH.part : k.hits || 1; o.dot = (CH.dot || 0) * (1 + s.chill / 100); return o;
+  const C = CHAMPS[P.champ] || CHAMPS.ice, k = skillsOf(P.champ)[id], g = P.gems[id], rank = P.rank[id] || 1, lv = Math.max(1, Math.round(P.lv * .75) + rank - 1 + s.gem), o = { id, lv, rank, orbs: id === 'basic' ? 1 + Math.min(4, Math.floor(rank / 5)) + s.orb + s.u_orb : 0, proj: 0, pierce: (k.pierce || 0) + s.pierce, chain: id === 'basic' ? s.bchain : 0, more: 1 + .06 * (rank - 1), aoe: 1 + s.aoe / 100, cs: 1 + s.cs / 100, crit: 5 + s.crit, cm: 150 + s.cm, frz: (k.frz || 1) * (1 + s.frz / 100), echo: 0, siphon: 0, cdx: 1, durx: 1, rx: 1, cost: k.cost * (1 + (lv - 1) * .045) };
+  if (id === 'basic') o.proj = o.orbs + Math.round(s.proj) + s.bproj + (s.k_many ? 2 : 0); for (const r in PERK[id]) if (rank >= r) PERK[id][r][1](o); if (s.k_calm) o.more *= 1.45; if (s.k_blood) o.more *= 1.25; if (s.k_many && k.tags.includes('proj')) o.more *= .85; for (const u of (g?.sup || []).slice(0, socketCount(P, id))) if (u && fits(u.k, id, P.champ)) { SUP[u.k].f(o); o.more *= 1 + .05 * upOf(P, u); } if (s.k_calm) o.crit = 0;
+  o.dmg = (k.dmg * gemPow(lv) + (k.dmg ? s.flat * (id === 'storm' || k.hits ? .5 : 1) * (id === 'basic' ? k.cast / .62 : 1) : 0)) * (1 + s.dmg / 100) * o.more; o.cast = k.cast / o.cs; o.cd = (k.cd || 0) * o.cdx / (1 + s.cdr / 100); o.r = (k.r || 0) * (id === 'blink' || id === 'basic' ? o.rx : Math.sqrt(o.aoe)); o.dur = (k.dur || 0) * o.durx * (1 + s.dur / 100); o.sum = id === 'basic' ? 1 + (o.proj - 1) * C.part : k.hits || 1; o.dot = (C.dot || 0) * (1 + s.chill / 100); return o;
 }
 export const STORM_TICK = .33;
 // Nominal single-target DPS: assumes sustained casting and hits, not enemy mitigation or movement.
 export const dps = (P, s, id) => {
-  const o = skillStats(P, s, id), k = SKILLS[id]; if (!k.dmg) return 0;
+  const o = skillStats(P, s, id), k = skillsOf(P.champ)[id]; if (!k.dmg) return 0;
   const hit = o.dmg * (1 + Math.min(100, o.crit) / 100 * (o.cm / 100 - 1));
   const repeats = 1 + o.echo + (id !== 'basic' && s.u_echo ? .2 : 0);
   const hits = id === 'storm' ? Math.floor(o.dur / STORM_TICK) : o.sum;
   return hit * (1 + o.dot) * repeats * hits / Math.max(o.cast, o.cd);
 };
 // ---- which gear to recommend ----
-export const attack = (P, s) => { let n = 0; for (const id in P.gems) if (P.rank[id] && SKILLS[id].dmg) n += dps(P, s, id) * (id === 'basic' ? 1 : .35); return n; };      // attack power: the basic attack in full, active skills in part
+export const attack = (P, s) => { let n = 0; for (const id in P.gems) if (P.rank[id] && skillsOf(P.champ)[id].dmg) n += dps(P, s, id) * (id === 'basic' ? 1 : .35); return n; };      // attack power: the basic attack in full, active skills in part
 // For every slot the one item that would raise attack power most: worn as it is, or after the levels its spare copies can pay for.
 // Returns a map from item to the gain in percent.
 export function advise(P) {

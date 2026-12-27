@@ -220,9 +220,13 @@ PR #27 merged at f5b5040. The optional local FPS trace now includes queueToCastM
 
 PR #28 merged at 7ffa630. Extended the browser mixer probe from Ice to all five loaded models. Checks repeated release time, finite hand or fallback root position, skipped frames and resumed basic playback. Local syntax passed. This does not measure visual contact or prove device readability.
 
+## Checkpoint 35 — G2 B-01 combat rules
+
+Reproduced Ice calculations changing after selecting Fire. All five profiles now resolve combat rules from immutable champion and six-slot skill definitions. Game mechanics, DPS, sockets and support checks use the profile. The active UI still owns presentation labels, tints and gear names. Local Node 24 passed 109/109 including all 25 ordered class pairs and nested immutability. Save format and model files unchanged.
+
 ## Next checkpoint (highest priority)
 
-Continue B-01 profile isolation in this batch. Physical Ice and Warrior checks remain pending.
+Verify combat/class-isolation CI. Continue class isolation review for loot and presentation before B-02 resource abstraction. G1 still needs fixed preset Ice/Warrior feedback on physical hardware per docs/G1_DEVICE_CHECK.md.
 
 ## Open constraints
 
