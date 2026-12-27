@@ -104,6 +104,20 @@ try {
       await page.waitForFunction(n=>game.p.castN===n+1,prior);
       await page.waitForFunction(()=>!game.p.cast);
       assert.equal(await page.evaluate(()=>game.p.castN),prior+1);
+      // Isolated, temporary renderer probe. Do not mutate the saved skill rank.
+      const counts=await page.evaluate(()=>{
+        const before=game.sk.basic.orbs;
+        try {
+          game.sk.basic.orbs=5;
+          game.orbit(0);
+          game.fx.orbit(game,0);
+          return [game.fx.orbs.count,game.fx.arcs.geometry.drawRange.count];
+        } finally {
+          game.sk.basic.orbs=before;
+          game.fx.orbit(game,0);
+        }
+      });
+      assert.deepEqual(counts,[5,0]);
       assert.deepEqual(errors,[]);
       console.log('PASS: '+(mobile?'emulated mobile touch/end/cancel/auto/skill/reload/viewport':'desktop keyboard/inventory/equip/pause/skill/reload'));
     }finally{await context.close()}

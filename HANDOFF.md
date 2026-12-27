@@ -186,9 +186,17 @@ Help now offers auto, low, medium and high. Low skips bloom and orbit trails, ca
 
 Warrior displays a 120° arc using simulation facing. Color distinguishes perfect, normal and exhausted guard. Parry, riposte and Ice shatter emit distinct visual and sound effects at resolution. Reduced motion avoids guard scaling. Local syntax and 97/97 tests passed. Tests check single event emission and failed guard, not rendered frame latency or actual audio output.
 
+## Checkpoint 27 — C-09 controlled drill
+
+Branch combat/timing-drills builds on PR #22 at 12b0db4. See docs/G1_COMBAT_DRILL.md. Local 98/98 passed with 18 simulations across three seeds. In the controlled front-hit scenario, pressing 500/250/50 ms early results in 8.952/0/22.381 damage taken. No balance changes based on simulated timing alone.
+
+## Checkpoint 28 — C-05 five-orb spacing
+
+Reproduced projected overlap at zoom 11 frame 0. Five orbs now share a regular angular spacing with slight vertical motion. Trails, touch and projectile origins use the same revised path. Other orb counts unchanged. Local 99/99 passed, including projected core separation at four camera distances over 600 frames each. This is geometry only, not actual hardware FPS, hero occlusion or rendered accessibility. Browser probe checks five instances on low with no orbit trail indices.
+
 ## Next checkpoint (highest priority)
 
-Verify CI for the PR containing checkpoints 25–26, then merge if green. Continue C-05 readability and C-09 benchmark and tuning. Physical device testing remains open. Check live GitHub status over historical instructions.
+Check #22 and combat/timing-drills (checkpoints 27–28). Merge each batch after its own CI passes, preserving ancestry. Next measure frame timing and test readability. Physical-device playtest and tuning remain open. No G1 signoff yet.
 
 ## Open constraints
 

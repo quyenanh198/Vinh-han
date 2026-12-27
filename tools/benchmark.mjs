@@ -12,7 +12,7 @@ const hook=registerHooks({resolve(specifier,context,next){
 const {Game,fresh}=await import(gameURL).finally(()=>hook.deregister());
 const hz=60,casts=300;
 const round=n=>Number(n.toFixed(5));
-function arena(champ,seed){
+export function arena(champ,seed){
   D.use(champ);
   const g=new Game(new Proxy({},{get:()=>()=>{}}),null,fresh(champ),{seed,cosmeticSeed:1});
   g.g=new Grid(16);g.g.a.fill(0);g.p.x=g.p.z=8;
