@@ -18,9 +18,10 @@ import { Fx } from './fx.js';
 import { Game, fresh, migrate, tint } from './game.js';
 import { UI } from './ui.js';
 import * as S from './save.js';
-import { wake, play } from './sfx.js';
+import { wake, play, sound, setVolume } from './sfx.js';
+import { cleanPrefs, isCalm } from './prefs.js';
 
-const $ = i => document.getElementById(i), V = (x, y, z) => new T.Vector3(x, y, z), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
+const $ = i => document.getElementById(i), V = (x, y, z) => new T.Vector3(x, y, z), motionQuery = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)').matches;
 const R = new T.WebGLRenderer({ canvas: $('view'), powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1;
 const scene = new T.Scene(); scene.fog = new T.Fog(0xcfe6ee, 26, 60); scene.background = new T.Color(0x07070b); const cam = new T.PerspectiveCamera(31, 1, 1, 170);
 const hemi = new T.HemisphereLight(0x5f74a8, 0x1c1713, .7), moon = new T.DirectionalLight(0x9db4e8, 1.5); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 }); moon.shadow.bias = -.0006; moon.shadow.normalBias = .03; scene.add(hemi, moon, moon.target);
@@ -30,6 +31,7 @@ const comp = new EffectComposer(R, new T.WebGLRenderTarget(1, 1, { type: T.HalfF
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, hurt: { value: 0 }, low: { value: 0 }, dead: { value: 0 }, c: { value: new T.Vector2(.5, .5) }, asp: { value: 1.7 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 v;uniform sampler2D tDiffuse;uniform float hurt,low,dead,asp;uniform vec2 c;
   void main(){vec3 k=texture2D(tDiffuse,v).rgb;float g=dot(k,vec3(.3,.6,.1));k=mix(vec3(g),k,1.10-dead);k=mix(k,k*k*(3.-2.*k),.16);vec2 d=(v-c)*vec2(asp,1.);float r=length(d);k*=mix(vec3(1.),vec3(.80,.86,.94),smoothstep(.45,1.1,r));k=mix(k,k*vec3(1.05,.42,.38)+vec3(.10,0.,0.),smoothstep(.28,.95,r)*clamp(hurt+low,0.,1.));gl_FragColor=vec4(k*(1.-dead*.35),1.);}` });
 comp.addPass(new RenderPass(scene, cam)); comp.addPass(bloom); comp.addPass(new OutputPass()); comp.addPass(grade);
+let prefs = cleanPrefs(localStorageGet('prefs')), calm = isCalm(prefs, motionQuery.matches);
 const ov = $('over'), O = ov.getContext('2d'); let w = 1, h = 1, pr = 1, qual = 1;
 function localStorageGet(k) { try { return localStorage.getItem('vinhhan.' + k); } catch { return null; } } const put = (k, v) => { try { localStorage.setItem('vinhhan.' + k, v); return true; } catch { return false; } };
 const size = () => { meter.reset(); w = innerWidth; h = innerHeight; R.setPixelRatio(qual); R.setSize(w, h, false); comp.setPixelRatio(qual); comp.setSize(w, h); pr = Math.min(2, devicePixelRatio); ov.width = w * pr; ov.height = h * pr; cam.aspect = w / h; cam.updateProjectionMatrix(); grade.uniforms.asp.value = w / h; fx.pm.uniforms.px.value = h * qual / (2 * Math.tan(cam.fov * Math.PI / 360)); }; addEventListener('resize', size);
@@ -49,6 +51,13 @@ qualitySelect.onchange=()=>{
   put('quality',qualitySelect.value);
 };
 applyQuality(localStorageGet('quality'));
+function applyPrefs() {
+  const was=calm; calm=isCalm(prefs,motionQuery.matches);
+  document.body.classList.toggle('calm',calm); document.body.classList.toggle('bigtext',prefs.big); document.body.classList.toggle('contrast',prefs.contrast);
+  setVolume(prefs.volume); if(was!==calm)applyQuality(qualitySelect.value);
+}
+const setPref=(k,v)=>{ prefs=cleanPrefs({...prefs,[k]:v}); if(ui)ui.prefs=prefs; put('prefs',JSON.stringify(prefs)); applyPrefs(); };
+motionQuery.addEventListener('change',applyPrefs);
 
 // ---- hero ----
 // one model for each champion; the same class moves the hero, the allies of the siege and the five in the choosing screen
@@ -81,7 +90,7 @@ class Actor {
     this.mix.update(dt);
   }
 }
-const actors = {}, models = {}, model = id => models[id] ??= new GLTFLoader().loadAsync(D.CHAMPS[id].file).then(gl => actors[id] = new Actor(id, gl)); const only = ids => { for (const k in actors) if (!ids.includes(k)) actors[k].root.visible = false; };
+const actors = {}, models = {}, model = id => models[id] ??= new GLTFLoader().loadAsync(D.CHAMPS[id].file).then(gl => actors[id] = new Actor(id, gl), e => { delete models[id]; throw e; }); const only = ids => { for (const k in actors) if (!ids.includes(k)) actors[k].root.visible = false; };
 const bubble = new T.Mesh(new T.IcosahedronGeometry(1.15, 3), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, a: { value: 0 }, c: { value: new T.Color(.18, .65, 1.1) } }, vertexShader: 'varying vec3 n,p,q;void main(){n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);p=normalize(-m.xyz);q=position;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 n,p,q;uniform float t,a;uniform vec3 c;void main(){float f=pow(1.-abs(dot(n,p)),2.2);float k=f+.12*smoothstep(.9,1.,sin(q.x*9.+t)*sin(q.y*9.-t)*sin(q.z*9.)+.6);gl_FragColor=vec4(c*k*a,k*a);}' })); scene.add(bubble);
 // The hero faces +Z. The guard arc shares the 60 degree half-angle used by Game.block.
 const guardArc=new T.Mesh(
@@ -96,7 +105,7 @@ const swirl = (x, z, a, c) => { const m = new T.Mesh(new T.CircleGeometry(1, 40)
 // ---- zone changes ----
 const onLeave = () => { cancelTravel(); clearControls(); if (W) { scene.remove(W.group); World.drop(W); } for (const c of chests) scene.remove(c.m); for (const s of swirls) { scene.remove(s); s.material.dispose(); s.geometry.dispose(); } chests = []; swirls = []; mark.visible = false; };
 const onEnter = w2 => { W = w2; scene.add(W.group); const L = W.z.look || { fog: 0xdcebe0, hemi: [0xe4f1ff, 0xb5b070, 1.45], moon: [0xffe6b8, 2.8] }; scene.fog.color.set(L.fog); scene.background.set(L.fog); hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2] * 1; moon.color.set(L.moon[0]); moon.intensity = L.moon[1]; lt = 0;
-  chests = W.chests.map(c => { const m = World.propMesh('chest', [[c.x, c.z, c.a, 1.05]]); scene.add(m); return { ...c, m }; }); W.sw = W.exit ? swirl(W.exit[0], W.exit[1], W.exit[2] || 0, [.2, .75, 1.5]) : null; if (W.sw) W.sw.visible = false; view.x = G.p.x; view.z = G.p.z; only([G.P.champ, ...G.team.map(a => a.champ)]); for (const a of G.team) model(a.champ); ui.siegeInit(G); };
+  chests = W.chests.map(c => { const m = World.propMesh('chest', [[c.x, c.z, c.a, 1.05]]); scene.add(m); return { ...c, m }; }); W.sw = W.exit ? swirl(W.exit[0], W.exit[1], W.exit[2] || 0, [.2, .75, 1.5]) : null; if (W.sw) W.sw.visible = false; view.x = G.p.x; view.z = G.p.z; only([G.P.champ, ...G.team.map(a => a.champ)]); for (const a of G.team) model(a.champ).catch(() => {}); ui.siegeInit(G); };
 
 // ---- input ----
 const mouse = { x: 0, y: 0, on: false, L: false, Rb: false, mode: '' }, keys = {}, ray = new T.Raycaster(), plane = new T.Plane(V(0, 1, 0), 0), aim = V(), ndc = new T.Vector2(); let hover = null, hoverL = null, zoom = +localStorageGet('zoom') || 23, shE = 17, view = { x: 0, z: 0 }; const YAW = Math.PI / 4;
@@ -113,7 +122,7 @@ addEventListener('pointerdown', down); addEventListener('pointerup', e => { if (
 const setZoom = z => { meter.reset(); zoom = Math.max(11, Math.min(36, z)); put('zoom', zoom.toFixed(1)); }; addEventListener('wheel', e => { if (e.target === $('view') || e.target === ov) setZoom(zoom + Math.sign(e.deltaY) * 1.4); }, { passive: true }); $('zin').onclick = e => { setZoom(zoom - 3); e.currentTarget.blur(); }; $('zout').onclick = e => { setZoom(zoom + 3); e.currentTarget.blur(); };
 const pts = new Map(); let gap = 0; const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };      // two fingers on the ground: pinch to zoom
 addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || e.target !== $('view')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { gap = spread(); mouse.L = false; mouse.mode = ''; G.input.go = G.input.want = null; } }); addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2 && gap) { const q = spread(); setZoom(zoom * gap / Math.max(20, q)); gap = q; } }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { pts.delete(e.pointerId); gap = 0; });
-const KM = { q: 'q', e: 'e', r: 'r', ' ': 'space' }; addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); if (lobby) { const i = ui.ids.indexOf(ui.pk); if (k === 'arrowright' || k === 'arrowleft') ui.pick(ui.ids[(i + (k === 'arrowright' ? 1 : 4)) % 5]); if (k === 'enter' && !e.target.closest?.('button')) $('play').click(); return; } if (e.target.closest?.('button,[tabindex]') && (k === ' ' || k === 'enter') && ui.on) return; wake(); if (k === ' ') e.preventDefault(); if (e.repeat) return; keys[k] = true; if (Object.hasOwn(KM,k) && !ui.on) { pick(); use(KM[k]); } if (k === '1') G.flask(0); if (k === '2') G.flask(1); if (k === 't') ui.autoT(); if (k === 'g') G.rush(); if (k === '-') setZoom(zoom + 3); if (k === '=' || k === '+') setZoom(zoom - 3); if (k === 'f') { const l = G.loot.filter(q => Math.hypot(q.x - G.p.x, q.z - G.p.z) < 9).sort((a, b) => Math.hypot(a.x - G.p.x, a.z - G.p.z) - Math.hypot(b.x - G.p.x, b.z - G.p.z))[0]; if (l) goTo(l.x, l.z, 1.1, () => G.take(l)); } const pn = { i: 'bag', k: 'tree', p: 'tree', c: 'stat', m: 'map', h: 'help' }[k]; if (pn) ui.toggle(pn); if (k === 'escape') ui.on ? ui.closeAll() : ui.open('help'); });
+const KM = { q: 'q', e: 'e', r: 'r', ' ': 'space' }; addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); if (lobby) { const i = ui.ids.indexOf(ui.pk); if (k === 'arrowright' || k === 'arrowleft') ui.pick(ui.ids[(i + (k === 'arrowright' ? 1 : 4)) % 5]); if (k === 'enter' && !e.target.closest?.('button')) $('play').click(); return; } if (e.target.closest?.('button,[tabindex]') && (k === ' ' || k === 'enter') && ui.on) return; wake(); if (k === ' ') e.preventDefault(); if (e.repeat) return; keys[k] = true; if (Object.hasOwn(KM,k) && !ui.on) { pick(); use(KM[k]); } if (k === '1') G.flask(0); if (k === '2') G.flask(1); if (k === 't') ui.autoT(); if (k === 'g') G.rush(); if (k === '-') setZoom(zoom + 3); if (k === '=' || k === '+') setZoom(zoom - 3); if (k === 'f') { const l = G.loot.filter(q => Math.hypot(q.x - G.p.x, q.z - G.p.z) < 9).sort((a, b) => Math.hypot(a.x - G.p.x, a.z - G.p.z) - Math.hypot(b.x - G.p.x, b.z - G.p.z))[0]; if (l) goTo(l.x, l.z, 1.1, () => G.take(l)); } const pn = { i: 'bag', k: 'tree', p: 'tree', c: 'stat', b: 'mast', m: 'map', h: 'help' }[k]; if (pn) ui.toggle(pn); if (k === 'escape') ui.on ? ui.closeAll() : ui.open('help'); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 const proj = V(), scr = (x, y, z) => { proj.set(x, y, z).project(cam); return [(proj.x + 1) / 2 * w, (1 - proj.y) / 2 * h, proj.z]; };
 function pick() { ndc.set(mouse.x / w * 2 - 1, 1 - mouse.y / h * 2); ray.setFromCamera(ndc, cam); ray.ray.intersectPlane(plane, aim); hover = null; let b = 34; for (const m of G.mobs) { if (m.dead || !m.awake && Math.hypot(m.x - G.p.x, m.z - G.p.z) > 14) continue; const [x, y] = scr(m.x, .65 * m.s, m.z), d = Math.hypot(x - mouse.x, y - mouse.y) - 14 * m.s; if (d < b) { b = d; hover = m; } } }
@@ -137,6 +146,8 @@ function overlay() {
   for (const t of things()) { const d = Math.hypot(t.x - p.x, t.z - p.z); if (d > 13 * wide()) continue; const [x, y, z] = scr(t.x, t.y || 1.5, t.z); if (z < 1) label(x, y, t.n, '#1668b8', t); } for (const l of [...G.loot].sort((a, b) => a.z + a.x - b.z - b.x)) { if (Math.hypot(l.x - p.x, l.z - p.z) > 16 * wide()) continue; const [x, y] = scr(l.x, .3, l.z); label(x, y, l.it.n, l.it.t === 'gem' ? '#7df2dc' : l.it.t === 'cur' ? '#ffd58a' : LOOT[l.it.rar || 0], l, 1); }
   for (const a of [...G.team, ...(G.core && !G.core.dead ? [G.core] : [])]) { if (a.dead) continue; const [x, y] = scr(a.x, a === G.core ? 2.9 : 2.05, a.z), b = a === G.core ? 92 : 50; O.fillStyle = '#17304cd0'; O.fillRect(x - b / 2 - 1, y - 1, b + 2, 7); O.fillStyle = a === G.core ? '#ff9a2e' : '#3ecb6c'; O.fillRect(x - b / 2, y, b * Math.max(0, a.life / a.max), 5); if (ui.place === a) { O.strokeStyle = '#ffe36b'; O.lineWidth = 3; O.strokeRect(x - b / 2 - 3, y - 3, b + 6, 11); O.lineWidth = 1; } }
   for (const m of G.mobs) { if (m.dead || !m.awake || m.boss || m.hp >= m.max && m !== hover) continue; const [x, y] = scr(m.x, m.s * (m.k === 'brute' ? 1.45 : 1.55), m.z), b = m.rar ? 54 : 38; if (x < -50 || x > w + 50) continue; O.fillStyle = '#17304cd0'; O.fillRect(x - b / 2 - 1, y - 1, b + 2, 6); O.fillStyle = m.frz > 0 ? '#8fe4ff' : '#f0503c'; O.fillRect(x - b / 2, y, b * Math.max(0, m.hp / m.max), 4); if (m.rar === 2) { O.font = font(15); O.textAlign = 'center'; O.fillStyle = '#ffe36b'; O.strokeStyle = '#17304c'; O.lineWidth = 3.5; O.strokeText(m.name, x, y - 6); O.fillText(m.name, x, y - 6); O.lineWidth = 1; } }
+  // Warnings must be readable without colour and on every quality level.
+  if (prefs.contrast) for (const a of G.areas) if (a.k === 'tele' && a.dmg > 0 && !a.cancelled) { O.beginPath(); for (let i = 0; i <= 28; i++) { const q = i / 28 * 6.2832, [x, y] = scr(a.x + Math.sin(q) * a.r, .06, a.z + Math.cos(q) * a.r); i ? O.lineTo(x, y) : O.moveTo(x, y); } O.lineWidth = 5; O.strokeStyle = '#1d1010'; O.stroke(); O.lineWidth = 2.5; O.strokeStyle = '#fff'; O.setLineDash([9, 6]); O.stroke(); O.setLineDash([]); O.lineWidth = 1; }
   O.textAlign = 'center'; for (const t of [...G.texts].sort((a, b) => a.s - b.s)) { const k = t.l / t.f, [x, y] = scr(t.x, t.y + (1 - k) * 1.1, t.z); O.globalAlpha = Math.min(1, k * 2.4); O.font = font(20 * t.s * (1 + .35 * Math.max(0, k - .8) * 5), 700); O.lineWidth = 4; O.strokeStyle = t.c[0] === '#' && t.f > 1 ? '#ffffff' : '#17304c'; O.strokeText(t.t, x, y); O.fillStyle = t.c; O.fillText(t.t, x, y); } O.globalAlpha = 1; O.lineWidth = 1; ui.map2d(G);
 }
 const sd = { x: 0, z: 0 }, dist = () => zoom * (w / h < .8 ? 1.25 : 1), wide = () => Math.max(1, dist() / 21);      // how much more ground is in view than at the usual distance
@@ -259,6 +270,8 @@ function drawLobby(dt) {
   draw(dt); fx.orbs.count = 0; fx.arcs.geometry.setDrawRange(0, 0); const S = spots(), [fx0, fz] = W.fire, one = w / h < 1.05, D2 = one ? 11.6 : 11.2; for (const k in actors) actors[k].root.visible = false; for (const [id, x, z] of S) { const a = actors[id]; if (!a) continue; const q = a.root.position, fresh2 = a.lob !== lobby; a.lob = lobby; if (fresh2) { q.set(x, 0, z); a.root.rotation.y = 0; } q.x += (x - q.x) * Math.min(1, dt * 7); q.z += (z - q.z) * Math.min(1, dt * 7); a.root.visible = true; a.show = Math.max(0, (a.show || 0) - dt); if (id === ui.pk && a.pk !== ui.pk) { a.show = 1.1; a.strike(1.0); } a.pk = ui.pk; if (!a.show) a.fade(a.act.Idle, .25); a.root.rotation.y += (0 - a.root.rotation.y) * Math.min(1, dt * 8); a.mix.update(dt); if (id === ui.pk) { circle.visible = true; circle.position.set(q.x, .04, q.z); circle.scale.setScalar(1.35); lamp.position.set(q.x + .8, 2.4, q.z + 2.2); } }
   scene.fog.near = 15; scene.fog.far = 44; cam.position.set(fx0 + .4, 2.5, fz + 3.2 + D2); cam.lookAt(fx0 + .4, one ? -.55 : .25, fz + 3); cam.updateMatrixWorld(); }
 const toLobby = () => { if(activeSnapshot && !flushSave()) { ui.warn('Chưa lưu được. Xuất dữ liệu hoặc thử lưu lại trước khi đổi nhân vật.'); return; } cancelTravel(); clearControls(); G.clearInput(); ui.closeAll(); activeSnapshot=null; lobby = {}; if (G.z.id !== 'camp') G.enter('camp'); document.body.classList.add('lob'); $('dead').hidden = true; ui.pickOpen(G.P.champ, levels()); O.setTransform(1, 0, 0, 1, 0, 0); O.clearRect(0, 0, ov.width, ov.height); };
+// The other models come one by one after the first picture. A narrow screen shows one champion at a time, so it only loads what is picked.
+async function loadRest() { if (w / h < 1.05 || navigator.connection?.saveData) return; for (const k in D.CHAMPS) { if (!lobby) return; try { await model(k); } catch (e) { delete models[k]; console.warn('model', k, e); } } }
 const paint = () => { const c = D.CH.c; bubble.material.uniforms.c.value.setRGB(...c.map(v => v * .75)); spell.color.setRGB(...c.map(v => Math.min(1, v * .7))); };
 const choose = async id => {
   if(!lobby || !playableSave(saves.read(id))) { pickSave(id); return; }
@@ -273,6 +286,7 @@ const choose = async id => {
   G.recalc(true); ui.renew(); lobby=false; circle.scale.setScalar(1); document.body.classList.remove('lob'); $('pick').hidden=true; G.enter('camp');
   flushSave(); ui.first(q.status==='missing');
 };
+function onPick(id) { pickSave(id); model(id).catch(() => ui.warn('Không tải được hình nhân vật, bấm Vào chơi để thử lại')); }
 let ui;
 function flushSave() {
   clearTimeout(saveTimer); saveTimer=null;
@@ -334,7 +348,7 @@ function updateMeter(t) {
   $('fps').style.whiteSpace='pre-line';
 }
 function frame(t) {
-  requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.05, raw); last = t; if (window.hold) {meter.pause();clock.reset();return;} if (lobby) { meter.pause(); clock.reset(); fx.update(dt); drawLobby(dt); comp.render(); return; } const paused = ui.on || document.hidden || travelTimer!==null; if (!paused) {
+  requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.05, raw); last = t; if (window.hold) {meter.pause();clock.reset();return;} if (lobby) { meter.pause(); clock.reset(); fx.update(dt); drawLobby(dt); comp.render(); return; } const paused = ui.on || !$('won').hidden || document.hidden || travelTimer!==null; if (!paused) {
     updateMeter(t);
     const instance=G.instance;
     clock.advance(raw,step=>{
@@ -361,5 +375,5 @@ function frame(t) {
   G.onQueuedCast=request=>{
     if(ui.fps)meter.started(request,performance.now());
   };
-  ui.init(G, { chests: () => chests, travel, use, clearControls, save, mouse, toLobby, choose, onPick:pickSave, reset:resetProfile }); bindSaveUI(); G.levels = levels; G.onEnter = onEnter; G.onLeave = onLeave; G.save = save; size(); G.enter('camp'); toLobby(); $('load').remove(); for (const k in D.CHAMPS) model(k); document.body.classList.add('ready'); setInterval(flushSave, 15000); addEventListener('pagehide', flushSave); document.addEventListener('visibilitychange',()=>{meter.pause();last=performance.now(); clearControls(); if(document.hidden)flushSave();}); window.game = G; Object.assign(window, { dbg: { meter, fx, scene, R, comp, cam, draw, overlay, ui, travel, actors, choose, load, setZoom, zoom: () => zoom, lobby: () => lobby } }); requestAnimationFrame(t => { last = t; frame(t); });
+  ui.init(G, { chests: () => chests, travel, use, clearControls, save, mouse, toLobby, choose, onPick, reset:resetProfile, setPref }); ui.prefs=prefs; applyPrefs(); sound.caption=k=>ui.caption(k); bindSaveUI(); G.levels = levels; G.onEnter = onEnter; G.onLeave = onLeave; G.save = save; size(); G.enter('camp'); toLobby(); $('load').remove(); loadRest(); document.body.classList.add('ready'); setInterval(flushSave, 15000); addEventListener('pagehide', flushSave); document.addEventListener('visibilitychange',()=>{meter.pause();last=performance.now(); clearControls(); if(document.hidden)flushSave();}); window.game = G; Object.assign(window, { dbg: { model, meter, fx, scene, R, comp, cam, draw, overlay, ui, travel, actors, choose, load, setZoom, zoom: () => zoom, lobby: () => lobby } }); requestAnimationFrame(t => { last = t; frame(t); });
 })().catch(e => { console.error(e); $('load').querySelector('p').textContent = 'Không tải được game. Hãy tải lại trang.'; });

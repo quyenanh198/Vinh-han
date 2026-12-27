@@ -6,3 +6,6 @@ __pycache__/
 .env*
 *.blend1
 .wrangler/
+
+# written by npm run deploy
+game/version.json

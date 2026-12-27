@@ -77,7 +77,7 @@ export const siegeMethods = {
       w.on = false; w.t = 9; this.boss = null; const g = 25 + w.n * 6; w.gold += g; if (w.n > this.P.def) { this.P.def = w.n; if (w.n % 5 === 0) this.points(2, `giữ thành ${w.n} đợt`); } C.life = Math.min(C.max, C.life + C.max * .04); p.life = Math.min(this.s.maxLife, p.life + this.s.maxLife * .4);
       for (let i = 0; i < (w.n % 5 ? 2 : 5); i++) this.drop(this.random.loot() < .25 ? D.rollGem(this.R) : this.rollGear(this.lv, 80 + w.n * 12, w.n % 5 || i ? -1 : 2), ...(p.dead ? W.start : [p.x, p.z]), this.rewardTag('siege-clear')); this.xp(D.need(this.P.lv) * .05); w.next = this.planSiege(w.n + 1); this.ui?.big('Giữ được đợt ' + w.n, `+${g} vàng. Nâng đồng đội trước khi đợt sau tới.`); this.milestone(); this.save?.(); }
     if (!w.on && !this.waiting(dt) && (w.t -= dt) <= 0) {
-      const plan = w.next; w.on = true; w.n = plan.n; this.lv = w.lv0 + Math.floor(w.n * .3); w.st = 0; w.gap = Math.max(.16, .75 - w.n * .03); w.q = [...plan.q]; w.next = null;
+      this.collect(); const plan = w.next; w.on = true; w.n = plan.n; this.lv = w.lv0 + Math.floor(w.n * .3); w.st = 0; w.gap = Math.max(.16, .75 - w.n * .03); w.q = [...plan.q]; w.next = null;
       this.ui?.big('Đợt ' + w.n, `${w.q.length} quái đang tới từ ${plan.open} cổng.`); play('gate'); }
   },
   rush() { const w = this.wave; if (w?.def && !w.on && !w.over && !this.draft && !w.goal && w.t > .3) { const g = Math.min(18, Math.round(w.t * 2)); w.gold += g; this.ui?.note(`Gọi sớm, +${g} vàng`); w.t = .01; return true; } return false; },

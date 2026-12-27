@@ -1,11 +1,18 @@
 // Offline asset gate: check actual tracked files without a browser or CDN.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {CHAMPS} from '../game/champs.js';
 import {MOBS,ZONES} from '../game/data.js';
 import {buildLayout} from '../game/layout.js';
 
+// The copy of three.js in the repository must be exactly the published one.
+export async function checkVendor(root=new URL('../game/vendor/three/',import.meta.url)){
+  const m=JSON.parse(await readFile(new URL('manifest.json',root),'utf8'));
+  for(const [f,q] of Object.entries(m.files))assert.equal(createHash('sha256').update(await readFile(new URL(f,root))).digest('hex'),q.sha256,'vendor file changed: '+f);
+  return Object.keys(m.files).length;
+}
 export function validateGLB(buf,label='GLB'){
   assert.ok(buf.length>=20,label+': missing/truncated header');
   assert.equal(buf.toString('ascii',0,4),'glTF',label+': magic');
@@ -51,7 +58,7 @@ export async function checkAssets(root=new URL('../game/',import.meta.url)){
   const mobs=await json('mobs.json'),props=await json('props.json'),keys=requiredProps();
   validatePacked(mobs,Object.keys(MOBS),'mobs.json');
   validatePacked(props,keys,'props.json');
-  return {championModels:champions.length,mobTypes:Object.keys(MOBS).length,requiredProps:keys.length};
+  return {championModels:champions.length,mobTypes:Object.keys(MOBS).length,requiredProps:keys.length,vendorFiles:await checkVendor()};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
   console.log('Asset checks passed:',JSON.stringify(await checkAssets()));

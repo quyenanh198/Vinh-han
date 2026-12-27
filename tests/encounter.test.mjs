@@ -103,7 +103,7 @@ test('boons: three different eligible offers, limits hold, effects end with the 
 });
 test('twenty waves of both modes: three drafts, one goal, one reward, and going on',()=>{
   for(const zone of ['endless','defend']){
-    const G=start(zone);let drafts=0,goals=0,taken=null;G.ui=new Proxy({draft:d=>d&&drafts++,goal:s=>{goals++;taken=s;}},{get:(o,k)=>o[k]||(()=>{})});
+    const G=start(zone);let drafts=0,goals=0,taken=null;G.ui=new Proxy({draft:d=>d&&drafts++,goalWon:s=>{goals++;taken=s;}},{get:(o,k)=>o[k]||(()=>{})});
     for(let n=1;n<=20;n++)assert.equal(clear(G),n);
     assert.equal(drafts,3);assert.equal(goals,1);assert.ok(taken.won);assert.equal(G.P.runs[zone],1);assert.ok(G.wave.goal);
     const t=G.wave.t;run(G,3);assert.equal(G.wave.t,t,'waits for a choice');

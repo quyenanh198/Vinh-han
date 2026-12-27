@@ -12,6 +12,11 @@
     "bots": "node bot.mjs bot",
     "fps": "node bot.mjs fps",
     "sim": "node sim.mjs 100",
+    "balance": "node tools/balance.mjs",
+    "siege": "node tools/siege-bot.mjs",
+    "perf": "node tools/perf.mjs",
+    "rollback": "node tools/rollback-check.mjs origin/main",
+    "predeploy": "node tools/manifest.mjs",
     "deploy": "npx wrangler@4 deploy"
   },
   "devDependencies": { "playwright": "1.56.1" }
