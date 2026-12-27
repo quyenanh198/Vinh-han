@@ -129,24 +129,33 @@ try {
       const delay=await page.evaluate(()=>dbg.meter.report().queueToCast);
       assert.equal(delay.count,1);
       assert.ok(Number.isFinite(delay.p95) && delay.p95>=0);
-      const samples=await page.evaluate(()=>{
-        const actor=dbg.actors.ice,clip=actor.act.Cast;
+      const heroes=['ice','warrior','archer','fire','brawler'];
+      await page.waitForFunction(ids=>ids.every(id=>dbg.actors[id]),heroes);
+      const results=await page.evaluate(ids=>ids.map(id=>{
+        const actor=dbg.actors[id],clip=actor.act.Cast;
         const fake={...game.p,castN:-99,cast:{t:.42,d:1}};
         const at=()=>clip.time/clip.getClip().duration;
         actor.pose(fake,.05);
         const first=at();
         actor.pose(fake,.05);
         const repeat=at();
+        const hand=actor.bones.handR ?? actor.root;
+        const anchor=hand?.getWorldPosition(hand.position.clone()).toArray();
+        const validAnchor=anchor?.every(Number.isFinite);
         fake.cast.t=.83;
         actor.pose(fake,0);
         const later=at();
         actor.pose({...fake,cast:null,castN:-98,sw:.2,swd:.2,move:0},.016);
         const resumed=!clip.paused && at()>0 && at()<.2;
-        actor.pose(game.p,.016);
-        return [first,repeat,later,resumed];
-      });
-      assert.ok(samples[3]);
-      for(const [i,target] of [.42,.42,.83].entries())assert.ok(Math.abs(samples[i]-target)<1e-5);
+        if(id===game.P.champ)actor.pose(game.p,.016);
+        else actor.root.visible=false;
+        return {id,first,repeat,later,resumed,validAnchor};
+      }),heroes);
+      for(const {id,first,repeat,later,resumed,validAnchor} of results){
+        assert.ok(resumed,id+' basic playback');
+        assert.ok(validAnchor,id+' release anchor');
+        assert.ok(Math.abs(first-.42)<1e-5 && first===repeat && Math.abs(later-.83)<1e-5,id);
+      }
       // Isolated, temporary renderer probe. Do not mutate the saved skill rank.
       const counts=await page.evaluate(()=>{
         const before=game.sk.basic.orbs;

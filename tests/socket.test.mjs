@@ -1138,3 +1138,37 @@ test('queued cast observer records only a successful buffered start',()=>{
   assert.equal(starts.length,1);
   assert.equal(starts[0],request);
 });
+
+test('all class skill calculations and guard rules survive interleaved selections',()=>{
+  const initial=D.champ;
+  try{
+    const heroes=Object.keys(D.CHAMPS);
+    for(const hero of heroes){
+      const G=game(fresh(hero)),P=G.P;
+      for(const id of Object.keys(D.SKILLS))G.learn(id);
+      const snapshot=()=>{
+        const s=D.stats(P);
+        return structuredClone([G.guard(),D.attack(P,s),...Object.keys(D.SKILLS).map(id=>D.skillStats(P,s,id))]);
+      };
+      const expected=snapshot();
+      for(const other of heroes){
+        D.use(other);
+        assert.deepEqual(snapshot(),expected,hero+' after '+other);
+      }
+    }
+  }finally{D.use(initial);}
+});
+
+test('champion definitions and nested skill overrides are immutable',()=>{
+  for(const hero of Object.keys(D.CHAMPS)){
+    const book=D.skillsOf(hero);
+    assert.deepEqual(Object.keys(book),Object.keys(D.SKILLS));
+    assert.ok(Object.isFrozen(book) && Object.isFrozen(D.CHAMPS[hero].skills));
+    for(const skill of Object.values(book)){
+      assert.ok(Object.isFrozen(skill) && Object.isFrozen(skill.tags));
+      assert.ok(skill.cast>0 && skill.cost>=0 && skill.dmg>=0);
+    }
+  }
+  assert.throws(()=>{D.skillsOf('warrior').shield.guard.dr=1;},TypeError);
+  assert.throws(()=>D.skillsOf('ice').basic.tags.push('area'),TypeError);
+});

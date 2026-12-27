@@ -216,9 +216,17 @@ PR #26 merged at a724823. Active Cast now samples elapsed simulation time instea
 
 PR #27 merged at f5b5040. The optional local FPS trace now includes queueToCastMs and summary.queueToCast. Measures accepted manual active skills from queue to start, including cooldown wait. Identity matching ignores replacements, rejects and pauses. No timestamps or request fields are exported. No gameplay timing, save or asset changes. Node 24 syntax and 107/107 tests passed locally. Chromium controls test checks one measurement per keyboard press or emulated tap.
 
+## Checkpoint 34 — C-08 class animation coverage
+
+PR #28 merged at 7ffa630. Extended the browser mixer probe from Ice to all five loaded models. Checks repeated release time, finite hand or fallback root position, skipped frames and resumed basic playback. Local syntax passed. This does not measure visual contact or prove device readability.
+
+## Checkpoint 35 — G2 B-01 combat rules
+
+Reproduced Ice calculations changing after selecting Fire. All five profiles now resolve combat rules from immutable champion and six-slot skill definitions. Game mechanics, DPS, sockets and support checks use the profile. The active UI still owns presentation labels, tints and gear names. Local Node 24 passed 109/109 including all 25 ordered class pairs and nested immutability. Save format and model files unchanged.
+
 ## Next checkpoint (highest priority)
 
-Verify combat/queue-delay CI and merge. Review class poses at release and compare Ice and Warrior with fixed quality presets per docs/G1_DEVICE_CHECK.md. No physical device evidence yet. Queue delay alone cannot establish end-to-end input latency or G1 signoff. Continue independent G2 work while waiting for device feedback.
+Verify combat/class-isolation CI. Continue class isolation review for loot and presentation before B-02 resource abstraction. G1 still needs fixed preset Ice/Warrior feedback on physical hardware per docs/G1_DEVICE_CHECK.md.
 
 ## Open constraints
 
