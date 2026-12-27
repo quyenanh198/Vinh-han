@@ -124,6 +124,24 @@ try {
       await page.waitForFunction(n=>game.p.castN===n+1,prior);
       await page.waitForFunction(()=>!game.p.cast);
       assert.equal(await page.evaluate(()=>game.p.castN),prior+1);
+      const samples=await page.evaluate(()=>{
+        const actor=dbg.actors.ice,clip=actor.act.Cast;
+        const fake={...game.p,castN:-99,cast:{t:.42,d:1}};
+        const at=()=>clip.time/clip.getClip().duration;
+        actor.pose(fake,.05);
+        const first=at();
+        actor.pose(fake,.05);
+        const repeat=at();
+        fake.cast.t=.83;
+        actor.pose(fake,0);
+        const later=at();
+        actor.pose({...fake,cast:null,castN:-98,sw:.2,swd:.2,move:0},.016);
+        const resumed=!clip.paused && at()>0 && at()<.2;
+        actor.pose(game.p,.016);
+        return [first,repeat,later,resumed];
+      });
+      assert.ok(samples[3]);
+      for(const [i,target] of [.42,.42,.83].entries())assert.ok(Math.abs(samples[i]-target)<1e-5);
       // Isolated, temporary renderer probe. Do not mutate the saved skill rank.
       const counts=await page.evaluate(()=>{
         const before=game.sk.basic.orbs;
