@@ -75,6 +75,8 @@ export class Game {
     this.stagger(m,.4);
     this.say(m.x, 2*m.s, m.z, 'Vỡ băng', '#86f4ff');
     this.fx.ring(m.x,m.z,2.5,.35,ICE);
+    this.fx.impact?.('shatter',m.x,m.z,0);
+    play('shatter');
     for (const q of [...this.mobs]) {
       if (q === m || !this.liveTarget(q) || hyp(q.x-m.x,q.z-m.z)>2.5+q.r) continue;
       if (this.clearHit(m.x,m.z,q)) this.sap(q,damage*.25,'#86f4ff');
@@ -96,6 +98,8 @@ export class Game {
     if (D.champ==='warrior' && id==='basic' && p.riposteUntil>this.time) {
       p.riposteUntil=0;
       this.stagger(m,.35);
+      this.fx.impact?.('riposte',m.x,m.z,Math.atan2(m.x-p.x,m.z-p.z));
+      play('riposte');
       d*=1.5;
       this.say(m.x,2*m.s,m.z,'Phản công','#ffc64b');
     }
@@ -190,6 +194,8 @@ export class Game {
     p.riposteUntil=this.time+2;
     this.say(p.x,2,p.z,'Đỡ chuẩn!','#ffc64b');
     this.fx.ring(p.x,p.z,1.8,.25,GLOW);
+    this.fx.impact?.('parry',p.x,p.z,p.ang);
+    play('parry');
     return 1;
   }
   hurt(d, elem, src) {

@@ -182,9 +182,13 @@ Show quake count on windup. At 50% HP there are four impacts, below 50% there ar
 PR #21 merged at add80a0. Main CI 52015807549 passed both jobs. Checkpoints 19–24 all landed in #21. Continue on combat/visual-feedback, one PR at batch end.
 Help now offers auto, low, medium and high. Low skips bloom and orbit trails, caps pixel ratio at 1 and scales burst and shard counts to 35% rounded up. Reduced motion disables trails. Warnings and gameplay stay independent. Two local preset tests and syntax passed. Browser selection and reload checks pending CI. No physical hardware measurements.
 
+## Checkpoint 26 — C-08 impact cues
+
+Warrior displays a 120° arc using simulation facing. Color distinguishes perfect, normal and exhausted guard. Parry, riposte and Ice shatter emit distinct visual and sound effects at resolution. Reduced motion avoids guard scaling. Local syntax and 97/97 tests passed. Tests check single event emission and failed guard, not rendered frame latency or actual audio output.
+
 ## Next checkpoint (highest priority)
 
-Add class impact feedback and verify full batch before PR. C-09 needs device evidence and tuning. Resume from latest branch before main if PR pending.
+Verify CI for the PR containing checkpoints 25–26, then merge if green. Continue C-05 readability and C-09 benchmark and tuning. Physical device testing remains open. Check live GitHub status over historical instructions.
 
 ## Open constraints
 

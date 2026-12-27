@@ -1061,3 +1061,24 @@ test('brute warns for four or seven impacts at the half health boundary, break c
     assert.equal(G.later.length,0);assert.equal(G.areas.length,0);
   }
 });
+
+test('class impact cues fire once at the actual hit or block, never on a failed guard',()=>{
+  for(const id of ['ice','warrior']){
+    const {G,m}=combatPair(id), events=[];
+    G.fx=new Proxy({impact:(kind,x,z)=>events.push([kind,x,z,G.time])},
+      {get:(o,k)=>o[k]??(()=>{})});
+    if(id==='ice'){
+      G.learn('nova');
+      for(let i=0;i<5;i++)G.hit(m,'basic');
+      assert.deepEqual(events,[]);
+      G.time=1;G.hit(m,'nova');G.hit(m,'nova');
+      assert.deepEqual(events,[['shatter',m.x,m.z,1]]);
+    }else{
+      G.learn('shield');G.go('shield',m,0,G.sk.shield);
+      G.p.ang=Math.PI;G.block(m);assert.deepEqual(events,[]);
+      G.p.ang=0;G.time=.1;G.block(m);G.block(m);
+      G.time=.4;G.hit(m,'basic');G.hit(m,'basic');
+      assert.deepEqual(events,[['parry',G.p.x,G.p.z,.1],['riposte',m.x,m.z,.4]]);
+    }
+  }
+});

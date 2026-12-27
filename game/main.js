@@ -58,6 +58,12 @@ class Actor {
 }
 const actors = {}, models = {}, model = id => models[id] ??= new GLTFLoader().loadAsync(D.CHAMPS[id].file).then(gl => actors[id] = new Actor(id, gl)); const only = ids => { for (const k in actors) if (!ids.includes(k)) actors[k].root.visible = false; };
 const bubble = new T.Mesh(new T.IcosahedronGeometry(1.15, 3), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, a: { value: 0 }, c: { value: new T.Color(.18, .65, 1.1) } }, vertexShader: 'varying vec3 n,p,q;void main(){n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);p=normalize(-m.xyz);q=position;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 n,p,q;uniform float t,a;uniform vec3 c;void main(){float f=pow(1.-abs(dot(n,p)),2.2);float k=f+.12*smoothstep(.9,1.,sin(q.x*9.+t)*sin(q.y*9.-t)*sin(q.z*9.)+.6);gl_FragColor=vec4(c*k*a,k*a);}' })); scene.add(bubble);
+// The hero faces +Z. The guard arc shares the 60 degree half-angle used by Game.block.
+const guardArc=new T.Mesh(
+  new T.RingGeometry(1.1,1.22,40,1,-5*Math.PI/6,2*Math.PI/3).rotateX(-Math.PI/2),
+  new T.MeshBasicMaterial({color:0xffc64b,transparent:true,depthWrite:false,opacity:.8})
+);
+scene.add(guardArc);
 const circle = new T.Mesh(new T.RingGeometry(.42, .52, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, depthWrite: false })); circle.position.y = .04; scene.add(circle); const mark = new T.Mesh(new T.RingGeometry(.8, 1, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff4a2a, transparent: true, opacity: .75, depthWrite: false })); mark.visible = false; scene.add(mark);
 const swirlMat = c => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, c: { value: new T.Color(...c) } }, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;uniform float t;uniform vec3 c;void main(){float r=length(v*vec2(1.,.95)),a=atan(v.y,v.x);float k=.5+.5*sin(a*3.+r*9.-t*3.2);k=k*k*(.35+r)+.6*smoothstep(.16,0.,abs(r-.82+.04*sin(a*7.+t*3.)));k*=smoothstep(1.,.9,r);gl_FragColor=vec4(c*(k*1.3+.18*smoothstep(1.,.3,r)),1.);}' });
 const swirl = (x, z, a, c) => { const m = new T.Mesh(new T.CircleGeometry(1, 40).scale(1.05, 1.72, 1), swirlMat(c)); m.position.set(x, 1.95, z); m.rotation.y = a; scene.add(m); swirls.push(m); return m; };
@@ -107,6 +113,16 @@ function overlay() {
 const sd = { x: 0, z: 0 }, dist = () => zoom * (w / h < .8 ? 1.25 : 1), wide = () => Math.max(1, dist() / 21);      // how much more ground is in view than at the usual distance
 function draw(dt) {
   const p = G.p, t = fx.t, me = actors[G.P.champ], bones = me?.bones || {}; if (!lobby) { me?.pose(p, dt); for (const a of G.team) actors[a.champ]?.pose(a, dt); }
+  guardArc.visible=!lobby && !p.dead && G.P.champ==='warrior' && p.shield>0;
+  if (guardArc.visible) {
+    const perfect=p.parryUntil>G.time;
+    const ready=p.guardMeter>=(perfect?15:25);
+    guardArc.position.set(p.x,.075,p.z);
+    guardArc.rotation.y=p.ang;
+    guardArc.material.color.setHex(!ready?0x92999e:perfect?0xfff7be:0xffae32);
+    guardArc.material.opacity=ready ? .92 : .32;
+    guardArc.scale.setScalar(perfect && !calm?1.12:1);
+  }
   bubble.position.set(p.x, .95, p.z); bubble.material.uniforms.t.value = t * 2; const ba = bubble.material.uniforms.a; ba.value += ((p.shield > 0 ? 1.1 : 0) - ba.value) * Math.min(1, dt * 8); bubble.visible = ba.value > .02; circle.position.x = p.x; circle.position.z = p.z; circle.visible = !p.dead && !lobby; mark.visible = !!hover && !hover.dead; if (mark.visible) { mark.position.set(hover.x, .05, hover.z); mark.scale.setScalar(hover.r * 1.5); }
   if (p.cast && !p.cast.fired && bones.handR) { const v = bones.handR.getWorldPosition(proj); fx.p(v.x, v.y, v.z, 0, .4, 0, .25, .5, ...D.CH.c); }
   for (const k in crowds) crowds[k].begin(); for (const m of G.mobs) { if (m.gone || Math.abs(m.x - p.x) + Math.abs(m.z - p.z) > 46 * wide()) continue; const c = crowds[m.k], die = m.dead ? Math.min(1, m.dead / .7) : 0, fl = m.flash > 0 ? -1 : m.col[0], sink = m.dead > 7 ? (m.dead - 7) * .35 : 0, jit = m.frz > 0 && m.frz < .4 ? Math.sin(t * 90) * .03 : 0; const g = m.dead ? .15 : 1, x = m.k === 'wraith' ? .16 * (1 - die) : 0; c.push(m.x + jit, (m.y || 0) + x - sink, m.z, m.ang, m.s, c.row(m.clip, m.dead ? die : m.ct), c.row(m.pc, m.pt), m.mix, fl < 0 ? fl : m.col[0] * g, m.col[1] * g, m.col[2] * g, m.frz > 0 ? 1 : m.chill > 0 && !m.dead ? .38 : 0); } for (const k in crowds) crowds[k].end();

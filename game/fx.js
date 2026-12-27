@@ -55,6 +55,20 @@ export class Fx {
   slash(x, z, ang, r, c, l = .26, w = 1.2) { const o = this.cuts.find(q => q.l <= 0) || this.cuts[0]; o.l = o.f = l; o.m.visible = true; o.m.position.set(x, .85 + Math.random() * .1, z); o.m.rotation.y = ang; o.m.scale.setScalar(r); const u = o.m.material.uniforms; u.col.value.setRGB(...c); u.w.value = w; u.k.value = 0; }
   spike(x, z, h, tilt, dir, hold = .55, delay = 0, stone = 0) { if (this.spikes.length < 420) this.spikes.push({ stone, x, z, h, tilt, dir, t: -delay, hold, r: rnd(0, 6), w: rnd(.7, 1.15) }); }
   ring(x, z, r, l, c, kind = 0, y = .05) { const o = this.rings.find(q => q.l <= 0) || this.rings[0]; o.token=(o.token||0)+1; o.l = o.f = l; o.m.visible = true; o.m.position.set(x, y + Math.random() * .02, z); o.m.scale.setScalar(r); const u = o.m.material.uniforms; u.kind.value = kind; u.col.value.setRGB(...c); u.k.value = 0; return o; }
+  impact(kind,x,z,angle) {
+    if (kind==='shatter') {
+      this.shard(x,1,z,18,5,.85);
+      this.burst(x,.8,z,24,4,.38,.23,[.32,1.1,1.6],5);
+      return;
+    }
+    const guard=kind==='parry', gold=[1.6,1.05,.3];
+    if (guard) {
+      x+=Math.sin(angle)*.94;
+      z+=Math.cos(angle)*.94;
+    }
+    this.burst(x,1,z,guard?12:20,3,.22,.21,gold,6);
+    this.slash(x,z,angle,guard ? .8 : 1.45,gold,.19,guard?1:1.6);
+  }
   quake(k) { this.shake = Math.max(this.shake, k); }
   flame(x, y, z, dt, big, c) { const n = dt * (26 + big * 22); for (let i = Math.floor(n + Math.random()); i > 0; i--) { const q = .06 + big * .20; this.p(x + rnd(-q, q), y + rnd(0, .1), z + rnd(-q, q), rnd(-.12, .12), rnd(.7, 1.5) * (1 + big * .5), rnd(-.12, .12), rnd(.25, .6) * (1 + big * .5), .34 + big * .45, c[0], c[1], c[2], .55); } if (Math.random() < dt * 2.5) this.p(x, y + .3, z, rnd(-.4, .4), rnd(1, 2.4), rnd(-.4, .4), rnd(.8, 1.8), .07, 1.6, .7, .2, 1, -.2); }
   cancelRing(o,token) { if(o && o.token===token){o.l=0;o.m.visible=false;} }
