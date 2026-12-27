@@ -1082,3 +1082,15 @@ test('class impact cues fire once at the actual hit or block, never on a failed 
     }
   }
 });
+
+test('telegraph follows simulation time and releases its visual before impact exactly once',()=>{
+  const {G}=combatPair('ice');
+  const events=[],visual={token:31};
+  G.fx={ring:()=>visual,
+    syncRing:(o,token,time)=>events.push([o,token,time]),
+    cancelRing:(o,token)=>events.push([o,token,'release'])};
+  G.blast=()=>events.push('impact');
+  G.tele(2,2,1,.5,12);
+  G.ground(.125);G.ground(.375);G.ground(.5);
+  assert.deepEqual(events,[[visual,31,.375],[visual,31,'release'],'impact']);
+});

@@ -124,6 +124,29 @@ try {
         }
       });
       assert.deepEqual(counts,[5,0]);
+      // In the isolated camp, saturate the real Three.js pool without dealing damage.
+      const warnings=await page.evaluate(()=>{
+        const fx=game.fx;
+        fx.clear();
+        const initial=fx.rings.length;
+        const areas=Array.from({length:45},(_,i)=>game.tele(game.p.x+i%9,game.p.z+(i/9|0),1,1,0));
+        for(let i=0;i<60;i++)fx.ring(0,0,1,.3,[0,1,1]);
+        fx.update(.05);
+        const intact=areas.every(a=>a.visual.token===a.visualToken && a.visual.m.visible &&
+          a.visual.l===1 && a.visual.m.material.uniforms.kind.value===1);
+        game.ground(.25);
+        const synced=areas.every(a=>a.visual.m.material.uniforms.k.value===.25);
+        const first=areas[0];
+        game.cancelTele(first);
+        const next=fx.ring(0,0,1,.3,[0,1,1]);
+        fx.cancelRing(first.visual,first.visualToken);
+        const reused=next===first.visual && next.m.visible && next.m.renderOrder===1;
+        for(const area of areas.slice(1))game.cancelTele(area);
+        game.ground(0);
+        fx.clear();
+        return {initial,intact,synced,reused,remaining:fx.rings.length};
+      });
+      assert.deepEqual(warnings,{initial:40,intact:true,synced:true,reused:true,remaining:40});
       assert.deepEqual(errors,[]);
       console.log('PASS: '+(mobile?'emulated mobile touch/end/cancel/auto/skill/reload/viewport':'desktop keyboard/inventory/equip/pause/skill/reload'));
     }finally{await context.close()}
