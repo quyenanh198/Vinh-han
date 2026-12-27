@@ -1,6 +1,8 @@
 // Persistence layer, independent of DOM, game loop, and browser globals.
 // v7 envelope is stored under a NEW key; legacy v1–v6 keys remain untouched.
 import * as D from './data.js';
+import { validMast } from './mastery.js';
+import { validLoads } from './loadout.js';
 export const SAVE_SCHEMA = 7, MAX_SAVE_CHARS = 2_000_000;
 const own = (o, k) => Object.hasOwn(o, k);
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -80,6 +82,11 @@ export function validatePayload(P, champ) {
     for (const it of g.sup) if (it!==null) item(it,'gem');
   }
   for (const [id,r] of Object.entries(P.rank)) if (r && own(D.SKILLS,id)) assert(object(P.gems[id]), 'missing learned skill');
+  // Optional fields added after schema 7 was fixed. Older builds ignore them, so the schema number stays.
+  assert(validMast(P.mast, champ, P.lv), 'mastery');
+  assert(P.pity === undefined || object(P.pity) && Object.entries(P.pity).every(([z,n]) => zones.includes(z) && integer(n)), 'pity');
+  assert(P.filt === undefined || integer(P.filt) && P.filt <= 2, 'filter');
+  assert(P.fav === undefined || Array.isArray(P.fav) && P.fav.length <= 500 && P.fav.every(safeText), 'favourites'); assert(validLoads(P.loads, champ, P.lv), 'loadouts');
   if (P.tierPoints !== undefined) {
     const L=P.tierPoints;
     assert(object(L) && Number.isSafeInteger(L.legacyPoints) && integer(L.remaining) && integer(L.grants) && object(L.max) && object(L.clears), 'tier ledger');

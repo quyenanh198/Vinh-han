@@ -4,6 +4,9 @@ import {CAST_RELEASE} from './cast-timing.js';
 import { play } from './sfx.js';
 import * as World from './world.js';
 import {circleTime,wallTime, impacts, movementEnd} from './collision.js';
+import * as Res from './resource.js';
+import * as Mast from './mastery.js';
+import * as Load from './loadout.js';
 import {makeStreams,randomSeed,shuffled,RNG_VERSION} from './random.js';
 // every orb has a path of its own: height of its centre, radius, tilt, speed (sign: which way round)
 const PATHS = [[1.35, 1.25, .55, 1.9], [1.10, 1.50, -.50, -1.5], [1.62, 1.20, .90, 1.7], [.95, 1.68, .30, -1.25], [1.95, 1.12, -.38, 2.1], [1.32, 1.75, .58, 1.35]];
@@ -22,16 +25,17 @@ export const migrate = P => {
 };
 export class Game {
   get hero() { return D.CHAMPS[this.P.champ] || D.CHAMPS.ice; }
+  get capstone() { return this.cap; }
   get skills() { return D.skillsOf(this.P.champ); }
-  constructor(fx, ui, save, {seed=randomSeed(),cosmeticSeed=seed,worldFactory=World.build}={}) { this.fx = fx; this.ui = ui; this.P = save || fresh(); D.returnLockedGems(this.P); D.initTierPoints(this.P); this.team = []; this.core = null; tint(); this.worldFactory=worldFactory; this.seed=seed>>>0; this.rngVersion=RNG_VERSION; this.random=makeStreams(this.seed,cosmeticSeed); this.R=this.random.loot; this.mobs = []; this.shots = []; this.loot = []; this.dropIds=new Set(); this.areas = []; this.texts = []; this.later = []; this.time = 0; this.instance = 0; this.entitySerial = 0; this.actionSerial = 0; this.runningAction = null; this.p = { x: 0, z: 0, ang: 0, life: 1, mana: 1, es: 0, cd: {}, cast: null, move: 0, hurt: 0, shield: 0, flask: [3, 3], charge: [0, 0], fT: [0, 0] }; this.input = { dx: 0, dz: 0, mx: 0, mz: 0, held: {}, go: null }; this.recalc(true); }
-  recalc(fill) { const s = this.s = D.stats(this.P), p = this.p; if (fill) { p.life = s.maxLife; p.mana = s.maxMana; p.es = s.maxEs; } p.life = Math.min(p.life, s.maxLife); p.mana = Math.min(p.mana, s.maxMana); p.es = Math.min(p.es, s.maxEs); this.sk = {}; for (const id in this.P.gems) if (this.P.rank[id]) this.sk[id] = D.skillStats(this.P, s, id); this.base = D.dps(this.P, s, 'basic'); this.ui?.dirty(); }
+  constructor(fx, ui, save, {seed=randomSeed(),cosmeticSeed=seed,worldFactory=World.build}={}) { this.fx = fx; this.ui = ui; this.P = save || fresh(); D.returnLockedGems(this.P); D.initTierPoints(this.P); this.team = []; this.core = null; tint(); this.worldFactory=worldFactory; this.seed=seed>>>0; this.rngVersion=RNG_VERSION; this.random=makeStreams(this.seed,cosmeticSeed); this.R=this.random.loot; this.mobs = []; this.shots = []; this.loot = []; this.dropIds=new Set(); this.areas = []; this.texts = []; this.later = []; this.time = 0; this.instance = 0; this.entitySerial = 0; this.actionSerial = 0; this.runningAction = null; this.p = { x: 0, z: 0, ang: 0, life: 1, mana: 1, es: 0, cd: {}, cast: null, move: 0, hurt: 0, shield: 0, flask: [3, 3], charge: [0, 0], fT: [0, 0], res: Res.freshResource(), boosts: {}, sip: { life: 1, mana: 1 } }; this.input = { dx: 0, dz: 0, mx: 0, mz: 0, held: {}, go: null }; this.recalc(true); }
+  recalc(fill) { const s = this.s = D.stats(this.P), p = this.p; this.cap = Mast.capstoneOf(this.P); if (fill) { p.life = s.maxLife; p.mana = s.maxMana; p.es = s.maxEs; } p.life = Math.min(p.life, s.maxLife); p.mana = Math.min(p.mana, s.maxMana); p.es = Math.min(p.es, s.maxEs); this.sk = {}; for (const id in this.P.gems) if (this.P.rank[id]) this.sk[id] = D.skillStats(this.P, s, id); this.base = D.dps(this.P, s, 'basic'); this.ui?.dirty(); }
   zoneLv(z) { return z.kind === 'camp' ? 0 : z.kind === 'endless' || z.kind === 'defend' ? Math.max(z.lv, this.P.lv) : D.zoneLv(z, this.P.at); }
   clearInput() { this.input.pending=null; const p=this.p; this.interrupt(p); this.focus=this.hand=null; this.input.go=this.input.want=null; this.input.dx=this.input.dz=this.input.mx=this.input.mz=0; this.input.held={}; p.cast=null; p.sw=p.move=p.stuck=0; }
   currentMob(m) { return !!m && this.mobs.includes(m) && (m.generation===undefined || m.generation===this.instance); }
   liveTarget(m) { return this.currentMob(m) && !m.dead; }
   enter(id) {
     const z = ZONES.find(q => q.id === id); if(!z)return false; this.instance++; this.clearInput(); this.onLeave?.(); this.z=z; this.worldSeed=z.kind==='camp'?4:this.random.world.i(0,999999); this.W=this.worldFactory(z,this.worldSeed); this.g = this.W.grid; this.zoneTier = this.P.at; this.mobs = []; this.shots = []; this.loot = []; this.dropIds=new Set(); this.areas = []; this.texts = []; this.later = []; this.fx.clear(); this.lv = this.zoneLv(z); this.boss = null; this.wave = null; this.cleared = false; this.out = null; this.team = []; this.core = null;
-    const p = this.p; [p.x, p.z] = this.g.near(this.W.start[0] + 1.6, this.W.start[1] + 1.8); p.guardMeter=100; p.riposteUntil=p.parryUntil=0; p.marked=null; p.cast = null; if (p.dead) { p.dead = 0; p.life = 1; } p.back = 0; this.input.go = null; this.pf = new Float32Array(this.W.N ** 2); this.pfT = 0; this.gf = null; if (z.kind === 'camp' || z.kind === 'defend') { this.recalc(true); p.flask = [3, 3]; }
+    const p = this.p; [p.x, p.z] = this.g.near(this.W.start[0] + 1.6, this.W.start[1] + 1.8); p.guardMeter=100; p.riposteUntil=p.parryUntil=0; p.marked=null; Res.resetResource(this); p.cast = null; if (p.dead) { p.dead = 0; p.life = 1; } p.back = 0; this.input.go = null; this.pf = new Float32Array(this.W.N ** 2); this.pfT = 0; this.gf = null; if (z.kind === 'camp' || z.kind === 'defend') { this.recalc(true); p.flask = [3, 3]; }
     this.W.packs.forEach((c, i) => this.pack(c, z, i)); if (this.W.end && z.boss) { const m = this.spawn(z.boss.k, ...this.W.end, { rar: 3, name: z.boss.n, hp: z.boss.hp, dmg: z.boss.dmg, s: z.boss.s, boss: 1 }); this.boss = m; }
     if (z.kind === 'endless') this.wave = { n: 0, t: 4, q: [], on: false }; if (z.kind === 'defend') this.muster(); this.onEnter?.(this.W); this.ui?.zone(z, this.lv); this.save?.();
   }
@@ -76,17 +80,20 @@ export class Game {
   shatter(m, damage) {
     m.frost = 0;
     this.stagger(m,.4);
+    const alone=this.cap==='i_spear', spread=this.cap==='i_spread';
     this.say(m.x, 2*m.s, m.z, 'Vỡ băng', '#86f4ff');
     this.fx.ring(m.x,m.z,2.5,.35,ICE);
     this.fx.impact?.('shatter',m.x,m.z,0);
     play('shatter');
-    for (const q of [...this.mobs]) {
+    if (!alone) for (const q of [...this.mobs]) {
       if (q === m || !this.liveTarget(q) || hyp(q.x-m.x,q.z-m.z)>2.5+q.r) continue;
-      if (this.clearHit(m.x,m.z,q)) this.sap(q,damage*.25,'#86f4ff');
+      if (!this.clearHit(m.x,m.z,q)) continue;
+      this.sap(q,damage*(spread?.5:.25),'#86f4ff');
+      if (spread && this.liveTarget(q)) { q.frost=Math.min(5,this.frostMarks(q)+2); q.frostUntil=this.time+4; }
     }
   }
   hit(m, id, mul = 1, dir) {
-    if (!this.sk[id] || !this.liveTarget(m)) return; const o = this.sk[id], s = this.s, p = this.p, C = this.hero, crit = this.random.combat() * 100 < o.crit; let d = o.dmg * mul * this.random.combat.r(.88, 1.12) * (crit ? o.cm / 100 : 1); if (this.P.champ === 'ice') {
+    if (!this.sk[id] || !this.liveTarget(m)) return; const o = this.sk[id], s = this.s, p = this.p, C = this.hero, crit = this.random.combat() * 100 < o.crit || id === 'spikes' && p.sure && !s.k_calm; let d = o.dmg * mul * this.random.combat.r(.88, 1.12) * (crit ? o.cm / 100 : 1); if (this.P.champ === 'ice') {
       const marks=this.frostMarks(m);
       if (id==='basic') {
         p.marked=m;
@@ -95,15 +102,18 @@ export class Game {
         if (marks===4) this.say(m.x,2*m.s,m.z,'Băng 5/5','#86f4ff');
       } else if (id==='nova' && marks===5) {
         this.shatter(m,d);
-        d*=1.5;
+        d*=1+.5*(1+(s.sig||0)/100)+(this.cap==='i_spear'?.6:0);
       }
     }
+    d = Res.onHit(this, m, id, d);
+    if (this.cap==='a_flood' && id==='storm') { m.flood=this.time+.7; p.res.v=Math.min(100,p.res.v+2); }
     if (this.P.champ==='warrior' && id==='basic' && p.riposteUntil>this.time) {
       p.riposteUntil=0;
       this.stagger(m,.35);
       this.fx.impact?.('riposte',m.x,m.z,Math.atan2(m.x-p.x,m.z-p.z));
       play('riposte');
-      d*=1.5;
+      d*=1+.5*(1+(s.sig||0)/100);
+      if (this.cap==='k_wide') for (const q of [...this.mobs]) if (q!==m && this.liveTarget(q) && hyp(q.x-m.x,q.z-m.z)<2.5+q.r && this.clearHit(m.x,m.z,q)) this.sap(q,d*.6,'#ffd885');
       this.say(m.x,2*m.s,m.z,'Phản công','#ffc64b');
     }
     if (s.k_cold && (m.chill > 0 || m.frz > 0)) d *= 1.35; if (m.def) d *= 1 - m.def; if (m.chill > 0 && m.brk) d *= 1 + m.brk; if (m.practice) {
@@ -112,9 +122,11 @@ export class Game {
       if (crit) m.practice.crit++;
     } else m.hp-=d;
     m.flash = .12; m.awake = true; if (m.pack) this.wake(m.pack);
-    this.mar(m, C, d, 1 + s.chill / 100, o.frz * (crit ? 1.4 : 1)); if (C.leech) p.life = Math.min(s.maxLife, p.life + s.maxLife * C.leech * Math.min(1, mul) * (id === 'basic' ? 1 : .5));
-    if (o.siphon) p.mana = Math.min(s.maxMana, p.mana + o.siphon); this.say(m.x, 1.5 * m.s, m.z, D.short(Math.max(1, Math.round(d))) + (crit ? '!' : ''), crit ? '#f3180c' : '#ffffff', crit ? 1.75 : 1, crit ? 1.05 : .8); if (s.k_exec && m.hp > 0 && m.hp < m.max * (m.boss ? .04 : .15)) { m.hp = 0; this.say(m.x, 1.9 * m.s, m.z, 'Kết liễu', '#ffb36b', 1); } play('hit'); this.fx.burst(m.x, .9, m.z, crit ? 9 : 4, 3, .3, .2, GLOW); if (this.P.champ === 'ice') this.fx.shard(m.x, .9, m.z, crit ? 4 : 1, 2.5, .6); if (m.hp <= 0) this.kill(m, dir);
+    this.mar(m, C, d, 1 + s.chill / 100, o.frz * (crit ? 1.4 : 1)); if (C.leech) p.life = Math.min(s.maxLife, p.life + this.sip('life', s.maxLife * C.leech * Math.min(1, mul) * (id === 'basic' ? 1 : .5), s.maxLife * .08));
+    if (o.siphon) p.mana = Math.min(s.maxMana, p.mana + this.sip('mana', o.siphon, Math.max(12, s.maxMana * .1))); this.say(m.x, 1.5 * m.s, m.z, D.short(Math.max(1, Math.round(d))) + (crit ? '!' : ''), crit ? '#f3180c' : '#ffffff', crit ? 1.75 : 1, crit ? 1.05 : .8); if (s.k_exec && m.hp > 0 && m.hp < m.max * (m.boss ? .04 : .15)) { m.hp = 0; this.say(m.x, 1.9 * m.s, m.z, 'Kết liễu', '#ffb36b', 1); } play('hit'); this.fx.burst(m.x, .9, m.z, crit ? 9 : 4, 3, .3, .2, GLOW); if (this.P.champ === 'ice') this.fx.shard(m.x, .9, m.z, crit ? 4 : 1, 2.5, .6); if (m.hp <= 0) this.kill(m, dir);
   }
+  // Recovery from hits is limited to `rate` for each second, however many monsters one swing touches.
+  sip(kind, amount, rate) { const have = this.p.sip[kind] * rate, got = Math.min(amount, have); this.p.sip[kind] = Math.max(0, this.p.sip[kind] - got / rate); return got; }
   // what a hit of a champion leaves on a monster: slowness, broken armour, burning or bleeding, and in the end a freeze or a stun
   stagger(m,amount) {
     if (!m.boss || m.recoverUntil>this.time || !(amount>0)) return;
@@ -160,7 +172,15 @@ export class Game {
   xp(v) { const P = this.P; P.xp += v; while (P.xp >= D.need(P.lv)) { P.xp -= D.need(P.lv); P.lv++; P.pts += 2; this.recalc(true); play('level'); const p = this.p; this.fx.ring(p.x, p.z, 4, .9, [1.2, .8, .3]); this.fx.burst(p.x, .4, p.z, 50, 4, 1, .3, [1.4, .9, .35]); this.ui?.level(P.lv); this.save?.(); } }
   learn(id) { const P = this.P; P.rank[id] ??= 1; if (P.gems[id]) return; P.gems[id] = { sup: [] }; const want = { nova: 'q', spikes: 'e', storm: 'rmb', shield: 'r', blink: 'space' }[id], sl = !P.bar[want] ? want : ['rmb', 'q', 'e', 'r', 'space'].find(k => !P.bar[k]); if (sl) P.bar[sl] = id; this.recalc(); this.ui?.skill(id, sl); }
   upgrade(id) { const P = this.P, why = D.block(P, id); if (why) { this.ui?.warn(why); play('no'); return false; } P.pts -= D.costOf(id, P.rank[id] || 0); P.rank[id] = (P.rank[id] || 0) + 1; if (D.TREE[id].sk) this.learn(id); this.recalc(); play('up'); this.save?.(); return true; }
-  resetTree() { this.input.pending=null; const P = this.P; P.pts += D.paid(P); P.rank = { basic: 1 }; this.p.shield = 0; this.p.riposteUntil=this.p.parryUntil=0; for (const id in P.gems) if (id !== 'basic') { for (const u of P.gems[id].sup) if (u) D.put(P, u); delete P.gems[id]; } D.returnLockedGems(P); for (const k in P.bar) if (k !== 'lmb') P.bar[k] = null; this.areas = this.areas.filter(a => !a.id); this.shots = this.shots.filter(q => q.foe || q.id === 'basic' || q.own); this.interrupt(this.p); this.recalc(); play('drop'); this.save?.(); }
+  resetTree() { this.input.pending=null; Res.resetResource(this); const P = this.P; P.pts += D.paid(P); P.rank = { basic: 1 }; this.p.shield = 0; this.p.riposteUntil=this.p.parryUntil=0; for (const id in P.gems) if (id !== 'basic') { for (const u of P.gems[id].sup) if (u) D.put(P, u); delete P.gems[id]; } D.returnLockedGems(P); for (const k in P.bar) if (k !== 'lmb') P.bar[k] = null; this.areas = this.areas.filter(a => !a.id); this.shots = this.shots.filter(q => q.foe || q.id === 'basic' || q.own); this.interrupt(this.p); this.recalc(); play('drop'); this.save?.(); }
+  // ---- mastery and saved builds: both only at the camp ----
+  atCamp() { if (this.z?.kind === 'camp') return true; this.ui?.warn('Chỉ đổi được ở trại'); play('no'); return false; }
+  changed() { Res.resetResource(this); this.interrupt(this.p); this.p.cd = {}; this.recalc(); this.save?.(); }
+  pickMastery(id) { const P = this.P; if (id !== null && !Mast.waysOf(P.champ).some(w => w.id === id) || !this.atCamp()) return false; P.mast = { pick: id, rank: {} }; this.changed(); play('up'); return true; }
+  raiseMastery(id) { const P = this.P, why = Mast.mastBlock(P, id); if (why) { this.ui?.warn(why); play('no'); return false; } P.mast.rank[id] = (P.mast.rank[id] || 0) + 1; this.recalc(); play('up'); this.save?.(); return true; }
+  resetMastery() { if (!this.P.mast?.pick || !this.atCamp()) return false; this.P.mast.rank = {}; this.changed(); play('drop'); return true; }
+  saveLoad(i, name) { if (!Number.isInteger(i) || i < 0 || i >= Load.SLOTS) return false; const L = this.P.loads ||= [null, null, null]; L[i] = Load.capture(this.P, name || L[i]?.n || 'Bộ ' + (i + 1)); play('pick'); this.ui?.dirty(); this.save?.(); return true; }
+  useLoad(i) { if (!this.P.loads?.[i] || !this.atCamp()) return false; const r = Load.apply(this.P, this.P.loads[i]); if (r.why) { this.ui?.warn(r.why); play('no'); return false; } this.input.pending = null; this.changed(); this.recalc(true); play('up'); this.ui?.note(r.missing.length ? 'Đã đổi bộ, thiếu: ' + r.missing.join(', ') : 'Đã đổi sang ' + this.P.loads[i].n); return true; }
   points(n, why) { this.P.pts += n; this.ui?.note(`+${n} điểm kỹ năng: ${why}`); }
   buyStat(id, n = 1) { const k = D.buy(this.P, id, n); if (!k) { this.ui?.warn('Chưa đủ Tinh Hoa'); play('no'); return 0; } this.recalc(); play('up'); this.save?.(); return k; }
   setTier(t) { const P = this.P; P.at = clamp(t, 0, P.tier); this.ui?.dirty(); this.save?.(); }
@@ -172,6 +192,14 @@ export class Game {
     }
     const a = this.random.loot.r(0, TAU), [X, Z] = this.g.near(x + Math.cos(a) * this.random.loot.r(.4, 1.5), z + Math.sin(a) * this.random.loot.r(.4, 1.5)); const beam = it.t === 'gem' ? D.GEMC : it.t === 'cur' ? D.CURC : it.rar >= 2 ? D.RCOL[it.rar] : null; this.loot.push({ it, x: X, z: Z, source, beam, col: it.t === 'gem' ? D.GEMC : it.t === 'cur' ? D.CURC : D.RCOL[it.rar], t: 0 }); if(it.t!=='cur')this.dropIds.add(it.id); play(it.rar >= 2 ? 'rare' : 'drop'); return true; }
   rollGear(ilvl, bonus = 0, force = -1) { return D.rollItem(this.R, ilvl, bonus, force, this.P.champ); }
+  // A zone boss counts the kills without a unique; siege and endless bosses only use the plain chance.
+  bossGear(m) {
+    const P = this.P, z = this.z?.id, counted = m.rewardSource === 'boss' && ['grave', 'crypt', 'frost'].includes(z), lucky = this.R() < .35;
+    if (!counted) return this.rollGear(m.lv + 1, 0, lucky ? 3 : 2);
+    const n = (P.pity ||= {})[z] || 0, due = n >= D.PITY; P.pity[z] = lucky || due ? 0 : n + 1; if (!lucky && !due) return this.rollGear(m.lv + 1, 0, 2);
+    const have = new Set(D.owned(P).filter(q => q.rar === 3).map(q => q.n)), fresh = due ? D.uniquesOf(P.champ).filter(u => !have.has(u.n)) : [];
+    return D.rollItem(this.R, m.lv + 1, 0, 3, P.champ, fresh.length ? this.R.pick(fresh) : null);
+  }
   rewardTag(kind,detail={}) { return {kind,instance:this.instance,zone:this.z?.id,tier:this.zoneTier,wave:this.wave?.n,...detail}; }
   reward(m) {
     if(!this.currentMob(m)||!m.dead||m.rewarded)return false;
@@ -179,7 +207,7 @@ export class Game {
     if(m.rewardSource==='summon')return true;
     const source=this.rewardTag(m.rewardSource,{eid:m.eid,rar:m.rar});
     const R = this.R, n = [.11, .28, 1.9, 4][m.rar], mf = this.s.mf + [0, 40, 160, 350][m.rar] + Math.min(400, (this.zoneTier ?? this.P.at) * 20); for (let k = n; k > 0; k--) if (R() < k) this.drop(this.rollGear(m.lv, mf), m.x, m.z,source); if (R() < [.018, .06, .35, 1][m.rar]) this.drop(D.rollGem(R), m.x, m.z,source); if (R() < [.03, .10, .6, 1][m.rar]) { const q = R(), k = q < .6 ? 'shift' : q < .87 ? 'rise' : 'chaos'; this.drop({ t: 'cur', k, n: D.CUR[k].n }, m.x, m.z,source); }
-    if (m.boss) { this.drop(this.rollGear(m.lv + 1, 0, R() < .35 ? 3 : 2), m.x, m.z,source); this.drop(D.rollGem(R), m.x, m.z,source); }
+    if (m.boss) { this.drop(this.bossGear(m), m.x, m.z,source); this.drop(D.rollGem(R), m.x, m.z,source); }
     return true;
   }
   bossDown(m) { if (this.cleared) return; this.boss = null; this.cleared = true; this.fx.quake(1); const P = this.P, i = ZONES.indexOf(this.z), first = !P.done[this.z.id], tier = this.zoneTier ?? P.at; const status = D.tierClearStatus(P, this.z.id, tier + 1), reward = D.recordTierClear(P, this.z.id, tier + 1); if (reward) this.ui?.note(`+${reward} điểm kỹ năng: hạ ${m.name} ở bậc ${tier + 1}`); else if (status === 'unknown') this.ui?.note('Điểm bậc này đã được tính trong dữ liệu cũ.'); if (this.z.id === 'frost' && tier === P.tier) { P.at = ++P.tier; this.ui?.big('Bóng tối dày thêm', `Mọi vùng tăng 6 cấp. Bậc thế giới ${P.tier + 1}.`); } else this.ui?.big(m.name + ' đã gục', first && ZONES[i + 1] ? 'Đã mở đường tới ' + ZONES[i + 1].n + '. Cổng đang sáng.' : 'Cổng về trại đang sáng.'); this.out = [this.W.exit[0], this.W.exit[1] + .2]; play('gate'); this.save?.(); }
@@ -190,12 +218,13 @@ export class Game {
     const x=src.x-p.x,z=src.z-p.z;
     if (x*Math.sin(p.ang)+z*Math.cos(p.ang)<.5*hyp(x,z)) return 0;
     const perfect=p.parryUntil>this.time;
-    const cost=perfect?15:25;
+    const cost=perfect?(this.cap==='k_guard'?0:15):25;
     if (p.guardMeter<cost) return 0;
     p.guardMeter-=cost;
     if (!perfect) return this.guard().dr;
     p.parryUntil=0;
     p.riposteUntil=this.time+2;
+    if (this.cap==='k_guard') p.life=Math.min(this.s.maxLife,p.life+this.s.maxLife*.08);
     this.say(p.x,2,p.z,'Đỡ chuẩn!','#ffc64b');
     this.fx.ring(p.x,p.z,1.8,.25,GLOW);
     this.fx.impact?.('parry',p.x,p.z,p.ang);
@@ -209,7 +238,7 @@ export class Game {
   // whoever stands in the way: the hero, another champion or the fire they all guard
   harm(q, d, elem, src) { if (!q || q === this.p) { this.hurt(d, elem, src); return; } if (q.dead) return; if (q === this.core) { q.life -= d; q.hit = .3; this.fx.burst(q.x + this.random.cosmetic.r(-1, 1), .8, q.z + this.random.cosmetic.r(-1, 1), 6, 3, .4, .3, [1.4, .6, .2]); play('slam'); if (q.life <= 0) this.fall(); return; } q.life -= d * q.C.tough; q.hurtT = .3; if (q.life <= 0) { this.interrupt(q); q.life = 0; q.dead = 10; this.fx.burst(q.x, .8, q.z, 40, 4, .9, .4, q.C.c); play('roar'); this.ui?.warn(`${q.C.n} gục, 10 giây nữa trở lại`); } }
   blast(x, z, r, d, elem) { for (const q of [this.p, ...this.team, ...(this.core ? [this.core] : [])]) if (!q.dead && hyp(q.x - x, q.z - z) < r + (q === this.core ? q.r : .1) && this.clearHit(x,z,q)) this.harm(q, d * (q === this.core ? .3 : q === this.p ? 1 : .6), elem); }      // a slam is meant to be dodged, which a fire cannot do
-  die() { const p = this.p, P = this.P; if(p.dead)return; this.clearInput(); p.shield=0; p.riposteUntil=p.parryUntil=0; p.life = 0; p.dead = 1; P.deaths++; if (this.wave?.def) { p.back = 6; this.fx.burst(p.x, .8, p.z, 60, 5, 1, .4, GLOW); play('roar'); this.ui?.big('Bạn đã gục', 'Đồng đội giữ thành, 6 giây nữa bạn trở lại.'); this.save?.(); return; } const lose = Math.min(P.xp, D.need(P.lv) * .06); P.xp -= lose; this.fx.burst(p.x, .8, p.z, 60, 5, 1, .4, GLOW); play('roar'); this.ui?.dead(this.wave ? `Bạn trụ được tới đợt ${this.wave.n}. Kỷ lục: ${P.best} đợt.` : `Mất ${Math.round(lose)} kinh nghiệm. Quái trong vùng vẫn còn đó.`); this.save?.(); }
+  die() { const p = this.p, P = this.P; if(p.dead)return; this.clearInput(); p.shield=0; p.riposteUntil=p.parryUntil=0; Res.resetResource(this); p.life = 0; p.dead = 1; P.deaths++; if (this.wave?.def) { p.back = 6; this.fx.burst(p.x, .8, p.z, 60, 5, 1, .4, GLOW); play('roar'); this.ui?.big('Bạn đã gục', 'Đồng đội giữ thành, 6 giây nữa bạn trở lại.'); this.save?.(); return; } const lose = Math.min(P.xp, D.need(P.lv) * .06); P.xp -= lose; this.fx.burst(p.x, .8, p.z, 60, 5, 1, .4, GLOW); play('roar'); this.ui?.dead(this.wave ? `Bạn trụ được tới đợt ${this.wave.n}. Kỷ lục: ${P.best} đợt.` : `Mất ${Math.round(lose)} kinh nghiệm. Quái trong vùng vẫn còn đó.`); this.save?.(); }
   revive() { const p = this.p; this.clearInput(); p.dead = 0; if (this.wave) { this.enter('camp'); return; } this.recalc(true); p.flask = [3, 3]; [p.x, p.z] = this.g.near(this.W.start[0] + 1.6, this.W.start[1] + 1.8); this.input.go = null; p.inv = 2; for (const m of this.mobs) if (!m.dead) { m.awake = false; m.st = 'idle'; } }
   // ---- skills ----
   // One pending active skill per hero. Snapshot the ground point on press.
@@ -233,13 +262,13 @@ export class Game {
   cast(id, aim) {
     if (this.p.dead || !aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.z) || (aim.m && !this.liveTarget(aim.m))) return false;
     if (id === 'basic') { this.hand = aim; return true; }
-    const p = this.p, o = this.sk[id], k = this.skills[id], s = this.s; if (!o || p.dead || p.cast || (p.cd[id] || 0) > 0) return false; if (s.k_blood ? p.life <= o.cost * .8 : p.mana < o.cost) { if (!(p.noT > 0)) { p.noT = .8; play('no'); this.ui?.warn(s.k_blood ? 'Không đủ máu' : 'Không đủ năng lượng'); } return false; }
+    const p = this.p, o = this.sk[id], k = this.skills[id], s = this.s; if (!o || p.dead || p.cast || (p.cd[id] || 0) > 0) return false; if (Res.blocked(this, id)) { if (!(p.noT > 0)) { p.noT = .8; play('no'); this.ui?.warn('Quá nhiệt, chờ nguội bớt'); } return false; } if (s.k_blood ? p.life <= o.cost * .8 : p.mana < o.cost) { if (!(p.noT > 0)) { p.noT = .8; play('no'); this.ui?.warn(s.k_blood ? 'Không đủ máu' : 'Không đủ năng lượng'); } return false; }
     if (s.k_blood) p.life -= o.cost * .8; else p.mana -= o.cost; const a = { x: aim.x, z: aim.z }; p.cd[id] = o.cd; p.sw=0; p.cast = { id, t: 0, d: o.cast, a, fired: false, castId:++this.actionSerial, instance:this.instance, startedAt:this.time };
     this.castPhase(p.cast,'windup'); if (hyp(a.x - p.x, a.z - p.z) > .1) p.ang = Math.atan2(a.x - p.x, a.z - p.z); p.castN = (p.castN || 0) + 1; return true;
   }
   shoot(x, z, a, sp, o) { this.shots.push({ x, z, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, l: 1.5, r: .35, seen: new Set(), ...o }); }
   fire(id, a, castId) {
-    const p = this.p, o = this.sk[id], s = this.s, fx = this.fx, ang = Math.atan2(a.x - p.x, a.z - p.z); const action=castId===undefined?this.action(p):{id:castId,generation:this.instance,epoch:p.actionEpoch||0,owner:p}, n = 1 + o.echo + (s.u_echo && this.random.combat() < .2 ? 1 : 0); for (let e = 0; e < (this.skills[id].dmg ? n : 1); e++) this.afterPlayer(e * .22, () => this.go(id, a, ang, o),action); play(id); if (id === 'blink') { } else fx.quake(.06);
+    const p = this.p, o = this.sk[id], s = this.s, fx = this.fx, ang = Math.atan2(a.x - p.x, a.z - p.z); Res.onRelease(this, id); const action=castId===undefined?this.action(p):{id:castId,generation:this.instance,epoch:p.actionEpoch||0,owner:p}, n = 1 + o.echo + (s.u_echo && this.random.combat() < .2 ? 1 : 0); for (let e = 0; e < (this.skills[id].dmg ? n : 1); e++) this.afterPlayer(e * .22, () => this.go(id, a, ang, o),action); play(id); if (id === 'blink') { } else fx.quake(.06);
   }
   novaAt(x, z, r, id, mul = 1) {
     const fx = this.fx, F = this.hero.form, c = GLOW, n = F === 'arrow' ? 18 : 26; if (F === 'slash') { for (let i = 0; i < 3; i++) this.afterPlayer(i * .09, () => fx.slash(x, z, i * 2.1, r * 1.05, c, .3, 3.0)); } else fx.ring(x, z, r * 1.12, .55, F === 'orbs' ? [.2, .8, 1.5] : c);
@@ -277,7 +306,7 @@ export class Game {
     const n = o.proj - 1, more = this.foes(t, 7.5, n); for (let i = 0; i < n; i++) this.afterPlayer(.05 + i * .05, () => { if (p.dead) return; const tg = more[i % (more.length || 1)] || t; this.shoot(p.x, p.z, (more.length ? Math.atan2(tg.x - p.x, tg.z - p.z) : ang + (i - (n - 1) / 2) * .28), 15, { id: 'basic', mul: this.hero.part, pierce: 2 + o.pierce, chain: o.chain, kind: 'wave', y: .8, r: .65, s: 1, l: .52 }); });
   }
   jab(t, o, ang) {
-    const p = this.p, x = p.x + Math.sin(ang) * Math.min(o.r, 1.5), z = p.z + Math.cos(ang) * Math.min(o.r, 1.5); if (t.hp > 0 && !t.dead && hyp(t.x-p.x,t.z-p.z)<o.r+t.r && this.clearHit(p.x,p.z,t)) { this.hit(t, 'basic'); this.fx.ring(t.x, t.z, .9, .2, GLOW, 0, .9); } for (const m of [...this.mobs]) if (m !== t && !m.dead && hyp(m.x - x, m.z - z) < 1.15 + m.r && this.clearHit(p.x,p.z,m)) this.hit(m, 'basic', .6); if (t.hp > 0 && this.clearHit(p.x,p.z,t)) this.splash(t, this.s.touch / 100, 1.6); this.fx.burst(x, .9, z, 6, 3, .22, .4, GLOW);
+    const p = this.p, x = p.x + Math.sin(ang) * Math.min(o.r, 1.5), z = p.z + Math.cos(ang) * Math.min(o.r, 1.5); if (t.hp > 0 && !t.dead && hyp(t.x-p.x,t.z-p.z)<o.r+t.r && this.clearHit(p.x,p.z,t)) { Res.onCombo(this); this.hit(t, 'basic'); this.fx.ring(t.x, t.z, .9, .2, GLOW, 0, .9); } for (const m of [...this.mobs]) if (m !== t && !m.dead && hyp(m.x - x, m.z - z) < 1.15 + m.r && this.clearHit(p.x,p.z,m)) this.hit(m, 'basic', .6); if (t.hp > 0 && this.clearHit(p.x,p.z,t)) this.splash(t, this.s.touch / 100, 1.6); this.fx.burst(x, .9, z, 6, 3, .22, .4, GLOW);
     const n = o.proj - 1, more = this.foes(t, 5.5, n); for (let i = 0; i < n; i++) this.afterPlayer(.05 + i * .045, () => { if (p.dead) return; const tg = more[i % (more.length || 1)] || t; this.shoot(p.x, p.z, Math.atan2(tg.x - p.x, tg.z - p.z) + (more.length ? 0 : this.random.combat.r(-.2, .2)), 17, { id: 'basic', mul: this.hero.part, pierce: 1 + o.pierce, chain: o.chain, kind: 'fist', r: .45, s: 2.3, l: .36 }); });
   }
   // ---- the ice orbs that circle the player and throw the basic attack ----
@@ -319,12 +348,13 @@ export class Game {
     const p = this.p, o = this.sk.basic, near = m => hyp(m.x - p.x, m.z - p.z), can = m => !m.dead && near(m) < o.r + m.r && this.g.sight(p.x, p.z, m.x, m.z); p.at = Math.max(0, (p.at || 0) - dt * (p.shield > 0 ? 1 + (this.guard().cs || 0) : 1)); p.sw = Math.max(0, (p.sw || 0) - dt); const h = this.hand; this.hand = null; if(this.focus && !this.liveTarget(this.focus))this.focus=null; let t = null;
     if (h?.m && this.liveTarget(h.m)) { this.focus = h.m; this.input.want=null; if (!can(h.m)) { if (!this.input.go || hyp(this.input.go.x - h.m.x, this.input.go.z - h.m.z) > 1) { const [x, z] = this.g.near(h.m.x, h.m.z); this.input.go = { x, z, near: 1 }; } return; } this.input.go = null; t = h.m; } else if (h && !h.m) t = h; if (p.cast || p.at > 0) return;
     if (!t && this.P.auto) { if (this.focus && can(this.focus) && this.focus.awake) t = this.focus; else { let b = 1e9; for (const m of this.mobs) if (!m.dead && m.awake) { const d = near(m) - (m.rar > 1 ? 1 : 0); if (d < b && can(m)) { b = d; t = m; } } } if (!t && this.hero.melee && !this.input.go && !this.input.dx && !this.input.dz && p.move < .5) { let b = 6; for (const m of this.mobs) if (!m.dead && m.awake) { const d = near(m); if (d < b && this.safeApproach(m) && this.g.sight(p.x, p.z, m.x, m.z, 0, .4)) { b = d; t = m; } } if (t) this.input.go = { x: t.x, z: t.z, near: Math.max(.8, o.r * .75), auto: 1 }; t = null; } } if (!t) return; if (this.input.go?.auto) this.input.go = null;
-    const a = Math.atan2(t.x - p.x, t.z - p.z); p.at = o.cast; p.sw = p.swd = Math.min(.5, o.cast); if (p.move < .5) { p.ang = a; p.castN = (p.castN || 0) + 1; } this.shoots = (this.shoots || 0) + 1; const action=this.action(p); for (let e = 0; e <= o.echo; e++) this.afterPlayer(.07 + e * .16, () => { if (this.sk.basic === undefined || p.dead || (t.eid!==undefined && !this.currentMob(t))) return; play('basic'); this.go('basic', t, Math.atan2(t.x - p.x, t.z - p.z), o); },action);
+    const a = Math.atan2(t.x - p.x, t.z - p.z); p.at = o.cast; p.sw = p.swd = Math.min(.5, o.cast); if (p.move < .5) { p.ang = a; p.castN = (p.castN || 0) + 1; } this.shoots = (this.shoots || 0) + 1; Res.onBasicCast(this); const action=this.action(p); for (let e = 0; e <= o.echo; e++) this.afterPlayer(.07 + e * .16, () => { if (this.sk.basic === undefined || p.dead || (t.eid!==undefined && !this.currentMob(t))) return; play('basic'); this.go('basic', t, Math.atan2(t.x - p.x, t.z - p.z), o); },action);
   }
   // ---- one step ----
   tick(dt) {
     this.time += dt; const p = this.p, s = this.s, g = this.g, generation=this.instance; for (const l of this.later) l.t -= dt; const due = this.later.filter(l => l.t <= 0); if (due.length) { this.later = this.later.filter(l => l.t > 0); for (const l of due) { if(l.generation===generation && this.actionValid(l.action)) { const prev=this.runningAction; this.runningAction=l.action; try {l.f();} finally {this.runningAction=prev;} } if(this.instance!==generation)return; } }
     if (this.P.champ==='warrior' && !p.dead && !(p.shield>0)) p.guardMeter=Math.min(100,(p.guardMeter??100)+20*dt);
+    for (const k in p.sip) p.sip[k] = Math.min(1, p.sip[k] + dt); if (!p.dead) Res.tickResource(this, dt);
     for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt); if (p.dead && p.back > 0 && (p.back -= dt) <= 0 && this.core?.life > 0) { p.dead = 0; [p.x, p.z] = this.g.near(this.W.start[0], this.W.start[1]); this.recalc(true); p.inv = 2; p.flask = p.flask.map(v => Math.max(v, 1)); this.input.go = null; this.fx.ring(p.x, p.z, 3, .6, ICE); } for (const k of ['hurt', 'shield', 'inv', 'noT', 'noes', 'cdU']) p[k] = Math.max(0, (p[k] || 0) - dt); if (!p.dead) { p.mana = Math.min(s.maxMana, p.mana + s.manaR * dt); p.life = Math.min(s.maxLife, p.life + s.lifeR * dt); if (!p.noes) p.es = Math.min(s.maxEs, p.es + s.maxEs * .22 * dt); for (const i of [0, 1]) if (p.fT[i] > 0) { p.fT[i] -= dt; const v = dt / 2.2 * .55; if (i) p.mana = Math.min(s.maxMana, p.mana + s.maxMana * v * 1.3); else p.life = Math.min(s.maxLife, p.life + s.maxLife * v); } this.resolveSkill(); this.walk(dt); if(this.instance!==generation)return; this.orbit(dt); this.auto(dt); }
     if (p.cast) {
       const c=p.cast;
@@ -362,7 +392,7 @@ export class Game {
       }
       const p = this.prey(m), big = p === this.core ? p.r : 0, dp = hyp(p.x - m.x, p.z - m.z) - big; if (!m.awake) { m.ct += dt * .45; if (dp < (m.boss ? 12 : 10.5) && !p.dead && g.sight(m.x, m.z, p.x, p.z)) { m.awake = true; if (m.pack) this.wake(m.pack); if (m.boss) { play('roar'); this.ui?.big(m.name, this.z.d); this.fx.quake(.8); } } continue; }
       if (m.brokenUntil>this.time) continue;
-      if (m.frz > 0) { m.frz -= dt; continue; } m.chill -= dt; m.fb = Math.max(m.fb > 0 ? 0 : m.fb, m.fb - dt * .06 * Math.sign(m.fb)); if (m.fb < 0) m.fb = Math.min(0, m.fb + dt * .25); const sl = m.chill > 0 ? 1 - m.chK : 1, d = dt * sl; if (m.regen) m.hp = Math.min(m.max, m.hp + m.max * m.regen * dt); m.cd -= d; m.t += d;
+      if (m.frz > 0) { m.frz -= dt; continue; } m.chill -= dt; m.fb = Math.max(m.fb > 0 ? 0 : m.fb, m.fb - dt * .06 * Math.sign(m.fb)); if (m.fb < 0) m.fb = Math.min(0, m.fb + dt * .25); const sl = m.chill > 0 ? 1 - Math.max(m.chK, m.flood > this.time ? .4 : 0) : 1, d = dt * sl; if (m.regen) m.hp = Math.min(m.max, m.hp + m.max * m.regen * dt); m.cd -= d; m.t += d;
       const B = MOBS[m.k], tx = p.x, tz = p.z, dd = dp, rng = m.rng * (B.shot ? 1 : Math.max(1, m.s / B.s)) + m.r * .3;
       if (m.st === 'atk') { m.ct = m.at / m.ad; m.at += d; if (!m.hitd && m.ct >= .45) { m.hitd = true; this.strike(m, rng); } if (m.at >= m.ad) { m.st = 'chase'; m.cd = m.atk * this.random.combat.r(.35, .75); } continue; }
       if (m.st === 'leap') { m.lt += d / .42; const q = Math.min(1, m.lt); m.x = m.l0[0] + (m.l1[0] - m.l0[0]) * q; m.z = m.l0[1] + (m.l1[1] - m.l0[1]) * q; m.y = Math.sin(q * Math.PI) * 1.5; if (q >= 1) { m.st = 'chase'; m.y = 0; if (hyp(p.x - m.x, p.z - m.z) < 1.5 + big && this.clearHit(m.x,m.z,p)) this.harm(p, m.dmg * 1.2, 0, m); m.cd = .5; } continue; }
@@ -483,7 +513,7 @@ export class Game {
   rush() { const w = this.wave; if (w?.def && !w.on && !w.over && w.t > .3) { const g = Math.round(w.t * 3); w.gold += g; this.ui?.note(`Gọi sớm, +${g} vàng`); w.t = .01; } }
   fall() { const w = this.wave, C = this.core; if (w.over) return; w.over = true; C.life = 0; C.dead = 1; this.p.dead = 1; this.p.life = 0; this.p.back = 0; this.fx.quake(1); this.fx.burst(C.x, 1, C.z, 90, 8, 1.4, .7, [1.5, .6, .15]); play('roar'); this.ui?.dead(`Ngọn lửa tắt ở đợt ${w.n}. Kỷ lục giữ thành: ${this.P.def} đợt.`); this.save?.(); }
   // ---- things on the ground, bag ----
-  take(l) { const P = this.P, it = l.it; if (!this.loot.includes(l)) return true; this.loot = this.loot.filter(q => q !== l); play('pick'); if (it.t === 'cur') { P.cur[it.k]++; this.ui?.dirty(); this.save?.(); return true; } const e = D.put(P, it); if (Object.values(P.eq).includes(e)) this.recalc(); this.ui?.dirty(); this.ui?.got(it, e); this.save?.(); return true; }
+  take(l) { const P = this.P, it = l.it; if (!this.loot.includes(l)) return true; this.loot = this.loot.filter(q => q !== l); play('pick'); if (it.t === 'cur') { P.cur[it.k]++; this.ui?.dirty(); this.save?.(); return true; } const e = D.put(P, it); if (Object.values(P.eq).includes(e)) this.recalc(); this.ui?.dirty(); if (P.filt && this.junk(P.filt).includes(e)) { this.scrap(e); return true; } this.ui?.got(it, e); this.save?.(); return true; }
   equip(it, sl) { const P = this.P; if(!it||it.t!=='gear'||!P.bag.includes(it))return false; const t = sl || (it.slot === 'ring1' && P.eq.ring1 && !P.eq.ring2 ? 'ring2' : it.slot); if (!D.EQ.includes(t)||D.slotOf(t) !== it.slot) return false; const old = P.eq[t]; P.bag = P.bag.filter(q => q !== it); P.eq[t] = it; if (old) D.put(P, old); this.recalc(); play('pick'); this.save?.(); return true; }
   unequip(sl) { const P = this.P; if(!D.EQ.includes(sl))return false; const it = P.eq[sl]; if (!it) return false; P.eq[sl] = null; D.put(P, it); this.recalc(); play('pick'); this.save?.(); return true; }
   // spare copies of an item are spent to raise its level; the level belongs to the kind, so every copy shares it
@@ -494,6 +524,16 @@ export class Game {
     P.cur[k]--; const rar = k === 'shift' ? 1 : 2; let q = it; if (rar === it.rar) D.rollMods(it, this.R); else {      // a new rarity is a new kind: one copy leaves the stack
       if (it.c > 1) { it.c--; q = { ...it, id: D.newId(), c: 1, imp: { ...it.imp }, mods: it.mods.map(m => [...m]) }; } else P.bag = P.bag.filter(e => e !== it); q.rar = rar; D.rollMods(q, this.R, k === 'rise');
       if (Object.values(P.eq).includes(q)) { const e = P.bag.find(e => D.key(e) === D.key(q)); if (e) { P.bag = P.bag.filter(x => x !== e); D.merge(q, e); } } else q = D.put(P, q); } play('rare'); this.recalc(); this.save?.(); return q; }
+  reforge(it, i) {
+    const P = this.P; if (!it || it.t !== 'gear' || it.rar !== 2 || !D.owned(P).includes(it) || !Number.isInteger(i) || !it.mods[i]) return null;
+    const c = D.reforgeCost(it); if (!(P.cur.chaos >= c.chaos) || !(P.ess >= c.ess)) { this.ui?.warn(P.cur.chaos >= c.chaos ? 'Chưa đủ Tinh Hoa' : 'Cần một Đá Hỗn Mang'); play('no'); return null; }
+    const line = D.reforge(it, i, this.R); if (!line) { this.ui?.warn('Không còn dòng nào khác cho món này'); play('no'); return null; }
+    P.cur.chaos -= c.chaos; P.ess -= c.ess; play('rare'); this.recalc(); this.save?.(); return line;
+  }
+  favourite(it) { if (!it || it.t !== 'gear') return false; const P = this.P, k = D.key(it), L = P.fav ||= []; P.fav = L.includes(k) ? L.filter(q => q !== k) : [...L, k]; this.ui?.dirty(); this.save?.(); return P.fav.includes(k); }
+  // What clearing the bag would take: never worn kinds, never marked ones, never anything above the chosen rarity.
+  junk(top) { const P = this.P, worn = new Set(Object.values(P.eq).filter(Boolean).map(D.key)), fav = new Set(P.fav || []); return P.bag.filter(it => it.t === 'gear' && it.rar < top && !worn.has(D.key(it)) && !fav.has(D.key(it))); }
+  scrapJunk(top) { const L = this.junk(top); let n = 0; for (const it of L) { const c = it.c || 1; if (this.scrap(it)) n += c; } return n; }
   scrap(it, n = it?.c || 1) { const P = this.P; if(!it||!D.owned(P).includes(it)||!Number.isSafeInteger(n)||n<1||n>(it.c||1)-(Object.values(P.eq).includes(it)?1:0))return false; it.c = (it.c || 1) - n; if (it.c < 1) P.bag = P.bag.filter(q => q !== it); while (n-- > 0) if (it.t === 'gear' && it.rar > 1) P.cur[this.random.loot() < .5 ? 'rise' : 'chaos']++; else if (it.t === 'gem' || it.rar || this.random.loot() < .3) P.cur.shift++; play('drop'); this.recalc(); this.save?.(); return true; }
   socket(id, i, gem) { const P = this.P, g = P.gems[id]; if (!g || !Number.isInteger(i) || i < 0 || i >= D.socketCount(P, id)) { this.ui?.warn('Lỗ ngọc chưa mở'); play('no'); return; } if (gem && (gem.t !== 'gem' || !D.SUP[gem.k] || !P.bag.includes(gem))) { this.ui?.warn('Ngọc không có trong túi'); play('no'); return; } const old = g.sup[i]; if (gem) { if (!D.fits(gem.k, id, this.P.champ) || g.sup.some((q, j) => q && j !== i && q.k === gem.k)) { this.ui?.warn(D.fits(gem.k, id, this.P.champ) ? 'Kỹ năng này đã có ngọc đó' : 'Ngọc không hợp kỹ năng này'); play('no'); return; } if (gem.c > 1) { gem.c--; gem = { ...gem, id: D.newId(), c: 1 }; } else P.bag = P.bag.filter(q => q !== gem); } if (old) D.put(P, old); g.sup[i] = gem || null; this.recalc(); play('pick'); this.save?.(); }
 }
