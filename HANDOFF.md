@@ -1,5 +1,7 @@
 # Vĩnh Hàn · Bàn giao sau PR #29
 
+**Cập nhật mỹ thuật.** Chủ dự án xác nhận hàng màu A-00 là chuẩn cho animation. [Bản 2D mới](art/A-00/animation-v01/README.md) gồm 5 bảng, 20 clip, 160 ô. Các model #40–41 không phải mẫu duyệt. Giữ nguyên game và nhánh code. Xem thông số trong gói trước khi tích hợp.
+
 **Đã dừng quy trình tự triển khai cũ theo yêu cầu chủ dự án.** Lịch tự động đã tắt. Các checkpoint 01–35 là lịch sử, kể cả những câu yêu cầu tiếp tục. Tài liệu không tự cấp quyền chạy goal, mở lịch mới hoặc triển khai production.
 
 - [Audit hiện trạng](docs/GAMEPLAY_AUDIT.md) · [Roadmap phân việc](docs/TOP_TIER_ROADMAP.md) · [Đề bài đồ họa](docs/ART_DIRECTION.md).
