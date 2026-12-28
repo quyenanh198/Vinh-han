@@ -278,3 +278,18 @@ Vùng an toàn cho tai thỏ, nút cảm ứng tối thiểu 44 px ở nút chí
 - Chỉ đổi phần CSS trong game/index.html. Sảnh dùng hàng chân dung trong ui.webp. HUD, thanh tài nguyên, viền kỹ năng, bình và tiêu đề dùng men lam. Phần đọc thông số giữ nền sáng theo màu độ hiếm. Khung cao tối đa 520 px đưa thông báo về cạnh màn hình và hiện hai dòng sự kiện gần nhất.
 - Đã chạy 145 test, kiểm tra tài sản, nạp 5 GLB bằng Three.js đi kèm. Đối chiếu 24 xương gồm handR và ba clip. Kiểm tra chỉ số đỉnh và tọa độ sau biến dạng tại 0%, 9%, 42%, 82% từng clip. Không thêm vật liệu hay texture tải ngoài.
 - Chờ đối chiếu hình thật từ trình duyệt sau ghép. Kiểm tra vai Băng khi chạy, mũ Lửa khi cúi, tầm nhìn quanh nút di chuyển, chữ dài, mất màu khi hồi chiêu và năm cầu dưới HUD. Máy soạn không có Chromium chạy được. CI điều khiển không xác nhận thẩm mỹ hay hiệu năng điện thoại. Không deploy. Có thể khôi phục 5 GLB và phần style từ 791607f mà không cần đổi save.
+
+## Animation nhân vật · Bản 01
+
+Nguồn [5 model đã giao ở #40](https://github.com/quyenanh198/Vinh-han/pull/40). Chỉ thay dữ liệu hoạt họa của [Băng](game/mage.glb), [Lửa](game/fire.glb), [Cung thủ](game/archer.glb), [Chiến sĩ](game/warrior.glb), [Đấu sĩ](game/brawler.glb). Giữ hình học, màu, vật liệu, 24 xương, điểm handR và tọa độ gốc. Phục hồi bằng năm GLB từ a2ae55a. Không sửa code, save hay cấu hình.
+
+| Clip | Thời lượng gốc | Hướng chuyển động |
+|---|---|---|
+| Idle | 3 s | Nhịp thở, chuyển trọng tâm, tay và vạt áo hồi nhẹ |
+| Run | 2/3 s | Chạy tại chỗ, chân trụ và chân vung luân phiên. Giữ hướng kiếm, cung và khiên khi chạy |
+| Cast | 1,2 s | Lấy đà, đặt khóa phát ở 0,504 s (42%), giữ ngắn rồi thu tay. Thời lượng thực trong game theo kỹ năng |
+| Hit | 0,45 s | Giật thân, hạ gối và hồi về thế đứng. Clip dự phòng trong GLB, chưa nối sự kiện nhận đòn |
+
+Băng mở hai tay từ ngực. Lửa xoay vai đẩy tay phải. Cung thủ đưa cung trái lên và kéo tay phải về sau. Chiến sĩ giơ kiếm rồi chém chéo. Đấu sĩ chuyển hông tung đấm. Không tạo thêm đạn hay sửa thời điểm sát thương. Cung dùng lưới hiện có, dây cung không có xương riêng.
+
+**Kiểm tra bản dựng ngoài game.** Nạp bằng Three.js đi kèm. Đối chiếu byte phần hình học và khung xương, kiểm tra 20 clip, khóa đầu cuối, giá trị hữu hạn và mốc phát. Dựng thử góc trước và nghiêng. Kiểm tra đỉnh thấp nhất ở 30 mẫu/giây trên từng clip sau khi chỉnh cổ tay cầm cung. Khi pha Idle với Run trong bản xem riêng ở 60 fps có lúc đế giày thấp hơn sàn tối đa 0,036 đơn vị. Cần kiểm tra chuyển trạng thái trên nền thật. Chưa nghiệm thu điện thoại hoặc khớp hiệu ứng tại runtime.
