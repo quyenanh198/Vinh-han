@@ -295,3 +295,9 @@ Nguồn [5 model đã giao ở #40](https://github.com/quyenanh198/Vinh-han/pull
 Băng mở hai tay từ ngực. Lửa xoay vai đẩy tay phải. Cung thủ đưa cung trái lên và kéo tay phải về sau. Chiến sĩ giơ kiếm rồi chém chéo. Đấu sĩ chuyển hông tung đấm. Không tạo thêm đạn hay sửa thời điểm sát thương. Cung dùng lưới hiện có, dây cung không có xương riêng.
 
 **Kiểm tra bản dựng ngoài game.** Nạp bằng Three.js đi kèm. Đối chiếu byte phần hình học và khung xương, kiểm tra 20 clip, khóa đầu cuối, giá trị hữu hạn và mốc phát. Dựng thử góc trước và nghiêng. Kiểm tra đỉnh thấp nhất ở 30 mẫu/giây trên từng clip sau khi chỉnh cổ tay cầm cung. Khi pha Idle với Run trong bản xem riêng ở 60 fps có lúc đế giày thấp hơn sàn tối đa 0,036 đơn vị. Cần kiểm tra chuyển trạng thái trên nền thật. Chưa nghiệm thu điện thoại hoặc khớp hiệu ứng tại runtime.
+
+## Pháp Sư Băng dựng bằng code three.js
+
+`game/ice-hero.js` sinh toàn bộ nhân vật theo `art/A-00/v01/heroes.png`: hình, hoa văn, khuôn mặt, 24 xương, Idle, Run, Cast. Công cụ chung ở `game/shape.js`. Không dùng GLB, ảnh hay Blender. Tên xương và clip như cũ, mốc phát vẫn 42%. Khoảng 42.600 tam giác, 3 vật liệu, 51 KB mã nguồn. Dựng khoảng 0,4 giây trên máy thử, 1,4 đến 2 giây khi giả lập CPU chậm 4 đến 6 lần; chưa đo điện thoại thật.
+
+Không còn khuôn mặt tối của #40 và clip Hit dự phòng của #41 cho nhân vật này. `game/mage.glb` còn trong repo nhưng game không tải nữa. Quay lại bản cũ: bỏ nhánh `id === 'ice'` trong hàm `model` của `game/main.js`.

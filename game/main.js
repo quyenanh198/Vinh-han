@@ -90,7 +90,7 @@ class Actor {
     this.mix.update(dt);
   }
 }
-const actors = {}, models = {}, model = id => models[id] ??= new GLTFLoader().loadAsync(D.CHAMPS[id].file).then(gl => actors[id] = new Actor(id, gl), e => { delete models[id]; throw e; }); const only = ids => { for (const k in actors) if (!ids.includes(k)) actors[k].root.visible = false; };
+const actors = {}, models = {}, model = id => models[id] ??= (id === 'ice' ? import('./ice-hero.js').then(m => m.iceHero()) : new GLTFLoader().loadAsync(D.CHAMPS[id].file)).then(gl => actors[id] = new Actor(id, gl), e => { delete models[id]; throw e; }); const only = ids => { for (const k in actors) if (!ids.includes(k)) actors[k].root.visible = false; };
 const bubble = new T.Mesh(new T.IcosahedronGeometry(1.15, 3), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, a: { value: 0 }, c: { value: new T.Color(.18, .65, 1.1) } }, vertexShader: 'varying vec3 n,p,q;void main(){n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);p=normalize(-m.xyz);q=position;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 n,p,q;uniform float t,a;uniform vec3 c;void main(){float f=pow(1.-abs(dot(n,p)),2.2);float k=f+.12*smoothstep(.9,1.,sin(q.x*9.+t)*sin(q.y*9.-t)*sin(q.z*9.)+.6);gl_FragColor=vec4(c*k*a,k*a);}' })); scene.add(bubble);
 // The hero faces +Z. The guard arc shares the 60 degree half-angle used by Game.block.
 const guardArc=new T.Mesh(
